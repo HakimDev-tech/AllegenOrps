@@ -41,6 +41,19 @@ describe("cross-contact revision schema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rejects a next-review date earlier than the recorded review date", () => {
+    const result = crossContactRevisionSchema.safeParse({
+      ...base,
+      status: "ACTIVE",
+      controlMeasures: "Clean and inspect the mixer under the documented procedure.",
+      responsiblePerson: "Shift supervisor",
+      reviewDueAt: "2026-12-07",
+      reviewedAt: "2026-12-08T10:30:00.000Z",
+      reviewerId: "local-operator"
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("accepts an active record only when its human review fields are complete", () => {
     const result = crossContactRevisionSchema.safeParse({
       ...base,
