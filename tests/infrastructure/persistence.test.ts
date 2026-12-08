@@ -1,3 +1,4 @@
+import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
@@ -38,9 +39,16 @@ describe("IndexedDB persistence", () => {
     db = await openAllergenOpsDatabase(dbName);
   });
 
-  afterEach(() => {
-    closeDatabase(db);
-    indexedDB.deleteDatabase(dbName);
+  afterEach(async () => {
+    if (db) closeDatabase(db);
+    if (dbName) {
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(dbName);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error ?? new Error("Failed to delete test database."));
+        request.onblocked = () => reject(new Error("Test database deletion was blocked."));
+      });
+    }
   });
 
   it("creates all version-one stores and indexes", () => {
