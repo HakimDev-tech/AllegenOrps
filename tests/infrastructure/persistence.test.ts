@@ -249,7 +249,9 @@ describe("IndexedDB persistence", () => {
   it("rejects a recipe successor when its source changed before the transaction", async () => {
     const repository = new RecipeRepository(db);
     const source = recipeRevision(crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID());
+    const later = { ...source, id: crypto.randomUUID(), version: 3 };
     await repository.save(source);
+    await repository.save(later);
     const successor: RecipeRevision = {
       ...source, id: crypto.randomUUID(), version: 2, status: "DRAFT",
       calculatedAssertions: [], createdAt: actor.reviewedAt
@@ -260,7 +262,7 @@ describe("IndexedDB persistence", () => {
     };
 
     await expect(repository.createSuccessorWithAudit(successor, event, {
-      sourceRevisionId: source.id, expectedVersion: 99, expectedStatus: "DRAFT"
+      sourceRevisionId: source.id, expectedVersion: source.version, expectedStatus: "DRAFT"
     })).rejects.toThrow("Recipe calculation conflict");
 
     expect(await repository.getByRevisionId(successor.id)).toBeUndefined();
