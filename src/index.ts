@@ -11,4 +11,5 @@ export * from "./domain/recipes/change-impact";
 export * from "./domain/shared/domain-error";
 
 export * from "./domain/workflow/review-workflow";
+export * from "./application";
 export * from "./infrastructure/persistence";
