@@ -13,13 +13,14 @@ import {
 } from "./export-utils";
 
 function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, character => ({
+  const entities: Record<string, string> = {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[character] ?? character);
+  };
+  return value.replace(/[&<>"']/g, character => entities[character] ?? character);
 }
 
 function downloadCsv(filename: string, rows: ReturnType<typeof buildRecipeMatrixRows>): void {
-  const blob = new Blob(["\\uFEFF", toCsv(rows)], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF", toCsv(rows)], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
