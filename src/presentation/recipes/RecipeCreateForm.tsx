@@ -31,7 +31,7 @@ export function RecipeCreateForm({ ingredients, recipes, ingredientRepository, r
   const canAddIngredient = ingredients.length > 0;
   const canAddSubRecipe = approvedRecipes.length > 0;
 
-  function updateLine(key: string, patch: Partial<LineDraft>) {
+  function updateLine(key: string, patch: Record<string, string>) {
     setLines(current => current.map(line => line.key === key ? { ...line, ...patch } as LineDraft : line));
   }
 
