@@ -4,7 +4,7 @@ import type { IngredientRevision } from "../../src/domain/ingredients/ingredient
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
 import { RECIPE_CALCULATION_VERSION } from "../../src/domain/recipes/aggregate-allergens";
 import { verifyIngredient } from "../../src/application/ingredients/review-use-cases";
-import { approveRecipe, submitRecipe } from "../../src/application/recipes/review-use-cases";
+import { approveRecipe, rejectRecipe, submitRecipe } from "../../src/application/recipes/review-use-cases";
 import type { IngredientRepositoryPort, RecipeRepositoryPort } from "../../src/application/ports";
 
 const actor = { reviewerId: "reviewer-1", reviewedAt: "2026-12-08T12:00:00.000Z" };
@@ -156,5 +156,23 @@ describe("application review use cases", () => {
     await expect(verifyIngredient({
       revisionId: current.id, actor: { reviewerId: "", reviewedAt: actor.reviewedAt }, eventId: uuid(10)
     }, dependencies)).rejects.toMatchObject({ name: "ApplicationError", code: "MISSING_REVIEWER" });
+  });
+
+  it("blocks rejection of a historical recipe revision", async () => {
+    const current: RecipeRevision = { ...recipe(), status: "REVIEW_REQUIRED" };
+    const later = { ...current, id: uuid(13), version: 2 };
+    const persistReview = vi.fn();
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([ingredient()]) }),
+      recipes: recipePort({
+        getByRevisionId: vi.fn().mockResolvedValue(current),
+        listAll: vi.fn().mockResolvedValue([current, later]),
+        persistReview
+      })
+    };
+    await expect(rejectRecipe({
+      revisionId: current.id, actor, eventId: uuid(14), reason: "Incorrect recipe declaration"
+    }, dependencies)).rejects.toMatchObject({ name: "ApplicationError", code: "STALE_RECIPE_REVISION" });
+    expect(persistReview).not.toHaveBeenCalled();
   });
 });
