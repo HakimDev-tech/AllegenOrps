@@ -1,0 +1,207 @@
+import { z } from "zod";
+import { ENGLAND_PROFILE } from "../../domain/allergens/catalog";
+import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
+import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
+import { requestResult, STORE_NAMES, transactionResult } from "./database";
+
+const FORMAT = "allergenops-backup";
+const FORMAT_VERSION = 1;
+
+const auditEventSchema = z.object({
+  id: z.uuid(),
+  type: z.enum([
+    "INGREDIENT_VERIFIED", "INGREDIENT_REJECTED", "RECIPE_SUBMITTED",
+    "RECIPE_APPROVED", "RECIPE_REJECTED", "INGREDIENT_CREATED",
+    "RECIPE_CREATED", "RECIPE_RECALCULATED", "INGREDIENT_CHANGE_IMPACT_APPLIED"
+  ]),
+  revisionId: z.uuid(),
+  reviewerId: z.string().trim().min(1),
+  occurredAt: z.iso.datetime({ offset: true }),
+  reason: z.string().max(2000).optional()
+}).strict().superRefine((event, ctx) => {
+  const rejected = event.type === "INGREDIENT_REJECTED" || event.type === "RECIPE_REJECTED";
+  if (rejected && !event.reason?.trim()) {
+    ctx.addIssue({ code: "custom", message: "Rejected audit events require a reason.", path: ["reason"] });
+  }
+  if (!rejected && event.reason !== undefined) {
+    ctx.addIssue({ code: "custom", message: "Only rejected audit events may contain a reason.", path: ["reason"] });
+  }
+});
+
+const metadataSchema = z.object({
+  key: z.string().min(1).max(120),
+  value: z.unknown()
+}).strict();
+
+const backupSchema = z.object({
+  format: z.literal(FORMAT),
+  formatVersion: z.literal(FORMAT_VERSION),
+  exportedAt: z.iso.datetime({ offset: true }),
+  profile: z.object({
+    id: z.literal(ENGLAND_PROFILE.id),
+    jurisdiction: z.literal(ENGLAND_PROFILE.jurisdiction),
+    version: z.literal(ENGLAND_PROFILE.version)
+  }).strict(),
+  data: z.object({
+    ingredientRevisions: z.array(z.unknown()).max(50000),
+    recipeRevisions: z.array(z.unknown()).max(50000),
+    auditEvents: z.array(z.unknown()).max(200000),
+    metadata: z.array(metadataSchema).max(1000)
+  }).strict()
+}).strict();
+
+export interface WorkspaceBackup {
+  format: typeof FORMAT;
+  formatVersion: typeof FORMAT_VERSION;
+  exportedAt: string;
+  profile: {
+    id: typeof ENGLAND_PROFILE.id;
+    jurisdiction: typeof ENGLAND_PROFILE.jurisdiction;
+    version: typeof ENGLAND_PROFILE.version;
+  };
+  data: {
+    ingredientRevisions: unknown[];
+    recipeRevisions: unknown[];
+    auditEvents: unknown[];
+    metadata: { key: string; value: unknown }[];
+  };
+}
+
+export interface BackupSummary {
+  ingredientRevisions: number;
+  recipeRevisions: number;
+  auditEvents: number;
+  metadataRecords: number;
+  exportedAt: string;
+}
+
+function parseBackup(input: unknown): WorkspaceBackup {
+  const envelope = backupSchema.safeParse(input);
+  if (!envelope.success) {
+    throw new Error("Backup file is invalid or uses an unsupported format.");
+  }
+
+  const ingredients = envelope.data.data.ingredientRevisions.map((value, index) => {
+    const parsed = ingredientRevisionSchema.safeParse(value);
+    if (!parsed.success) throw new Error(`Backup contains an invalid ingredient revision at index ${index}.`);
+    return parsed.data;
+  });
+  const recipes = envelope.data.data.recipeRevisions.map((value, index) => {
+    const parsed = recipeRevisionSchema.safeParse(value);
+    if (!parsed.success) throw new Error(`Backup contains an invalid recipe revision at index ${index}.`);
+    return parsed.data;
+  });
+  const events = envelope.data.data.auditEvents.map((value, index) => {
+    const parsed = auditEventSchema.safeParse(value);
+    if (!parsed.success) throw new Error(`Backup contains an invalid audit event at index ${index}.`);
+    return parsed.data;
+  });
+
+  const unique = (values: readonly string[]): boolean => new Set(values).size === values.length;
+  if (!unique(ingredients.map(item => item.id)) ||
+      !unique(recipes.map(item => item.id)) ||
+      !unique(events.map(item => item.id)) ||
+      !unique(envelope.data.data.metadata.map(item => item.key))) {
+    throw new Error("Backup contains duplicate record identifiers.");
+  }
+  if (!unique(ingredients.map(item => `${item.ingredientId}:${item.version}`)) ||
+      !unique(recipes.map(item => `${item.recipeId}:${item.version}`))) {
+    throw new Error("Backup contains duplicate aggregate versions.");
+  }
+
+  const ingredientIds = new Set(ingredients.map(item => item.id));
+  const recipeIds = new Set(recipes.map(item => item.id));
+  const allRevisionIds = new Set([...ingredientIds, ...recipeIds]);
+  for (const recipe of recipes) {
+    for (const line of recipe.lines) {
+      const exists = line.kind === "INGREDIENT"
+        ? ingredientIds.has(line.ingredientRevisionId)
+        : recipeIds.has(line.recipeRevisionId);
+      if (!exists) throw new Error(`Backup contains a broken dependency in recipe revision ${recipe.id}.`);
+      if (line.kind === "SUB_RECIPE" && line.recipeRevisionId === recipe.id) {
+        throw new Error("Backup contains a recipe that references itself.");
+      }
+    }
+  }
+  for (const event of events) {
+    if (!allRevisionIds.has(event.revisionId)) {
+      throw new Error(`Backup contains an audit event with a missing revision reference: ${event.id}.`);
+    }
+  }
+
+  return {
+    format: FORMAT,
+    formatVersion: FORMAT_VERSION,
+    exportedAt: envelope.data.exportedAt,
+    profile: envelope.data.profile,
+    data: {
+      ingredientRevisions: ingredients,
+      recipeRevisions: recipes,
+      auditEvents: events,
+      metadata: envelope.data.data.metadata
+    }
+  };
+}
+
+export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Date().toISOString()): Promise<WorkspaceBackup> {
+  const tx = db.transaction([
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.metadata
+  ], "readonly");
+  const completed = transactionResult(tx);
+  const stores = [
+    requestResult(tx.objectStore(STORE_NAMES.ingredients).getAll()),
+    requestResult(tx.objectStore(STORE_NAMES.recipes).getAll()),
+    requestResult(tx.objectStore(STORE_NAMES.audit).getAll()),
+    requestResult(tx.objectStore(STORE_NAMES.metadata).getAll())
+  ] as const;
+  const [ingredientRevisions, recipeRevisions, auditEvents, metadata] = await Promise.all([...stores, completed]).then(values => values);
+  return parseBackup({
+    format: FORMAT,
+    formatVersion: FORMAT_VERSION,
+    exportedAt,
+    profile: {
+      id: ENGLAND_PROFILE.id,
+      jurisdiction: ENGLAND_PROFILE.jurisdiction,
+      version: ENGLAND_PROFILE.version
+    },
+    data: { ingredientRevisions, recipeRevisions, auditEvents, metadata }
+  });
+}
+
+export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): Promise<BackupSummary> {
+  const backup = parseBackup(input);
+  const tx = db.transaction([
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.metadata
+  ], "readwrite");
+  const completed = transactionResult(tx);
+  const records: [string, readonly unknown[]][] = [
+    [STORE_NAMES.ingredients, backup.data.ingredientRevisions],
+    [STORE_NAMES.recipes, backup.data.recipeRevisions],
+    [STORE_NAMES.audit, backup.data.auditEvents],
+    [STORE_NAMES.metadata, backup.data.metadata]
+  ];
+  for (const [name, values] of records) {
+    const store = tx.objectStore(name);
+    store.clear();
+    for (const value of values) store.put(value);
+  }
+  await completed;
+  return {
+    ingredientRevisions: backup.data.ingredientRevisions.length,
+    recipeRevisions: backup.data.recipeRevisions.length,
+    auditEvents: backup.data.auditEvents.length,
+    metadataRecords: backup.data.metadata.length,
+    exportedAt: backup.exportedAt
+  };
+}
+
+export function downloadWorkspaceBackup(backup: WorkspaceBackup): void {
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  const date = backup.exportedAt.slice(0, 10);
+  anchor.href = url;
+  anchor.download = `allergenops-backup-${date}.json`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
