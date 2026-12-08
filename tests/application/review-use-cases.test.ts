@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
-import { ApplicationError } from "../../src/application/errors";
 import { verifyIngredient } from "../../src/application/ingredients/review-use-cases";
 import { submitRecipe } from "../../src/application/recipes/review-use-cases";
 import type { IngredientRepositoryPort, RecipeRepositoryPort } from "../../src/application/ports";
