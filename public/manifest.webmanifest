@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "AllergenOps",
+  "short_name": "AllergenOps",
+  "description": "Offline-first allergen operations workspace",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f3ee",
+  "theme_color": "#202923",
+  "icons": [
+    {
+      "src": "/allergenops-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
