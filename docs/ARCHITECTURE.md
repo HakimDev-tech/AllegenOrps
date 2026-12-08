@@ -18,7 +18,7 @@ React UI -> Application use-cases -> Domain model
 - `src/domain/shared`: domain errors.
 - `src/application`: orchestration, use cases, application errors, audit contracts and repository ports.
 - `src/infrastructure/persistence`: browser IndexedDB schema, migrations and repositories.
-- `src/presentation`: React UI.
+- `src/presentation`: React UI, styles and presentation-boundary documentation. The initial workspace shell provides read-only overview, ingredient, recipe and review-queue views; mutations remain reserved for explicit application use-case handlers.
 
 ## Dependency rules
 - Presentation may call application use cases; it must not call repositories or domain transition functions directly.
