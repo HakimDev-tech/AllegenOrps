@@ -9,3 +9,5 @@ export * from "./domain/recipes/aggregate-allergens";
 export * from "./domain/recipes/approval";
 export * from "./domain/recipes/change-impact";
 export * from "./domain/shared/domain-error";
+
+export * from "./domain/workflow/review-workflow";
