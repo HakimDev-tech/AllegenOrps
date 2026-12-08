@@ -267,6 +267,27 @@ describe("IndexedDB persistence", () => {
     expect(await new AuditRepository(db).listByRevisionId(successor.id)).toHaveLength(0);
   });
 
+  it("rejects an ingredient revision when a newer aggregate revision already exists", async () => {
+    const ingredients = new IngredientRepository(db);
+    const previous = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    const later = { ...previous, id: crypto.randomUUID(), version: 3 };
+    await ingredients.save(previous);
+    await ingredients.save(later);
+    const next = { ...previous, id: crypto.randomUUID(), version: 2, createdAt: actor.reviewedAt };
+    const event = {
+      id: crypto.randomUUID(), type: "INGREDIENT_CHANGE_IMPACT_APPLIED" as const,
+      revisionId: next.id, reviewerId: actor.reviewerId, occurredAt: actor.reviewedAt
+    };
+
+    await expect(ingredients.persistChangeImpact({
+      previousRevisionId: previous.id, expectedVersion: previous.version, expectedStatus: previous.status,
+      nextIngredient: next, expectedRecipes: [], recipeRevisions: [], event
+    })).rejects.toThrow("Ingredient change conflict");
+
+    expect(await ingredients.getByRevisionId(next.id)).toBeUndefined();
+    expect(await new AuditRepository(db).listByRevisionId(next.id)).toHaveLength(0);
+  });
+
   it("does not overwrite an existing immutable revision", async () => {
     const repository = new IngredientRepository(db);
     const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
