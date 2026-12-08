@@ -1,0 +1,32 @@
+# AllergenOps
+
+Offline-first allergen operations for independent food businesses. V1 reference profile: England, 14 regulated allergen categories.
+
+> This is an operational recordkeeping aid, not a food-safety certificate, legal advice, cross-contact assessment or guarantee of allergen absence. Regulatory content requires specialist review before release.
+
+## Status
+Foundation only: domain types, England catalogue, validation schema, deterministic recipe aggregation and project tooling. Not production-ready.
+
+## Stack
+React 19, TypeScript strict, Vite, Zod, Vitest. Domain code is independent of React and browser persistence.
+
+## Setup
+Node 20.19+ or 22.12+, npm 10+:
+```bash
+npm install
+npm run dev
+npm run typecheck
+npm test
+npm run build
+```
+
+## Documentation
+- [Architecture](docs/ARCHITECTURE.md)
+- [Data model](docs/DATA_MODEL.md)
+- [Allergen reference](docs/ALLERGEN_REFERENCE.md)
+- [Safety and validation](docs/SAFETY_AND_VALIDATION.md)
+- [Development](docs/DEVELOPMENT.md)
+- [Product scope](docs/PRODUCT_SCOPE.md)
+
+## Invariants
+Unknown is never absence; MAY_CONTAIN remains distinct from CONTAINS; recipe calculations use exact revisions; approved snapshots are never silently rewritten; cross-contact remains separate; exports disclose uncertainty.
