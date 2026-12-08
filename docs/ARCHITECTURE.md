@@ -47,3 +47,8 @@ Application workflows mark dependent current recipes for review bottom-up. Appro
 
 ## Deferred
 Authentication, sync, collaboration, licensing enforcement, PDF layouts and non-England profiles.
+
+
+## Review interface
+
+The React review queue is an explicit human decision surface. Ingredient verification displays the 14 allergen assertions and their evidence source/scope before enabling verification. Ingredient and recipe rejection require a reason. Recipe submission is available from the recipe list after calculation; approval is available only from the review queue. Application and IndexedDB guards remain authoritative, including latest-revision checks. The preview uses a local operator attribution label and does not provide authenticated reviewer identity.
