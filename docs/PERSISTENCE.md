@@ -19,7 +19,7 @@ Migrations are additive and run inside the browser-provided version-change trans
 
 - Version 1 creates the four object stores and their original indexes.
 - Version 2 adds the non-unique `by-reviewer` audit index and records `schemaVersion: 2` in metadata.
-- Version 3 is not required for application audit event expansion: the existing audit record shape and indexes remain unchanged; the accepted discriminants are validated at the repository boundary.
+- Application audit events were expanded without changing the stored event shape or indexes; therefore no schema-version migration is needed for this change.
 - Existing records are not deleted or rewritten by migrations.
 - Opening a database that needs an upgrade can be blocked by another open tab. The application closes connections on `versionchange`; users may need to close stale tabs and retry.
 
@@ -31,7 +31,8 @@ Every structural schema change must increment `DATABASE_VERSION` and add a deter
 - Corrupt or structurally outdated records fail explicitly; they are not cast to domain types and returned unchecked.
 - Ingredient and recipe revisions are queried by stable aggregate ID or exact revision ID; full-list reads are used only to build the local dependency graph.
 - Initial revision plus audit event writes are atomic.
-- Ingredient change-impact writes validate all proposed records first, then atomically check the source revision's expected version/status and insert the new ingredient revision, all impacted recipe revisions and one audit event.
+- Ingredient change-impact writes validate all proposed records first, then atomically check the source ingredient's expected version/status and each impacted recipe's expected revision ID, aggregate ID, version and status before inserting the new ingredient revision, all impacted recipe revisions and one audit event.
+- Recipe recalculation creates a new immutable revision and audit event atomically, conditional on the source revision still having the expected version/status and aggregate ID.
 - Review persistence writes the resulting revision and its audit event in one read-write transaction. Every review write supplies the status observed by the application use case; the repository checks it inside the transaction to prevent stale transitions.
 - Audit events use `add`, not `put`, so duplicate event IDs fail instead of overwriting history.
 - Revision creation uses `add` to prevent overwriting an existing immutable revision.
@@ -49,4 +50,4 @@ Every structural schema change must increment `DATABASE_VERSION` and add a deter
 
 ## Validation coverage
 
-Existing persistence tests cover schema migration metadata, close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, and atomic review rollback. New application workflows require focused tests for audited creation, calculation provenance and atomic change-impact rollback. A real-browser smoke test remains necessary because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
+Persistence tests cover schema migration metadata, close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, atomic review rollback, atomic ingredient change-impact commit/rollback and atomic recipe-successor creation/rollback. Application tests cover recipe calculation provenance and change-impact orchestration. A real-browser smoke test remains necessary because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
