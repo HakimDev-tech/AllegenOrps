@@ -40,7 +40,7 @@ export function createRecipeRevision(
     for (const line of parsed.data.lines) {
       if (line.kind === "INGREDIENT") {
         const ingredient = ingredientRows.find(item => item.id === line.ingredientRevisionId);
-        if (!ingredient || latestIngredients.get(ingredient.ingredientId)?.id !== ingredient.id) {
+        if (!ingredient || latestIngredients.get(ingredient.ingredientId)?.id !== ingredient.id || ingredient.status === "ARCHIVED" || ingredient.status === "REJECTED") {
           throw new ApplicationError("Every component must reference an existing latest ingredient revision.", "STALE_OR_MISSING_INGREDIENT_REVISION", { revisionId: line.ingredientRevisionId });
         }
       } else {
