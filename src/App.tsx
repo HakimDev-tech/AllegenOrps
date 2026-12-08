@@ -9,15 +9,16 @@ import { RecipeAllergenResults } from "./presentation/recipes/RecipeAllergenResu
 import { calculateRecipeRevision } from "./application/recipes/create-use-cases";
 import { submitRecipe } from "./application/recipes/review-use-cases";
 import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
+import { DataManagementPage } from "./presentation/data/DataManagementPage";
 import "./presentation/styles.css";
 
-type Page = "overview" | "ingredients" | "recipes" | "reviews";
+type Page = "overview" | "ingredients" | "recipes" | "reviews" | "data";
 type LoadState = "loading" | "ready" | "error";
 interface AppProps { database: IDBDatabase }
 
 function pageFromHash(): Page {
   const path = window.location.hash.replace(/^#\/?/, "");
-  return path === "ingredients" || path === "recipes" || path === "reviews" ? path : "overview";
+  return path === "ingredients" || path === "recipes" || path === "reviews" || path === "data" ? path : "overview";
 }
 function latestByAggregate<T extends { version: number }>(rows: readonly T[], getKey: (row: T) => string): T[] {
   const latest = new Map<string, T>();
@@ -129,7 +130,8 @@ function App({ database }: AppProps) {
     { id: "overview", label: "Overview" },
     { id: "ingredients", label: "Ingredients", number: currentIngredients.length },
     { id: "recipes", label: "Recipes", number: currentRecipes.length },
-    { id: "reviews", label: "Review queue", number: pendingIngredients.length + pendingRecipes.length }
+    { id: "reviews", label: "Review queue", number: pendingIngredients.length + pendingRecipes.length },
+    { id: "data", label: "Data & backup" }
   ];
 
   return <div className="app-frame">
@@ -169,6 +171,7 @@ function App({ database }: AppProps) {
           />}
           {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewQueue ingredients={pendingIngredients} recipes={pendingRecipes} allIngredients={ingredients} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
+          {page === "data" && <DataManagementPage database={database} onRestored={() => setRefreshKey(value => value + 1)} />}
         </>}
         <footer className="page-footer"><span>AllergenOps is an operational record-keeping tool.</span><span>It does not certify food safety or assess individual medical risk.</span></footer>
       </div>
