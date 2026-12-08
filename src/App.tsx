@@ -240,7 +240,7 @@ function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submi
       </div>
       <button type="button" className="button button--quiet" onClick={onDismissNotice}>Dismiss</button>
     </div>}
-    {actionError && <div className="notice notice--error" role="alert"><strong>Calculation failed.</strong><span>{actionError}</span></div>}
+    {actionError && <div className="notice notice--error" role="alert"><strong>Recipe action failed.</strong><span>{actionError}</span></div>}
     {recipes.length === 0 ? <EmptyState title="No recipes recorded" detail="Create a draft recipe and add its ingredient or approved sub-recipe components." /> :
       <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Recipe</th><th>Components</th><th>Version</th><th>Calculated allergens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
         {recipes.map(item => <Fragment key={item.id}>
