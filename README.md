@@ -5,7 +5,7 @@ Offline-first allergen operations for independent food businesses. V1 reference 
 > This is an operational recordkeeping aid, not a food-safety certificate, legal advice, cross-contact assessment or guarantee of allergen absence. Regulatory content requires specialist review before release.
 
 ## Status
-Private development preview. The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register, validated JSON workspace backup/restore, 14-category recipe matrices, ingredient/cross-contact CSV registers and browser print-to-PDF workflow are implemented in the preview. Broader browser verification, regulatory specialist review and commercial validation remain outstanding. Not production-ready.
+Private development preview. The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register, validated JSON workspace backup/restore, 14-category recipe matrices, ingredient/cross-contact CSV registers, browser print-to-PDF workflow and production offline app shell are implemented in the preview. Real-browser offline and lifecycle verification, regulatory specialist review and commercial validation remain outstanding. Not production-ready.
 
 ## Stack
 React 19, TypeScript strict, Vite, Zod, Vitest. Domain code is independent of React and browser persistence.
@@ -19,6 +19,9 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+## Offline behavior
+The production build generates a same-origin service worker and precaches the application shell and generated static assets. After the first successful online load and service-worker installation, subsequent navigations can load the app shell without a network connection. Workspace records remain in browser IndexedDB. The first visit still requires a network connection; browser storage eviction, private browsing restrictions and clearing site data can remove local data. CSV/JSON downloads and print-to-PDF remain browser-managed operations.
 
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
