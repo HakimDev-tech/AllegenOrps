@@ -42,7 +42,7 @@ function printRecipeMatrix(
 
   const ingredientById = new Map(ingredients.map(item => [item.id, item]));
   const assertions = new Map(recipe.calculatedAssertions.map(item => [item.allergenId, item]));
-  const calculationCurrent = recipe.calculationVersion === RECIPE_CALCULATION_VERSION &&
+  const snapshotComplete = recipe.calculationVersion === RECIPE_CALCULATION_VERSION &&
     ALLERGENS.every(allergen => assertions.has(allergen.id));
   const allergenRows = ALLERGENS.map(allergen => {
     const assertion = assertions.get(allergen.id);
@@ -58,7 +58,7 @@ function printRecipeMatrix(
   );
   const contactRows = related.map(record => `<tr><th>${escapeHtml(record.title)}<br><small>Record: ${escapeHtml(record.recordId)}<br>Revision: ${escapeHtml(record.id)} v${record.version}</small></th><td>${escapeHtml(record.status)}</td><td>${escapeHtml(record.allergenScope === "SPECIFIC" ? record.allergenIds.map(id => ALLERGENS.find(item => item.id === id)?.label ?? id).join(", ") : record.allergenScope === "ALL_ALLERGENS" ? "All regulated allergens" : "Not identified")}</td><td>${escapeHtml(record.scope === "WORKSPACE" ? "Workspace-wide" : `Recipe ${record.recipeId ?? "unavailable"}`)}<br>${escapeHtml(record.stage)} · ${escapeHtml(record.source)}<br><small>${escapeHtml(record.location || "Location not specified")}</small></td><td>${escapeHtml(record.scenario)}</td><td>${escapeHtml(record.controlMeasures || "Not recorded")}<br><small>Responsible: ${escapeHtml(record.responsiblePerson || "Not assigned")} · Review due: ${escapeHtml(record.reviewDueAt || "Not scheduled")} · Reviewed: ${escapeHtml(record.reviewedAt || "Not reviewed")} · By: ${escapeHtml(record.reviewerId || "Not recorded")}</small></td></tr>`).join("");
   const warnings = [
-    !calculationCurrent ? "The calculation is missing or uses an outdated calculation version. Missing composition states are shown as UNKNOWN." : "",
+    !snapshotComplete ? "The calculation snapshot is missing, incomplete or uses an outdated engine version. Missing composition states are shown as UNKNOWN." : "",
     recipe.status !== "APPROVED" ? `Recipe workflow status is ${recipe.status}; this revision is not approved.` : "",
     "Composition results describe ingredient declarations only and do not assess cross-contact.",
     "Cross-contact entries are operator declarations. Their presence does not prove that controls are effective; an empty section does not prove that no transfer route exists.",
@@ -134,7 +134,7 @@ export function ExportCenterPage({ ingredients, recipes, crossContacts }: {
     <section className="export-section">
       <div className="export-section__heading"><div><div className="eyebrow">02 / CSV REGISTERS</div><h2>Download structured data</h2><p>UTF-8 CSV with a header row, quoted fields, spreadsheet-formula neutralization and revision identifiers.</p></div></div>
       <div className="export-action-grid">
-        <article><strong>Recipe allergen matrix</strong><p>One row per recipe revision and allergen category. Missing or stale calculations are explicitly marked UNKNOWN / not current.</p><span>{exportableRecipes.length} recipe revisions · {exportableRecipes.length * ALLERGENS.length} matrix rows</span>
+        <article><strong>Recipe allergen matrix</strong><p>One row per recipe revision and allergen category. Missing or incomplete calculation snapshots are flagged; missing categories remain UNKNOWN.</p><span>{exportableRecipes.length} recipe revisions · {exportableRecipes.length * ALLERGENS.length} matrix rows</span>
           <button type="button" className="button button--quiet" disabled={exportableRecipes.length === 0} onClick={() => runExport(() => downloadCsv("allergenops-recipe-allergen-matrix.csv", buildRecipeMatrixRows(exportableRecipes, ingredients)), "Recipe allergen matrix CSV downloaded.")}>Download recipe matrix CSV</button></article>
         <article><strong>Ingredient allergen register</strong><p>One row per ingredient revision and allergen category, including supplier and evidence provenance.</p><span>{ingredients.length} ingredient revisions · {ingredients.length * ALLERGENS.length} assertion rows</span>
           <button type="button" className="button button--quiet" disabled={ingredients.length === 0} onClick={() => runExport(() => downloadCsv("allergenops-ingredient-allergen-register.csv", buildIngredientMatrixRows(ingredients)), "Ingredient allergen register CSV downloaded.")}>Download ingredient CSV</button></article>
