@@ -64,7 +64,7 @@ describe("workspace backup and restore", () => {
 
     const backup = await createWorkspaceBackup(db, "2026-12-08T12:00:00.000Z");
     expect(backup.format).toBe("allergenops-backup");
-    expect(backup.formatVersion).toBe(1);
+    expect(backup.formatVersion).toBe(2);
     expect(backup.profile.jurisdiction).toBe("England");
     expect(backup.data.ingredientRevisions).toHaveLength(1);
     expect(backup.data.recipeRevisions).toHaveLength(1);
