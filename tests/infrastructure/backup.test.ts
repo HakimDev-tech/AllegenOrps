@@ -166,7 +166,7 @@ describe("workspace backup and restore", () => {
     };
     await createCrossContactRecord({
       revision, actorId: "operator-test", eventId: crypto.randomUUID()
-    }, { crossContacts: new CrossContactRepository(source) });
+    }, { crossContacts: new CrossContactRepository(source), recipes: new RecipeRepository(source) });
 
     const backup = await createWorkspaceBackup(source);
     expect(backup.data.crossContactRevisions).toHaveLength(1);
