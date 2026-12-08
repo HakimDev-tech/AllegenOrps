@@ -12,7 +12,5 @@ export const recipeRevisionSchema=z.object({
  lines:z.array(lineSchema).min(1).max(500),status:z.enum(["DRAFT","REVIEW_REQUIRED","APPROVED","SUPERSEDED"]),
  calculatedAssertions:z.array(assertionSchema).max(14),calculationVersion:z.number().int().positive(),createdAt:z.iso.datetime({offset:true})
 }).strict().superRefine((recipe,ctx)=>{
- const keys=recipe.lines.map(line=>line.kind==="INGREDIENT"?line.ingredientRevisionId:line.recipeRevisionId);
- if(new Set(keys).size!==keys.length)ctx.addIssue({code:"custom",message:"Duplicate direct dependency lines are not allowed; consolidate quantities.",path:["lines"]});
  if(recipe.status==="APPROVED"&&recipe.calculatedAssertions.length!==14)ctx.addIssue({code:"custom",message:"Approval requires a complete 14-category calculation snapshot.",path:["calculatedAssertions"]});
 });
