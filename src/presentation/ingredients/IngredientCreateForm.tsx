@@ -19,7 +19,7 @@ export function IngredientCreateForm({ repository, onCreated, onCancel }: {
   const [sourceId, setSourceId] = useState("");
   const [evidenceScope, setEvidenceScope] = useState("");
   const [states, setStates] = useState<Record<string, AllergenState>>(
-    () => Object.fromEntries(ALLERGENS.map(item => [item.id, "UNKNOWN"]))
+    () => Object.fromEntries(ALLERGENS.map(item => [item.id, "UNKNOWN" as AllergenState])) as Record<string, AllergenState>
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
