@@ -48,6 +48,7 @@ describe("operational export builders", () => {
     expect(rows).toHaveLength(ALLERGENS.length + 1);
     expect(rows[1]).toContain("CONTAINS");
     expect(rows[1]).toContain("ingredient-revision-1");
+    expect(rows[1]).toContain("UNVERIFIED");
     expect(rows[2]).toContain("UNKNOWN");
   });
 
