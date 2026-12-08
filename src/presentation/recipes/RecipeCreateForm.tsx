@@ -24,7 +24,7 @@ export function RecipeCreateForm({ ingredients, recipes, ingredientRepository, r
   onCancel: () => void;
 }) {
   const [name, setName] = useState("");
-  const [lines, setLines] = useState<LineDraft[]>(() => ingredients.length ? [newLine()] : []);
+  const [lines, setLines] = useState<LineDraft[]>(() => ingredients.length ? [newLine("INGREDIENT")] : recipes.some(item => item.status === "APPROVED") ? [newLine("SUB_RECIPE")] : []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const approvedRecipes = recipes.filter(item => item.status === "APPROVED");
