@@ -8,5 +8,9 @@
 6. Approval is a workflow action requiring a human reviewer; the domain guard only evaluates preconditions and does not itself persist approval.
 7. Ingredient status and evidence freshness policies require application-layer orchestration and must not be inferred by the aggregation function.
 8. Cross-contact assessment is independent of ingredient composition and is not included in the aggregation calculation.
+9. Ingredient and recipe revisions are immutable snapshots. A change creates a new revision; it never edits a historical revision.
+10. A changed ingredient creates proposed revisions for all reachable dependent recipes in the active catalogue, including transitive parents.
+11. Every proposed recipe revision is REVIEW_REQUIRED and has no inherited allergen calculation snapshot.
+12. The change-impact planner is pure. Persistence of all proposed revisions and audit events must be atomic at the application layer.
 
 This gate is deliberately conservative. It is not a regulatory certification or a cross-contact safety assessment.
