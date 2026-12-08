@@ -20,13 +20,13 @@ export function buildRecipeMatrixRows(recipes: readonly RecipeRevision[], ingred
   const ingredientById = new Map(ingredients.map(item => [item.id, item]));
   const rows: CsvRow[] = [[
     "record_type", "recipe_id", "recipe_revision_id", "recipe_name", "recipe_version",
-    "recipe_status", "calculation_version", "calculation_current", "allergen_id",
+    "recipe_status", "calculation_version", "calculation_snapshot_complete", "allergen_id",
     "allergen_label", "composition_state", "source_revision_ids", "source_ingredient_names",
     "created_at"
   ]];
   for (const recipe of recipes.filter(item => item.status !== "SUPERSEDED")) {
     const assertions = new Map(recipe.calculatedAssertions.map(item => [item.allergenId, item]));
-    const current = recipe.calculationVersion === RECIPE_CALCULATION_VERSION && ALLERGENS.every(allergen => assertions.has(allergen.id));
+    const snapshotComplete = recipe.calculationVersion === RECIPE_CALCULATION_VERSION && ALLERGENS.every(allergen => assertions.has(allergen.id));
     for (const allergen of ALLERGENS) {
       const assertion = assertions.get(allergen.id);
       const sourceIds = assertion?.sourceRevisionIds ?? [];
@@ -36,7 +36,7 @@ export function buildRecipeMatrixRows(recipes: readonly RecipeRevision[], ingred
       });
       rows.push([
         "RECIPE_COMPOSITION", recipe.recipeId, recipe.id, recipe.name, recipe.version,
-        recipe.status, recipe.calculationVersion, current ? "YES" : "NO", allergen.id,
+        recipe.status, recipe.calculationVersion, snapshotComplete ? "YES" : "NO", allergen.id,
         allergen.label, assertion?.state ?? "UNKNOWN", sourceIds.join(" | "),
         sourceNames.join(" | "), recipe.createdAt
       ]);
