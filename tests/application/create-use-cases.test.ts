@@ -38,7 +38,7 @@ const ingredientPort = (overrides: Partial<IngredientRepositoryPort>) => ({
 
 const recipePort = (overrides: Partial<RecipeRepositoryPort>) => ({
   getByRevisionId: vi.fn(), listByRecipeId: vi.fn(), listAll: vi.fn(),
-  createWithAudit: vi.fn(), persistReview: vi.fn(),
+  createWithAudit: vi.fn(), createSuccessorWithAudit: vi.fn(), persistReview: vi.fn(),
   ...overrides
 }) satisfies RecipeRepositoryPort;
 
@@ -46,13 +46,13 @@ describe("application creation, calculation and impact workflows", () => {
   it("creates a calculated recipe as a new immutable revision with source provenance", async () => {
     const ingredient = verifiedIngredient();
     const source = draftRecipe();
-    const createWithAudit = vi.fn().mockResolvedValue(undefined);
+    const createSuccessorWithAudit = vi.fn().mockResolvedValue(undefined);
     const dependencies = {
       ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([ingredient]) }),
       recipes: recipePort({
         getByRevisionId: vi.fn().mockResolvedValue(source),
         listAll: vi.fn().mockResolvedValue([source]),
-        createWithAudit
+        createSuccessorWithAudit
       })
     };
 
@@ -68,9 +68,9 @@ describe("application creation, calculation and impact workflows", () => {
     expect(result.revision.calculatedAssertions).toHaveLength(14);
     expect(result.revision.calculatedAssertions[0]?.sourceRevisionIds).toContain(ingredient.id);
     expect(source.calculatedAssertions).toEqual([]);
-    expect(createWithAudit).toHaveBeenCalledWith(result.revision, expect.objectContaining({
-      type: "RECIPE_RECALCULATED", revisionId: uuid(5)
-    }));
+    expect(createSuccessorWithAudit).toHaveBeenCalledWith(result.revision,
+      expect.objectContaining({ type: "RECIPE_RECALCULATED", revisionId: uuid(5) }),
+      { sourceRevisionId: source.id, expectedVersion: source.version, expectedStatus: "DRAFT" });
   });
 
   it("persists ingredient and all dependent recipe revisions as one audited change set", async () => {
@@ -105,7 +105,7 @@ describe("application creation, calculation and impact workflows", () => {
     expect(persistChangeImpact).toHaveBeenCalledWith(expect.objectContaining({
       previousRevisionId: previous.id,
       expectedVersion: 1,
-      expectedRecipes: [{ id: recipe.id, version: 1, status: "DRAFT" }],
+      expectedRecipes: [{ id: recipe.id, recipeId: recipe.recipeId, version: 1, status: "DRAFT" }],
       recipeRevisions: result.impactedRecipes
     }));
   });
