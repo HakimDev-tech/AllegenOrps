@@ -58,6 +58,7 @@ describe("IndexedDB persistence", () => {
   it("persists an ingredient review and its audit event atomically", async () => {
     const repository = new IngredientRepository(db);
     const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    await repository.save(initial);
     const result = verifyIngredientRevision(initial, actor, crypto.randomUUID());
 
     await repository.persistReview(result);
@@ -75,10 +76,11 @@ describe("IndexedDB persistence", () => {
     await repository.persistReview(firstResult);
 
     const second = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    await repository.save(second);
     const duplicateEvent = rejectIngredientRevision(second, actor, firstResult.event.id, "Supplier evidence rejected.");
 
     await expect(repository.persistReview(duplicateEvent)).rejects.toBeTruthy();
-    expect(await repository.getByRevisionId(second.id)).toBeUndefined();
+    expect((await repository.getByRevisionId(second.id))?.status).toBe("UNVERIFIED");
     expect(await new AuditRepository(db).listByRevisionId(second.id)).toHaveLength(0);
   });
 });
