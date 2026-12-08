@@ -67,8 +67,8 @@ export function reviseIngredientAndPropagate(
     ]);
     const next = createNextIngredientRevision(previous, input.draft);
     const graph = {
-      ingredients: new Map(allIngredients.map(item => [item.id, item])),
-      recipes: new Map(allRecipes.map(item => [item.id, item]))
+      ingredients: new Map(allIngredients.map(item => [item.id, item] as const)),
+      recipes: new Map(allRecipes.map(item => [item.id, item] as const))
     };
     const roots = currentRecipeRoots(allRecipes);
     const plan = planIngredientChangeImpact({
