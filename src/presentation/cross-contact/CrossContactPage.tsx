@@ -53,6 +53,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
   const [editing, setEditing] = useState<CrossContactRevision | null>(null);
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [expandedRecordId, setExpandedRecordId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const current = latestRecords(records);
 
@@ -115,11 +116,15 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
           {record.evidenceReference && <p className="cross-contact-evidence">Evidence / reference: {record.evidenceReference}</p>}
           {record.reviewedAt && <p className="cross-contact-evidence">Last recorded review: {record.reviewedAt.slice(0, 10)} · {record.reviewerId}</p>}
           <div className="review-actions">
+            <button type="button" className="button button--quiet" onClick={() => setExpandedRecordId(current => current === record.recordId ? null : record.recordId)} aria-expanded={expandedRecordId === record.recordId}>{expandedRecordId === record.recordId ? "Hide history" : "View history"}</button>
             {record.status !== "RETIRED" && <button type="button" className="button button--quiet" onClick={() => { setCreating(false); setEditing(record); }}>New revision</button>}
             {(record.status === "DRAFT" || record.status === "REVIEW_REQUIRED") && <button type="button" className="button button--primary" disabled={busyId !== null} onClick={() => activate(record)}>{busyId === record.id ? "Activating…" : "Review & activate"}</button>}
             {record.status !== "RETIRED" && <button type="button" className="button button--danger" disabled={busyId !== null} onClick={() => retire(record)}>{busyId === record.id ? "Retiring…" : "Retire"}</button>}
           </div>
           <div className="cross-contact-version">Record {record.recordId} · revision v{record.version} · created {record.createdAt.slice(0, 10)}</div>
+          {expandedRecordId === record.recordId && <ol className="cross-contact-history" aria-label="Cross-contact revision history">
+            {records.filter(item => item.recordId === record.recordId).sort((a, b) => a.version - b.version).map(item => <li key={item.id}><strong>v{item.version} · {STATUS_LABELS[item.status]}</strong><span>{item.createdAt.slice(0, 10)} · {item.title}</span></li>)}
+          </ol>}
         </article>)}
       </div>}
     {(creating || editing) && <CrossContactForm
