@@ -8,7 +8,7 @@ export type CsvRow = readonly (string | number | boolean | null | undefined)[];
 
 function csvCell(value: CsvRow[number]): string {
   let text = value === null || value === undefined ? "" : String(value);
-  if (/^\\s*[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
+  if ("=+@-".includes(text.trimStart()[0] ?? "")) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
