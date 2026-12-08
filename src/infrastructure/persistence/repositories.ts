@@ -209,6 +209,20 @@ export class IngredientRepository {
         abortOnConflict();
         return;
       }
+      const expectedGraph = new Map(change.expectedRecipeGraph.map(item => [item.id, item] as const));
+      if (expectedGraph.size !== change.expectedRecipeGraph.length ||
+          expectedGraph.size !== currentRecipes.length ||
+          currentRecipes.some(current => {
+            const expected = expectedGraph.get(current.id);
+            return !expected ||
+              current.recipeId !== expected.recipeId ||
+              current.version !== expected.version ||
+              current.status !== expected.status ||
+              JSON.stringify(current.lines) !== JSON.stringify(expected.lines);
+          })) {
+        abortOnConflict();
+        return;
+      }
       const currentById = new Map(currentRecipes.map(item => [item.id, item] as const));
       for (const expected of change.expectedRecipes) {
         const current = currentById.get(expected.id);
