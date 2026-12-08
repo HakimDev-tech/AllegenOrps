@@ -88,7 +88,7 @@ describe("application review use cases", () => {
     };
     const result = await submitRecipe({ revisionId: current.id, actor, eventId: uuid(7) }, dependencies);
     expect(result.revision.status).toBe("REVIEW_REQUIRED");
-    expect(persistReview).toHaveBeenCalledWith(result, "DRAFT");
+    expect(persistReview).toHaveBeenCalledWith(result, "DRAFT", current.version);
   });
 
   it("blocks submission when the stored calculation snapshot does not match its dependencies", async () => {
@@ -130,7 +130,7 @@ describe("application review use cases", () => {
     };
     const result = await approveRecipe({ revisionId: current.id, actor, eventId: uuid(9) }, dependencies);
     expect(result.revision.status).toBe("APPROVED");
-    expect(persistReview).toHaveBeenCalledWith(result, "REVIEW_REQUIRED");
+    expect(persistReview).toHaveBeenCalledWith(result, "REVIEW_REQUIRED", current.version);
   });
 
   it("preserves domain error codes at the application boundary", async () => {
