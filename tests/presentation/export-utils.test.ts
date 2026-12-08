@@ -83,7 +83,7 @@ describe("operational export builders", () => {
   it("quotes CSV fields and neutralizes spreadsheet formula injection", () => {
     const csv = toCsv([["name", "value"], ["Flour, white", "=HYPERLINK(\"https://invalid\")"]]);
     expect(csv).toContain('"Flour, white"');
-    expect(csv).toContain('"'=HYPERLINK(""https://invalid"")"');
+    expect(csv).toContain(`"'=HYPERLINK(""https://invalid"")"`);
     expect(csv.endsWith("\r\n")).toBe(true);
   });
 });
