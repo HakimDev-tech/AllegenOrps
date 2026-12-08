@@ -35,19 +35,19 @@ export interface IngredientChangeImpactPlan {
 export function planIngredientChangeImpact(input:IngredientChangeImpactInput):IngredientChangeImpactPlan {
   const previous=input.graph.ingredients.get(input.previousIngredientRevisionId);
   if(!previous) throw new DomainError("Previous ingredient revision was not found.","MISSING_PREVIOUS_INGREDIENT",{id:input.previousIngredientRevisionId});
+  if(previous.status==="ARCHIVED") throw new DomainError("An archived ingredient cannot be revised.","ARCHIVED_INGREDIENT");
   const next=input.nextIngredientRevision;
   const parsedNext=ingredientRevisionSchema.safeParse(next);
   if(!parsedNext.success||next.status!=="UNVERIFIED"||input.graph.ingredients.has(next.id)||next.ingredientId!==previous.ingredientId||next.version!==previous.version+1||next.id===previous.id) {
     throw new DomainError("Next ingredient revision must preserve ingredient identity and increment the version by one.","INVALID_INGREDIENT_SUCCESSOR");
   }
+  if(!Number.isFinite(Date.parse(input.createdAt))) throw new DomainError("A valid creation timestamp is required.","INVALID_TIMESTAMP");
   if(input.currentRecipeRevisionIds.length===0) return {
     ingredient:{previousRevisionId:previous.id,nextRevision:next},impacts:[],impactedRecipeRevisionIds:[],directlyAffectedRecipeRevisionIds:[]
   };
   if(new Set(input.currentRecipeRevisionIds).size!==input.currentRecipeRevisionIds.length) {
     throw new DomainError("Current recipe revision IDs must be unique.","DUPLICATE_CURRENT_RECIPE");
   }
-  if(!Number.isFinite(Date.parse(input.createdAt))) throw new DomainError("A valid creation timestamp is required.","INVALID_TIMESTAMP");
-
   const visited=new Set<string>(),active=new Set<string>(),postOrder:RecipeRevision[]=[];
   const directIds=new Set<string>(),affected=new Set<string>();
   const visit=(revisionId:string):boolean=>{
@@ -107,7 +107,7 @@ export function planIngredientChangeImpact(input:IngredientChangeImpactInput):In
     proposedByOldId.set(oldRecipe.id,parsed.data);
     const affectedThrough=oldRecipe.lines
       .filter((line):line is Extract<RecipeLine,{kind:"SUB_RECIPE"}>=>line.kind==="SUB_RECIPE"&&proposedByOldId.has(line.recipeRevisionId))
-      .map(line=>line.recipeRevisionId).sort();
+      .map(line=>line.recipeRevisionId).filter((id,index,all)=>all.indexOf(id)===index).sort();
     impacts.push({previous:oldRecipe,proposed:parsed.data,directlyAffected:directIds.has(oldRecipe.id),affectedThroughRecipeRevisionIds:affectedThrough});
   }
   return {
