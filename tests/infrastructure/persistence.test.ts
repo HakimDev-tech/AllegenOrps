@@ -199,7 +199,7 @@ describe("IndexedDB persistence", () => {
     expect((await new AuditRepository(db).listByRevisionId(next.id))[0]?.type).toBe("INGREDIENT_CHANGE_IMPACT_APPLIED");
   });
 
-  it("rolls back the complete change-impact set when an impacted recipe is stale", async () => {
+  it("rejects inconsistent change-impact preconditions before opening a transaction", async () => {
     const ingredients = new IngredientRepository(db);
     const recipes = new RecipeRepository(db);
     const previous = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
@@ -226,7 +226,7 @@ describe("IndexedDB persistence", () => {
       }],
       expectedRecipes: [{ id: sourceRecipe.id, recipeId: sourceRecipe.recipeId, version: 999, status: sourceRecipe.status }],
       recipeRevisions: [proposedRecipe], event
-    })).rejects.toThrow("Ingredient change conflict");
+    })).rejects.toThrow("Change-impact preconditions and proposed revisions are inconsistent.");
 
     expect(await ingredients.getByRevisionId(next.id)).toBeUndefined();
     expect(await recipes.getByRevisionId(proposedRecipe.id)).toBeUndefined();
