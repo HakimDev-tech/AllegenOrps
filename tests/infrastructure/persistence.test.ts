@@ -107,6 +107,56 @@ describe("IndexedDB persistence", () => {
     expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
   });
 
+
+  it("upgrades an existing version-two workspace to v3 without losing records", async () => {
+    const legacyRecord = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    closeDatabase(db);
+    await deleteDatabase(dbName);
+    const request = indexedDB.open(dbName, 2);
+    request.onupgradeneeded = () => {
+      const legacy = request.result;
+      const ingredients = legacy.createObjectStore("ingredientRevisions", { keyPath: "id" });
+      ingredients.createIndex("by-ingredient", "ingredientId", { unique: false });
+      ingredients.createIndex("by-status", "status", { unique: false });
+      ingredients.createIndex("by-version", ["ingredientId", "version"], { unique: true });
+      const recipes = legacy.createObjectStore("recipeRevisions", { keyPath: "id" });
+      recipes.createIndex("by-recipe", "recipeId", { unique: false });
+      recipes.createIndex("by-status", "status", { unique: false });
+      recipes.createIndex("by-version", ["recipeId", "version"], { unique: true });
+      const audit = legacy.createObjectStore("auditEvents", { keyPath: "id" });
+      audit.createIndex("by-revision", "revisionId", { unique: false });
+      audit.createIndex("by-type", "type", { unique: false });
+      audit.createIndex("by-time", "occurredAt", { unique: false });
+      audit.createIndex("by-reviewer", "reviewerId", { unique: false });
+      const metadata = legacy.createObjectStore("metadata", { keyPath: "key" });
+      metadata.put({ key: "schemaVersion", value: 2 });
+    };
+    const legacyDb = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const write = legacyDb.transaction("ingredientRevisions", "readwrite");
+    write.objectStore("ingredientRevisions").add(legacyRecord);
+    await new Promise<void>((resolve, reject) => {
+      write.oncomplete = () => resolve();
+      write.onerror = () => reject(write.error);
+      write.onabort = () => reject(write.error);
+    });
+    legacyDb.close();
+
+    db = await openAllergenOpsDatabase(dbName);
+    expect(db.version).toBe(3);
+    expect(db.objectStoreNames.contains("crossContactRevisions")).toBe(true);
+    const metadataTx = db.transaction("metadata", "readonly");
+    const marker = await new Promise<{ key: string; value: number }>((resolve, reject) => {
+      const lookup = metadataTx.objectStore("metadata").get("schemaVersion");
+      lookup.onsuccess = () => resolve(lookup.result);
+      lookup.onerror = () => reject(lookup.error);
+    });
+    expect(marker.value).toBe(3);
+    expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
+  });
+
   it("persists records across a database close and reopen", async () => {
     const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     await new IngredientRepository(db).save(initial);
