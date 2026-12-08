@@ -2,7 +2,7 @@
 
 ## Technology and boundary
 
-V1 uses the browser's native IndexedDB API. The domain layer remains independent of browser APIs; only `src/infrastructure/persistence` may access IndexedDB. No backend, cloud sync, telemetry, or remote persistence is introduced.
+The application uses the browser's native IndexedDB API. The domain layer remains independent of browser APIs; only `src/infrastructure/persistence` may access IndexedDB. No backend, cloud sync, telemetry, or remote persistence is introduced.
 
 ## Database schema and migrations
 
@@ -30,6 +30,7 @@ Every schema change must increment `DATABASE_VERSION` and add a deterministic mi
 - Corrupt or structurally outdated records fail explicitly; they are not cast to domain types and returned unchecked.
 - Ingredient and recipe revisions are queried by stable aggregate ID or exact revision ID.
 - Review persistence writes the resulting revision and its audit event in one read-write transaction. Either both commit or neither does.
+- Every review write supplies the status observed by the application use case. The repository checks that expected status inside the same read-write transaction before updating, preventing stale concurrent reviews from overwriting a newer decision.
 - Audit events use `add`, not `put`, so duplicate event IDs fail instead of overwriting history.
 - Direct `save` methods are low-level persistence primitives. Application use-cases must pair meaningful state transitions with an audit event.
 - Revision `save` uses `add` to prevent overwriting an existing immutable revision.
