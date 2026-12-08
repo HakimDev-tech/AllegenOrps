@@ -2,30 +2,29 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
+import type { RecipeRevision } from "../../src/domain/recipes/recipe";
 import { verifyIngredientRevision, rejectIngredientRevision } from "../../src/domain/workflow/review-workflow";
 import { openAllergenOpsDatabase, closeDatabase } from "../../src/infrastructure/persistence/database";
-import { AuditRepository, IngredientRepository } from "../../src/infrastructure/persistence/repositories";
+import { AuditRepository, IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
 
-const actor = {
-  reviewerId: "reviewer-test",
-  reviewedAt: "2026-12-08T12:00:00.000Z"
-};
+const actor = { reviewerId: "reviewer-test", reviewedAt: "2026-12-08T12:00:00.000Z" };
 
 function ingredientRevision(id: string, ingredientId: string): IngredientRevision {
   return {
-    id,
-    ingredientId,
-    version: 1,
-    name: "Test flour",
-    composition: "Wheat flour",
+    id, ingredientId, version: 1, name: "Test flour", composition: "Wheat flour",
     assertions: ALLERGEN_IDS.map(allergenId => ({
-      allergenId,
-      state: "UNKNOWN" as const,
-      sourceId: "supplier-specification",
+      allergenId, state: "UNKNOWN" as const, sourceId: "supplier-specification",
       evidenceScope: "ingredient-composition"
     })),
-    status: "UNVERIFIED",
-    evidenceIds: [],
+    status: "UNVERIFIED", evidenceIds: [], createdAt: "2026-12-08T11:00:00.000Z"
+  };
+}
+
+function recipeRevision(id: string, recipeId: string, ingredientId: string): RecipeRevision {
+  return {
+    id, recipeId, version: 1, name: "Test bread",
+    lines: [{ kind: "INGREDIENT", ingredientRevisionId: ingredientId, quantity: 1, unit: "kg" }],
+    status: "DRAFT", calculatedAssertions: [], calculationVersion: 1,
     createdAt: "2026-12-08T11:00:00.000Z"
   };
 }
@@ -55,12 +54,7 @@ describe("IndexedDB persistence", () => {
 
   it("creates the version-two schema and migration metadata", async () => {
     expect(db.version).toBe(2);
-    expect([...db.objectStoreNames]).toEqual([
-      "auditEvents",
-      "ingredientRevisions",
-      "metadata",
-      "recipeRevisions"
-    ]);
+    expect([...db.objectStoreNames]).toEqual(["auditEvents", "ingredientRevisions", "metadata", "recipeRevisions"]);
     const tx = db.transaction(["ingredientRevisions", "auditEvents", "metadata"], "readonly");
     expect(tx.objectStore("ingredientRevisions").indexNames.contains("by-ingredient")).toBe(true);
     expect(tx.objectStore("ingredientRevisions").indexNames.contains("by-version")).toBe(true);
@@ -77,7 +71,6 @@ describe("IndexedDB persistence", () => {
     const legacyRecord = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     closeDatabase(db);
     await deleteDatabase(dbName);
-
     const legacyRequest = indexedDB.open(dbName, 1);
     legacyRequest.onupgradeneeded = () => {
       const legacy = legacyRequest.result;
@@ -107,9 +100,7 @@ describe("IndexedDB persistence", () => {
       write.onabort = () => reject(write.error);
     });
     legacyDb.close();
-
     db = await openAllergenOpsDatabase(dbName);
-
     expect(db.version).toBe(2);
     expect(db.transaction("auditEvents", "readonly").objectStore("auditEvents").indexNames.contains("by-reviewer")).toBe(true);
     expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
@@ -119,9 +110,7 @@ describe("IndexedDB persistence", () => {
     const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     await new IngredientRepository(db).save(initial);
     closeDatabase(db);
-
     db = await openAllergenOpsDatabase(dbName);
-
     expect(await new IngredientRepository(db).getByRevisionId(initial.id)).toEqual(initial);
   });
 
@@ -134,7 +123,6 @@ describe("IndexedDB persistence", () => {
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
-
     await expect(new IngredientRepository(db).getByRevisionId(initial.id))
       .rejects.toThrow("Ingredient revision failed persistence validation");
   });
@@ -144,9 +132,7 @@ describe("IndexedDB persistence", () => {
     const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     await repository.save(initial);
     const result = verifyIngredientRevision(initial, actor, crypto.randomUUID());
-
     await repository.persistReview(result, "UNVERIFIED");
-
     expect((await repository.getByRevisionId(initial.id))?.status).toBe("VERIFIED");
     const events = await new AuditRepository(db).listByRevisionId(initial.id);
     expect(events).toHaveLength(1);
@@ -160,11 +146,9 @@ describe("IndexedDB persistence", () => {
     await repository.save(first);
     const firstResult = verifyIngredientRevision(first, actor, crypto.randomUUID());
     await repository.persistReview(firstResult, "UNVERIFIED");
-
     const second = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     await repository.save(second);
     const duplicateEvent = rejectIngredientRevision(second, actor, firstResult.event.id, "Supplier evidence rejected.");
-
     await expect(repository.persistReview(duplicateEvent, "UNVERIFIED")).rejects.toBeTruthy();
     expect((await repository.getByRevisionId(second.id))?.status).toBe("UNVERIFIED");
     expect(await new AuditRepository(db).listByRevisionId(second.id)).toHaveLength(0);
@@ -175,19 +159,76 @@ describe("IndexedDB persistence", () => {
     const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     await repository.save(initial);
     const result = verifyIngredientRevision(initial, actor, crypto.randomUUID());
-
     await expect(repository.persistReview(result, "REVIEW_REQUIRED"))
       .rejects.toThrow("Review conflict: the revision status changed after it was read.");
-
     expect((await repository.getByRevisionId(initial.id))?.status).toBe("UNVERIFIED");
     expect(await new AuditRepository(db).listByRevisionId(initial.id)).toHaveLength(0);
+  });
+
+  it("persists an ingredient change-impact set and audit event atomically", async () => {
+    const ingredients = new IngredientRepository(db);
+    const recipes = new RecipeRepository(db);
+    const previous = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    const sourceRecipe = recipeRevision(crypto.randomUUID(), crypto.randomUUID(), previous.id);
+    await ingredients.save(previous);
+    await recipes.save(sourceRecipe);
+    const next = { ...previous, id: crypto.randomUUID(), version: 2, createdAt: actor.reviewedAt };
+    const proposedRecipe: RecipeRevision = {
+      ...sourceRecipe, id: crypto.randomUUID(), version: 2,
+      lines: [{ kind: "INGREDIENT", ingredientRevisionId: next.id, quantity: 1, unit: "kg" }],
+      status: "REVIEW_REQUIRED", calculatedAssertions: [], createdAt: actor.reviewedAt
+    };
+    const event = {
+      id: crypto.randomUUID(), type: "INGREDIENT_CHANGE_IMPACT_APPLIED" as const,
+      revisionId: next.id, reviewerId: actor.reviewerId, occurredAt: actor.reviewedAt
+    };
+
+    await ingredients.persistChangeImpact({
+      previousRevisionId: previous.id, expectedVersion: previous.version, expectedStatus: previous.status,
+      nextIngredient: next,
+      expectedRecipes: [{ id: sourceRecipe.id, version: sourceRecipe.version, status: sourceRecipe.status }],
+      recipeRevisions: [proposedRecipe], event
+    });
+
+    expect(await ingredients.getByRevisionId(next.id)).toEqual(next);
+    expect(await recipes.getByRevisionId(proposedRecipe.id)).toEqual(proposedRecipe);
+    expect((await new AuditRepository(db).listByRevisionId(next.id))[0]?.type).toBe("INGREDIENT_CHANGE_IMPACT_APPLIED");
+  });
+
+  it("rolls back the complete change-impact set when an impacted recipe is stale", async () => {
+    const ingredients = new IngredientRepository(db);
+    const recipes = new RecipeRepository(db);
+    const previous = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    const sourceRecipe = recipeRevision(crypto.randomUUID(), crypto.randomUUID(), previous.id);
+    await ingredients.save(previous);
+    await recipes.save(sourceRecipe);
+    const next = { ...previous, id: crypto.randomUUID(), version: 2, createdAt: actor.reviewedAt };
+    const proposedRecipe: RecipeRevision = {
+      ...sourceRecipe, id: crypto.randomUUID(), version: 2,
+      lines: [{ kind: "INGREDIENT", ingredientRevisionId: next.id, quantity: 1, unit: "kg" }],
+      status: "REVIEW_REQUIRED", calculatedAssertions: [], createdAt: actor.reviewedAt
+    };
+    const event = {
+      id: crypto.randomUUID(), type: "INGREDIENT_CHANGE_IMPACT_APPLIED" as const,
+      revisionId: next.id, reviewerId: actor.reviewerId, occurredAt: actor.reviewedAt
+    };
+
+    await expect(ingredients.persistChangeImpact({
+      previousRevisionId: previous.id, expectedVersion: previous.version, expectedStatus: previous.status,
+      nextIngredient: next,
+      expectedRecipes: [{ id: sourceRecipe.id, version: 999, status: sourceRecipe.status }],
+      recipeRevisions: [proposedRecipe], event
+    })).rejects.toThrow("Ingredient change conflict");
+
+    expect(await ingredients.getByRevisionId(next.id)).toBeUndefined();
+    expect(await recipes.getByRevisionId(proposedRecipe.id)).toBeUndefined();
+    expect(await new AuditRepository(db).listByRevisionId(next.id)).toHaveLength(0);
   });
 
   it("does not overwrite an existing immutable revision", async () => {
     const repository = new IngredientRepository(db);
     const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     await repository.save(initial);
-
     await expect(repository.save({ ...initial, name: "Silently replaced" })).rejects.toBeTruthy();
     expect((await repository.getByRevisionId(initial.id))?.name).toBe(initial.name);
   });
