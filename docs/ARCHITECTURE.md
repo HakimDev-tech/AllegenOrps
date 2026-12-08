@@ -14,6 +14,7 @@ React UI -> Application use-cases -> Domain model
 - `src/domain/allergens`: England allergen profile and allergen states.
 - `src/domain/ingredients`: ingredient revisions and validation.
 - `src/domain/recipes`: versioned recipe graph and deterministic aggregation.
+- `src/domain/cross-contact`: versioned operator-maintained cross-contact records and validation, independent of composition aggregation.
 - `src/domain/workflow`: verification and approval transitions.
 - `src/domain/shared`: domain errors.
 - `src/application`: orchestration, use cases, application errors, audit contracts and repository ports.
@@ -57,3 +58,8 @@ The React review queue is an explicit human decision surface. Ingredient verific
 ## Backup and restore
 
 The data-management interface uses a versioned, validated JSON backup adapter. Export snapshots all managed stores in one readonly transaction. Restore performs complete structural and dependency validation before atomically replacing ingredient revisions, recipe revisions, audit events and metadata. The UI requires explicit destructive-action confirmation and refreshes its in-memory view after a successful restore. No cloud sync or merge behavior is introduced.
+
+
+## Cross-contact register
+
+Cross-contact records use their own IndexedDB object store and immutable revision lifecycle. A record may apply to the workspace or a stable recipe aggregate. Creation and successor transitions write a lifecycle audit event atomically. Only the latest revision may be revised, activated or retired; IndexedDB rechecks the expected source revision, status and aggregate version inside the write transaction. Activating requires declared controls, a responsible person, a review due date and explicit reviewer attribution. Editing an active record creates a REVIEW_REQUIRED successor. Cross-contact data is not consumed by the recipe allergen aggregation engine and never produces an automated risk score or safety guarantee.
