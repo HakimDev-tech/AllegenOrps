@@ -24,7 +24,14 @@ const auditEventSchema = z.object({
   reviewerId: z.string().trim().min(1),
   occurredAt: z.iso.datetime({ offset: true }),
   reason: z.string().max(2000).optional()
-}).strict();
+}).strict().superRefine((event, ctx) => {
+  if (event.id === event.revisionId) {
+    ctx.addIssue({ code: "custom", message: "Audit event ID must differ from its revision ID.", path: ["id"] });
+  }
+  if ((event.type === "INGREDIENT_REJECTED" || event.type === "RECIPE_REJECTED") && !event.reason?.trim()) {
+    ctx.addIssue({ code: "custom", message: "Rejected review events require a reason.", path: ["reason"] });
+  }
+});
 
 export type AuditEvent = ReviewEvent;
 
