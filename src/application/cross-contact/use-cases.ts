@@ -120,6 +120,7 @@ export function activateCrossContactRecord(
     if (source.status !== "DRAFT" && source.status !== "REVIEW_REQUIRED") {
       throw new ApplicationError("Only DRAFT or REVIEW_REQUIRED cross-contact records can be activated.", "CROSS_CONTACT_NOT_ACTIVATABLE");
     }
+    await assertRecipeScopeExists(source, dependencies);
     const parsed = crossContactRevisionSchema.safeParse({
       ...source,
       id: input.revisionId,
