@@ -14,6 +14,7 @@ export {
 } from "./backup";
 export {
   AuditRepository,
+  CrossContactRepository,
   IngredientRepository,
   RecipeRepository,
   type AuditEvent as PersistenceAuditEvent
