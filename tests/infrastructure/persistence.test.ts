@@ -52,9 +52,9 @@ describe("IndexedDB persistence", () => {
     if (dbName) await deleteDatabase(dbName);
   });
 
-  it("creates the version-two schema and migration metadata", async () => {
-    expect(db.version).toBe(2);
-    expect([...db.objectStoreNames]).toEqual(["auditEvents", "ingredientRevisions", "metadata", "recipeRevisions"]);
+  it("creates the version-three schema and migration metadata", async () => {
+    expect(db.version).toBe(3);
+    expect([...db.objectStoreNames]).toEqual(["auditEvents", "crossContactRevisions", "ingredientRevisions", "metadata", "recipeRevisions"]);
     const tx = db.transaction(["ingredientRevisions", "auditEvents", "metadata"], "readonly");
     expect(tx.objectStore("ingredientRevisions").indexNames.contains("by-ingredient")).toBe(true);
     expect(tx.objectStore("ingredientRevisions").indexNames.contains("by-version")).toBe(true);
@@ -64,7 +64,7 @@ describe("IndexedDB persistence", () => {
       metadataRequest.onsuccess = () => resolve(metadataRequest.result);
       metadataRequest.onerror = () => reject(metadataRequest.error);
     });
-    expect(metadata.value).toBe(2);
+    expect(metadata.value).toBe(3);
   });
 
   it("upgrades a version-one database without deleting existing records", async () => {
@@ -103,6 +103,7 @@ describe("IndexedDB persistence", () => {
     db = await openAllergenOpsDatabase(dbName);
     expect(db.version).toBe(2);
     expect(db.transaction("auditEvents", "readonly").objectStore("auditEvents").indexNames.contains("by-reviewer")).toBe(true);
+    expect(db.transaction("crossContactRevisions", "readonly").objectStore("crossContactRevisions").indexNames.contains("by-record")).toBe(true);
     expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
   });
 
