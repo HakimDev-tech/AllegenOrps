@@ -15,7 +15,7 @@ export const ingredientRevisionSchema=z.object({
  name:z.string().trim().min(1).max(160),brand:z.string().trim().max(120).optional(),
  supplierName:z.string().trim().max(160).optional(),supplierReference:z.string().trim().max(120).optional(),
  composition:z.string().trim().max(10000),assertions:z.array(allergenAssertionSchema).max(14),
- status:z.enum(["UNVERIFIED","VERIFIED","REVIEW_REQUIRED","ARCHIVED"]),
+ status:z.enum(["UNVERIFIED","VERIFIED","REVIEW_REQUIRED","REJECTED","ARCHIVED"]),
  evidenceIds:z.array(z.uuid()).max(100),verifiedAt:dateTime.optional(),createdAt:dateTime
 }).strict().superRefine((v,ctx)=>{
  const ids=v.assertions.map(a=>a.allergenId);
