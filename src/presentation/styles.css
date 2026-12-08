@@ -54,3 +54,23 @@
 .data-management-notes ul{margin:11px 0 0;padding-left:18px;display:grid;gap:8px}
 .data-management-notes li{font-size:10px;line-height:1.6;color:#667168}
 @media(max-width:700px){.data-management-grid{grid-template-columns:1fr}.data-management-card{min-height:210px;padding:16px}.data-management-notes{padding:15px}}
+
+
+.cross-contact-list{display:grid;gap:11px}
+.cross-contact-card{background:#fff;border:1px solid var(--line);border-radius:5px;padding:17px 18px}
+.cross-contact-card__top{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
+.cross-contact-card__top h2{font-size:15px;font-weight:600;color:#303a32;margin:5px 0}
+.cross-contact-card__top p{font-size:10px;color:#7d887e;margin:0}
+.cross-contact-scenario{font-size:11px;line-height:1.65;color:#5f6a61;margin:15px 0}
+.cross-contact-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cross-contact-facts>div{display:grid;gap:5px;padding:9px 10px;background:#fafbf9;border:1px solid #edf0ec;min-width:0}
+.cross-contact-facts span{font-size:9px;color:#879087;text-transform:uppercase;letter-spacing:.35px}
+.cross-contact-facts strong{font-size:10px;line-height:1.5;color:#455247;font-weight:500;overflow-wrap:anywhere}
+.cross-contact-evidence,.cross-contact-version{font-size:9px;line-height:1.5;color:#879087;margin:10px 0 0;overflow-wrap:anywhere}
+.cross-contact-version{border-top:1px solid #edf0ec;padding-top:9px;font-family:"DM Mono",monospace}
+.cross-contact-allergens{border:1px solid #e7ebe5;padding:12px;margin:16px 0 0}
+.cross-contact-allergens legend{font-size:10px;font-weight:600;color:#59655b;padding:0 5px}
+.cross-contact-allergens__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cross-contact-allergens__grid label{display:flex;align-items:center;gap:7px;font-size:10px;color:#536056}
+.cross-contact-allergens__grid input{accent-color:#294d38}
+@media(max-width:700px){.cross-contact-card{padding:13px}.cross-contact-card__top{flex-direction:column}.cross-contact-facts,.cross-contact-allergens__grid{grid-template-columns:1fr}}
