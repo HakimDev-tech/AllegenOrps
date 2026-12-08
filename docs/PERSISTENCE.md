@@ -6,20 +6,22 @@ The application uses the browser's native IndexedDB API. The domain layer remain
 
 ## Database schema and migrations
 
-Database: `allergenops`, current schema version: `2`.
+Database: `allergenops`, current schema version: `3`.
 
 | Object store | Key | Indexes |
 |---|---|---|
 | `ingredientRevisions` | `id` | `ingredientId`, `status`, unique [`ingredientId`, `version`] |
 | `recipeRevisions` | `id` | `recipeId`, `status`, unique [`recipeId`, `version`] |
 | `auditEvents` | `id` | `revisionId`, `type`, `occurredAt`, `reviewerId` |
+| `crossContactRevisions` | `id` | `recordId`, `status`, `recipeId`, unique [`recordId`, `version`] |
 | `metadata` | `key` | — |
 
 Migrations are additive and run inside the browser-provided version-change transaction:
 
 - Version 1 creates the four object stores and their original indexes.
 - Version 2 adds the non-unique `by-reviewer` audit index and records `schemaVersion: 2` in metadata.
-- Application audit events were expanded without changing the stored event shape or indexes; therefore no schema-version migration is needed for this change.
+- Version 3 adds the `crossContactRevisions` store and its record, status, recipe and unique record/version indexes, then records `schemaVersion: 3`.
+- Cross-contact lifecycle events use the existing audit event store and indexes.
 - Existing records are not deleted or rewritten by migrations.
 - Opening a database that needs an upgrade can be blocked by another open tab. The application closes connections on `versionchange`; users may need to close stale tabs and retry.
 
@@ -57,8 +59,13 @@ Persistence tests cover schema migration metadata, close/reopen durability in th
 
 ## Workspace backup format
 
-The application exports a versioned JSON envelope containing the England allergen profile identifier/version and complete snapshots of ingredient revisions, recipe revisions, audit events and metadata. Backup creation reads all managed stores in one readonly transaction and validates the resulting records and references before download.
+The application exports a version-2 JSON envelope containing the England allergen profile identifier/version and complete snapshots of ingredient revisions, recipe revisions, audit events and metadata. Backup creation reads all managed stores in one readonly transaction and validates the resulting records and references before download.
 
-Restore validates the envelope, every domain record, unique IDs and aggregate versions, the schema-version marker, recipe dependency references and recipe-cycle constraints before opening a write transaction. It then replaces all four managed stores in one IndexedDB read-write transaction. Any constraint or transaction failure aborts the complete restore; no merge is attempted. A restore replaces the local workspace and must be explicitly confirmed in the UI.
+Restore validates the envelope, every domain record, unique IDs and aggregate versions, the schema-version marker, recipe dependency references, recipe-cycle constraints, cross-contact recipe references and audit revision references before opening a write transaction. It then replaces all five managed stores in one IndexedDB read-write transaction. Any constraint or transaction failure aborts the complete restore; no merge is attempted. A restore replaces the local workspace and must be explicitly confirmed in the UI.
 
-Backups are plaintext JSON, are not encrypted or tamper-proof, and must be stored separately from the browser profile. The UI enforces a 25 MB file-size limit. The backup format is versioned independently from the IndexedDB schema; incompatible versions are rejected.
+Backups are plaintext JSON, are not encrypted or tamper-proof, and must be stored separately from the browser profile. The UI enforces a 25 MB file-size limit. The backup format is versioned independently from the IndexedDB schema. Version-1 backups are accepted and normalized to schema marker 3 with an empty cross-contact store; version-2 backups include cross-contact revision history. Other incompatible versions are rejected.
+
+
+## Cross-contact repository
+
+Cross-contact revisions are validated with the dedicated domain schema on reads and writes. Creation and successor revision plus lifecycle audit event are committed atomically. The repository checks the expected source revision, status, stable record ID and latest version in the same transaction. The UI queries full history but presents the latest revision by default. Recipe-scoped records reference a stable recipe aggregate ID; application use cases verify that the aggregate exists and is not superseded.
