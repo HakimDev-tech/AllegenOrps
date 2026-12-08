@@ -80,3 +80,6 @@
 .cross-contact-history li{padding-left:3px;font-size:9px;color:#657066}
 .cross-contact-history li strong{display:block;font-size:10px;color:#455247;font-weight:600}
 .cross-contact-history li span{display:block;margin-top:2px;line-height:1.5;overflow-wrap:anywhere}
+
+.cross-contact-history li p{font-size:9px;line-height:1.5;color:#667168;margin:5px 0 2px}
+.cross-contact-history li small{display:block;font-size:9px;line-height:1.5;color:#788179;overflow-wrap:anywhere}
