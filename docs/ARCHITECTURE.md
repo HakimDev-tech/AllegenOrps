@@ -35,7 +35,9 @@ Production persistence uses browser-native IndexedDB, schema version 2. It is no
 ## Application workflows
 - Initial ingredient and recipe revisions are version 1 and are created with an audit event in the same IndexedDB transaction.
 - Ingredient revisions preserve the aggregate ID and increment the version. A change-impact plan is built from exact revision references and persisted as one atomic change set with its audit event.
-- Recipe calculations create a new immutable DRAFT revision. The stored calculation includes the calculation engine version and exact source revision IDs; unresolved dependencies remain visible and block submission.
+- Recipe calculations create a new immutable DRAFT revision. Calculation engine version 2 stores exact source ingredient revision IDs. Existing version-1 snapshots are stale and must be recalculated before review.
+- Submission and approval contexts are derived by the application from the persisted dependency graph; callers cannot supply or override unresolved dependency IDs. The application compares the stored allergen snapshot with a fresh deterministic aggregation before review.
+- Only the latest recipe revision can enter or complete review. Repository transactions re-check the aggregate's latest version to close the race between graph loading and review persistence.
 - Recipe recalculation checks the source revision's version and status inside the same transaction that inserts the successor and audit event.
 - Current recipe roots are selected deterministically as the highest stored version for each recipe aggregate, excluding SUPERSEDED revisions.
 - Review state transitions continue to use expected-status checks and atomic revision-plus-audit writes.
