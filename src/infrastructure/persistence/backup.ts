@@ -19,6 +19,9 @@ const auditEventSchema = z.object({
   occurredAt: z.iso.datetime({ offset: true }),
   reason: z.string().max(2000).optional()
 }).strict().superRefine((event, ctx) => {
+  if (event.id === event.revisionId) {
+    ctx.addIssue({ code: "custom", message: "Audit event ID must differ from its revision ID.", path: ["id"] });
+  }
   const rejected = event.type === "INGREDIENT_REJECTED" || event.type === "RECIPE_REJECTED";
   if (rejected && !event.reason?.trim()) {
     ctx.addIssue({ code: "custom", message: "Rejected audit events require a reason.", path: ["reason"] });
