@@ -64,6 +64,19 @@ describe("cross-contact application workflows", () => {
     expect(events[0].type).toBe("CROSS_CONTACT_CREATED");
   });
 
+  it("rejects recipe-scoped records when the referenced recipe aggregate does not exist", async () => {
+    const repository = await setup();
+    const candidate = draft({
+      scope: "RECIPE",
+      recipeId: crypto.randomUUID()
+    });
+    await expect(createCrossContactRecord({
+      revision: candidate, actorId: "operator-1", eventId: crypto.randomUUID()
+    }, { crossContacts: repository, recipes: new RecipeRepository(db!) }))
+      .rejects.toMatchObject({ code: "CROSS_CONTACT_RECIPE_NOT_FOUND" });
+    expect(await repository.listAll()).toHaveLength(0);
+  });
+
   it("blocks activation until controls, owner and review date are recorded", async () => {
     const repository = await setup();
     const revision = await create(repository);
