@@ -1,14 +1,16 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 
-function offlineAppShell() {
+function offlineAppShell(): Plugin {
   return {
     name: "allergenops-offline-app-shell",
     apply: "build" as const,
-    generateBundle(this: { emitFile: (asset: { type: "asset"; fileName: string; source: string }) => void }, _options: unknown, bundle: Record<string, { type: string }>) {
+    generateBundle(_options, bundle) {
       const generatedAssets = Object.keys(bundle)
         .filter(fileName => fileName !== "sw.js")
         .map(fileName => `/${fileName}`);
+      const buildFingerprint = Object.keys(bundle).sort().join("|");
       const precacheUrls = [
         "/",
         "/index.html",
@@ -18,7 +20,7 @@ function offlineAppShell() {
       ];
       const worker = `
 const CACHE_PREFIX = "allergenops-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + ${JSON.stringify(buildFingerprint)};
 const PRECACHE_URLS = ${JSON.stringify([...new Set(precacheUrls)])};
 
 self.addEventListener("install", event => {
