@@ -16,6 +16,7 @@ import {
 } from "../../application/cross-contact/use-cases";
 import type { CrossContactRepository } from "../../infrastructure/persistence";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
+import type { RecipeRepository } from "../../infrastructure/persistence";
 
 const STAGES: { value: CrossContactStage; label: string }[] = [
   { value: "RECEIVING", label: "Receiving" }, { value: "STORAGE", label: "Storage" },
@@ -42,10 +43,11 @@ function latestRecords(rows: readonly CrossContactRevision[]): CrossContactRevis
   return [...latest.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
-export function CrossContactPage({ records, recipes, repository, onChanged }: {
+export function CrossContactPage({ records, recipes, repository, recipeRepository, onChanged }: {
   records: CrossContactRevision[];
   recipes: RecipeRevision[];
   repository: CrossContactRepository;
+  recipeRepository: RecipeRepository;
   onChanged: () => void;
 }) {
   const [editing, setEditing] = useState<CrossContactRevision | null>(null);
@@ -61,7 +63,7 @@ export function CrossContactPage({ records, recipes, repository, onChanged }: {
       await activateCrossContactRecord({
         sourceRevisionId: record.id, revisionId: crypto.randomUUID(),
         reviewerId: "local-operator", eventId: crypto.randomUUID(), reviewedAt: new Date().toISOString()
-      }, { crossContacts: repository });
+      }, { crossContacts: repository, recipes: recipeRepository });
       onChanged();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The cross-contact record could not be activated.");
@@ -75,7 +77,7 @@ export function CrossContactPage({ records, recipes, repository, onChanged }: {
       await retireCrossContactRecord({
         sourceRevisionId: record.id, revisionId: crypto.randomUUID(),
         actorId: "local-operator", eventId: crypto.randomUUID(), retiredAt: new Date().toISOString()
-      }, { crossContacts: repository });
+      }, { crossContacts: repository, recipes: recipeRepository });
       onChanged();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The cross-contact record could not be retired.");
@@ -125,16 +127,18 @@ export function CrossContactPage({ records, recipes, repository, onChanged }: {
       source={editing}
       recipes={recipes}
       repository={repository}
+      recipeRepository={recipeRepository}
       onCancel={() => { setCreating(false); setEditing(null); }}
       onSaved={() => { setCreating(false); setEditing(null); onChanged(); }}
     />}
   </>;
 }
 
-function CrossContactForm({ source, recipes, repository, onCancel, onSaved }: {
+function CrossContactForm({ source, recipes, repository, recipeRepository, onCancel, onSaved }: {
   source: CrossContactRevision | null;
   recipes: RecipeRevision[];
   repository: CrossContactRepository;
+  recipeRepository: RecipeRepository;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -183,7 +187,7 @@ function CrossContactForm({ source, recipes, repository, onCancel, onSaved }: {
         await reviseCrossContactRecord({
           sourceRevisionId: source.id, revisionId: crypto.randomUUID(), draft,
           actorId: "local-operator", eventId: crypto.randomUUID(), createdAt: now
-        }, { crossContacts: repository });
+        }, { crossContacts: repository, recipes: recipeRepository });
       } else {
         const revision: CrossContactRevision = {
           ...draft, id: crypto.randomUUID(), recordId: crypto.randomUUID(), version: 1,
@@ -191,7 +195,7 @@ function CrossContactForm({ source, recipes, repository, onCancel, onSaved }: {
         };
         await createCrossContactRecord({
           revision, actorId: "local-operator", eventId: crypto.randomUUID()
-        }, { crossContacts: repository });
+        }, { crossContacts: repository, recipes: recipeRepository });
       }
       onSaved();
     } catch (cause) {
