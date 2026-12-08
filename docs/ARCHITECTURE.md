@@ -18,7 +18,7 @@ React UI -> Application use-cases -> Domain model
 - `src/domain/shared`: domain errors.
 - `src/application`: orchestration, use cases, application errors, audit contracts and repository ports.
 - `src/infrastructure/persistence`: browser IndexedDB schema, migrations and repositories.
-- `src/presentation`: React UI, styles and presentation-boundary documentation. The workspace provides overview, ingredient and recipe lists, ingredient creation/revision forms, recipe composition, and the review queue. Mutations are routed through explicit application use cases.
+- `src/presentation`: React UI, styles and presentation-boundary documentation. The workspace provides overview, ingredient and recipe lists, ingredient creation/revision forms, recipe composition, allergen calculation results, and the review queue. Mutations are routed through explicit application use cases.
 
 ## Dependency rules
 - Presentation may call application use cases; it must not call repositories or domain transition functions directly.
@@ -35,7 +35,7 @@ Production persistence uses browser-native IndexedDB, schema version 2. It is no
 ## Application workflows
 - Initial ingredient and recipe revisions are version 1 and are created with an audit event in the same IndexedDB transaction.
 - Ingredient revisions preserve the aggregate ID and increment the version. A change-impact plan is built from exact revision references and persisted as one atomic change set with its audit event.
-- Recipe calculations create a new immutable DRAFT revision. Calculation engine version 2 stores exact source ingredient revision IDs. Existing version-1 snapshots are stale and must be recalculated before review.
+- Recipe calculations create a new immutable DRAFT revision. Calculation engine version 2 stores exact source ingredient revision IDs. Missing dependencies remain UNKNOWN and are returned to the UI for repair; existing version-1 snapshots are stale and must be recalculated before review.
 - Submission and approval contexts are derived by the application from the persisted dependency graph; callers cannot supply or override unresolved dependency IDs. The application compares the stored allergen snapshot with a fresh deterministic aggregation before review.
 - Only the latest recipe revision can enter or complete review. Repository transactions re-check the aggregate's latest version to close the race between graph loading and review persistence.
 - Recipe recalculation checks the source revision's version and status inside the same transaction that inserts the successor and audit event.
