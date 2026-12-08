@@ -14,3 +14,8 @@
 12. The change-impact planner is pure. Persistence of all proposed revisions and audit events must be atomic at the application layer.
 
 This gate is deliberately conservative. It is not a regulatory certification or a cross-contact safety assessment.
+
+13. Ingredient verification requires an explicit, evidence-scoped assertion for each of the 14 regulated allergens and records the reviewer and timestamp.
+14. Ingredient and recipe rejections require a reason; only pending review revisions can be approved or rejected.
+15. Recipe submission requires a current complete calculation and resolved dependencies; UNKNOWN allergen states may be reviewed but never approved.
+16. Review transitions return a new revision value and a separate event; durable append-only persistence is an application-layer responsibility.
