@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { CrossContactRevision } from "../../src/domain/cross-contact/cross-contact";
 import { activateCrossContactRecord, createCrossContactRecord, retireCrossContactRecord, reviseCrossContactRecord } from "../../src/application/cross-contact/use-cases";
 import { closeDatabase, openAllergenOpsDatabase } from "../../src/infrastructure/persistence/database";
-import { CrossContactRepository } from "../../src/infrastructure/persistence/repositories";
+import { CrossContactRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
 
 describe("cross-contact application workflows", () => {
   let db: IDBDatabase | undefined;
@@ -50,7 +50,7 @@ describe("cross-contact application workflows", () => {
   async function create(repository: CrossContactRepository, revision = draft()) {
     return createCrossContactRecord({
       revision, actorId: "operator-1", eventId: crypto.randomUUID()
-    }, { crossContacts: repository });
+    }, { crossContacts: repository, recipes: new RecipeRepository(db!) });
   }
 
   it("creates a draft with an atomic lifecycle audit event", async () => {
@@ -67,7 +67,7 @@ describe("cross-contact application workflows", () => {
     await expect(activateCrossContactRecord({
       sourceRevisionId: revision.id, revisionId: crypto.randomUUID(),
       reviewerId: "reviewer-1", eventId: crypto.randomUUID(), reviewedAt: "2026-12-08T11:00:00.000Z"
-    }, { crossContacts: repository })).rejects.toMatchObject({ code: "CROSS_CONTACT_ACTIVATION_INCOMPLETE" });
+    }, { crossContacts: repository, recipes: new RecipeRepository(db!) })).rejects.toMatchObject({ code: "CROSS_CONTACT_ACTIVATION_INCOMPLETE" });
     expect(await repository.listByRecordId(revision.recordId)).toHaveLength(1);
   });
 
@@ -81,7 +81,7 @@ describe("cross-contact application workflows", () => {
     const active = await activateCrossContactRecord({
       sourceRevisionId: revision.id, revisionId: crypto.randomUUID(),
       reviewerId: "reviewer-1", eventId: crypto.randomUUID(), reviewedAt: "2026-12-08T11:00:00.000Z"
-    }, { crossContacts: repository });
+    }, { crossContacts: repository, recipes: new RecipeRepository(db!) });
     expect(active.status).toBe("ACTIVE");
     expect(active.version).toBe(2);
     expect(await repository.getByRevisionId(revision.id)).toEqual(revision);
@@ -98,7 +98,7 @@ describe("cross-contact application workflows", () => {
     const active = await activateCrossContactRecord({
       sourceRevisionId: initial.id, revisionId: crypto.randomUUID(),
       reviewerId: "reviewer-1", eventId: crypto.randomUUID(), reviewedAt: "2026-12-08T11:00:00.000Z"
-    }, { crossContacts: repository });
+    }, { crossContacts: repository, recipes: new RecipeRepository(db!) });
     const revised = await reviseCrossContactRecord({
       sourceRevisionId: active.id,
       revisionId: crypto.randomUUID(),
@@ -110,7 +110,7 @@ describe("cross-contact application workflows", () => {
         reviewDueAt: active.reviewDueAt
       },
       actorId: "operator-1", eventId: crypto.randomUUID(), createdAt: "2026-12-09T10:00:00.000Z"
-    }, { crossContacts: repository });
+    }, { crossContacts: repository, recipes: new RecipeRepository(db!) });
     expect(revised.status).toBe("REVIEW_REQUIRED");
     expect(revised.version).toBe(3);
     expect(revised.reviewedAt).toBeUndefined();
@@ -123,7 +123,7 @@ describe("cross-contact application workflows", () => {
     const retired = await retireCrossContactRecord({
       sourceRevisionId: initial.id, revisionId: crypto.randomUUID(),
       actorId: "operator-1", eventId: crypto.randomUUID(), retiredAt: "2026-12-10T10:00:00.000Z"
-    }, { crossContacts: repository });
+    }, { crossContacts: repository, recipes: new RecipeRepository(db!) });
     expect(retired.status).toBe("RETIRED");
     expect(retired.version).toBe(2);
     expect(await repository.listByRecordId(initial.recordId)).toHaveLength(2);
@@ -139,7 +139,7 @@ describe("cross-contact application workflows", () => {
     const transition = () => activateCrossContactRecord({
       sourceRevisionId: initial.id, revisionId: crypto.randomUUID(),
       reviewerId: "reviewer-1", eventId: crypto.randomUUID(), reviewedAt: "2026-12-08T11:00:00.000Z"
-    }, { crossContacts: repository });
+    }, { crossContacts: repository, recipes: new RecipeRepository(db!) });
     const results = await Promise.allSettled([transition(), transition()]);
     expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
     expect(await repository.listByRecordId(initial.recordId)).toHaveLength(2);
