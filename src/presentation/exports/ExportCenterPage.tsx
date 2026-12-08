@@ -49,7 +49,7 @@ function printRecipeMatrix(
     const sourceIds = assertion?.sourceRevisionIds ?? [];
     const sourceNames = sourceIds.map(id => {
       const source = ingredientById.get(id);
-      return source ? `${source.name} v${source.version} (${source.id})` : `Unresolved revision ${id}`;
+      return source ? `${source.name} v${source.version} [${source.status}] (${source.id})` : `Unresolved revision ${id}`;
     });
     return `<tr><th>${escapeHtml(allergen.label)}</th><td><strong>${escapeHtml(assertion?.state ?? "UNKNOWN")}</strong></td><td>${escapeHtml(sourceNames.join("; ") || "No source revision recorded")}</td></tr>`;
   }).join("");
@@ -134,7 +134,7 @@ export function ExportCenterPage({ ingredients, recipes, crossContacts }: {
     <section className="export-section">
       <div className="export-section__heading"><div><div className="eyebrow">02 / CSV REGISTERS</div><h2>Download structured data</h2><p>UTF-8 CSV with a header row, quoted fields, spreadsheet-formula neutralization and revision identifiers.</p></div></div>
       <div className="export-action-grid">
-        <article><strong>Recipe allergen matrix</strong><p>One row per recipe revision and allergen category. Missing or incomplete calculation snapshots are flagged; missing categories remain UNKNOWN.</p><span>{exportableRecipes.length} recipe revisions · {exportableRecipes.length * ALLERGENS.length} matrix rows</span>
+        <article><strong>Recipe allergen matrix</strong><p>One row per recipe revision and allergen category. Missing or incomplete calculation snapshots are flagged; missing categories remain UNKNOWN.</p><span>{exportableRecipes.length} current recipe revisions · {exportableRecipes.length * ALLERGENS.length} matrix rows</span>
           <button type="button" className="button button--quiet" disabled={exportableRecipes.length === 0} onClick={() => runExport(() => downloadCsv("allergenops-recipe-allergen-matrix.csv", buildRecipeMatrixRows(exportableRecipes, ingredients)), "Recipe allergen matrix CSV downloaded.")}>Download recipe matrix CSV</button></article>
         <article><strong>Ingredient allergen register</strong><p>One row per ingredient revision and allergen category, including supplier and evidence provenance.</p><span>{ingredients.length} ingredient revisions · {ingredients.length * ALLERGENS.length} assertion rows</span>
           <button type="button" className="button button--quiet" disabled={ingredients.length === 0} onClick={() => runExport(() => downloadCsv("allergenops-ingredient-allergen-register.csv", buildIngredientMatrixRows(ingredients)), "Ingredient allergen register CSV downloaded.")}>Download ingredient CSV</button></article>
