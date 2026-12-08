@@ -32,7 +32,7 @@ export function buildRecipeMatrixRows(recipes: readonly RecipeRevision[], ingred
       const sourceIds = assertion?.sourceRevisionIds ?? [];
       const sourceNames = sourceIds.map(id => {
         const source = ingredientById.get(id);
-        return source ? `${source.name} v${source.version}` : `Unresolved revision ${id}`;
+        return source ? `${source.name} v${source.version} [${source.status}] (${source.id})` : `Unresolved revision ${id}`;
       });
       rows.push([
         "RECIPE_COMPOSITION", recipe.recipeId, recipe.id, recipe.name, recipe.version,
