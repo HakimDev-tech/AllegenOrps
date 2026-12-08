@@ -59,7 +59,7 @@ Persistence tests cover schema migration metadata, close/reopen durability in th
 
 ## Workspace backup format
 
-The application exports a version-2 JSON envelope containing the England allergen profile identifier/version and complete snapshots of ingredient revisions, recipe revisions, audit events and metadata. Backup creation reads all managed stores in one readonly transaction and validates the resulting records and references before download.
+The application exports a version-2 JSON envelope containing the England allergen profile identifier/version and complete snapshots of ingredient revisions, recipe revisions, cross-contact revisions, audit events and metadata. Backup creation reads all managed stores in one readonly transaction and validates the resulting records and references before download.
 
 Restore validates the envelope, every domain record, unique IDs and aggregate versions, the schema-version marker, recipe dependency references, recipe-cycle constraints, cross-contact recipe references and audit revision references before opening a write transaction. It then replaces all five managed stores in one IndexedDB read-write transaction. Any constraint or transaction failure aborts the complete restore; no merge is attempted. A restore replaces the local workspace and must be explicitly confirmed in the UI.
 
