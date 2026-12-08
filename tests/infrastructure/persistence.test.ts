@@ -170,6 +170,19 @@ describe("IndexedDB persistence", () => {
     expect(await new AuditRepository(db).listByRevisionId(second.id)).toHaveLength(0);
   });
 
+  it("rejects a review based on a stale expected status without writing an audit event", async () => {
+    const repository = new IngredientRepository(db);
+    const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    await repository.save(initial);
+    const result = verifyIngredientRevision(initial, actor, crypto.randomUUID());
+
+    await expect(repository.persistReview(result, "REVIEW_REQUIRED"))
+      .rejects.toThrow("Review conflict: the revision status changed after it was read.");
+
+    expect((await repository.getByRevisionId(initial.id))?.status).toBe("UNVERIFIED");
+    expect(await new AuditRepository(db).listByRevisionId(initial.id)).toHaveLength(0);
+  });
+
   it("does not overwrite an existing immutable revision", async () => {
     const repository = new IngredientRepository(db);
     const initial = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
