@@ -11,8 +11,8 @@ File: `allergenops-recipe-allergen-matrix.csv`
 - One row per regulated allergen category for each current recipe revision supplied to the export center (14 rows per recipe).
 - Superseded recipe revisions are excluded.
 - Includes stable recipe ID, exact recipe revision ID/version, workflow status, calculation engine version and creation timestamp.
-- `calculation_current` is YES only when the calculation engine version matches the current engine and every one of the 14 allergen categories is present in the snapshot.
-- Missing category assertions are exported as UNKNOWN. A missing or outdated calculation is marked not current; it is never converted to ABSENT_VERIFIED.
+- `calculation_snapshot_complete` is YES only when the calculation engine version matches the current engine and every one of the 14 allergen categories is present in the snapshot.
+- Missing category assertions are exported as UNKNOWN. A missing, incomplete or outdated-engine snapshot is marked incomplete; it is never converted to ABSENT_VERIFIED. This flag describes snapshot structure and engine version, not whether underlying supplier data or dependencies remain fresh.
 - Source ingredient revision IDs and resolved ingredient names/versions are retained where available. Unresolved source references remain explicit.
 
 ## Ingredient allergen register CSV
