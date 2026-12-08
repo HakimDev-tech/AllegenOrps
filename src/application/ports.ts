@@ -1,4 +1,5 @@
 import type { IngredientRevision } from "../domain/ingredients/ingredient";
+import type { CrossContactRevision } from "../domain/cross-contact/cross-contact";
 import type { RecipeRevision } from "../domain/recipes/recipe";
 import type { ReviewResult } from "../domain/workflow/review-workflow";
 import type { AuditEvent } from "./audit-events";
@@ -42,6 +43,18 @@ export interface RecipeRepositoryPort {
   createWithAudit(revision: RecipeRevision, event: AuditEvent): Promise<void>;
   createSuccessorWithAudit(revision: RecipeRevision, event: AuditEvent, expectedSource: RecipeSuccessorPrecondition): Promise<void>;
   persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string, expectedVersion: number): Promise<void>;
+}
+
+export interface CrossContactRepositoryPort {
+  getByRevisionId(id: string): Promise<CrossContactRevision | undefined>;
+  listByRecordId(recordId: string): Promise<CrossContactRevision[]>;
+  listAll(): Promise<CrossContactRevision[]>;
+  createWithAudit(revision: CrossContactRevision, event: AuditEvent): Promise<void>;
+  createSuccessorWithAudit(revision: CrossContactRevision, event: AuditEvent, expectedSource: {
+    sourceRevisionId: string;
+    expectedVersion: number;
+    expectedStatus: CrossContactRevision["status"];
+  }): Promise<void>;
 }
 
 export interface AuditRepositoryPort {
