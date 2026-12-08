@@ -1,7 +1,7 @@
 import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
 import type { CrossContactRevision } from "../../domain/cross-contact/cross-contact";
 import { ApplicationError, executeApplication } from "../errors";
-import type { CrossContactRepositoryPort } from "../ports";
+import type { CrossContactRepositoryPort, RecipeRepositoryPort } from "../ports";
 import type { AuditEvent } from "../audit-events";
 
 export type CrossContactDraft = Omit<
@@ -11,6 +11,21 @@ export type CrossContactDraft = Omit<
 
 export interface CrossContactDependencies {
   crossContacts: CrossContactRepositoryPort;
+  recipes: RecipeRepositoryPort;
+}
+
+async function assertRecipeScopeExists(draft: Pick<CrossContactDraft, "scope" | "recipeId">, dependencies: CrossContactDependencies): Promise<void> {
+  if (draft.scope !== "RECIPE") return;
+  const recipes = await dependencies.recipes.listAll();
+  const latest = new Map<string, (typeof recipes)[number]>();
+  for (const recipe of recipes) {
+    const current = latest.get(recipe.recipeId);
+    if (!current || recipe.version > current.version) latest.set(recipe.recipeId, recipe);
+  }
+  const currentRecipe = latest.get(draft.recipeId!);
+  if (!currentRecipe || currentRecipe.status === "SUPERSEDED") {
+    throw new ApplicationError("A recipe-scoped cross-contact record must reference an existing current recipe.", "CROSS_CONTACT_RECIPE_NOT_FOUND", { recipeId: draft.recipeId });
+  }
 }
 
 export function createCrossContactRecord(
@@ -26,6 +41,7 @@ export function createCrossContactRecord(
         "INVALID_INITIAL_CROSS_CONTACT_REVISION"
       );
     }
+    await assertRecipeScopeExists(parsed.data, dependencies);
     if ((await dependencies.crossContacts.listByRecordId(parsed.data.recordId)).length > 0) {
       throw new ApplicationError("A cross-contact record with this ID already exists.", "CROSS_CONTACT_ALREADY_EXISTS");
     }
@@ -58,6 +74,7 @@ export function reviseCrossContactRecord(
     if (source.status === "RETIRED") {
       throw new ApplicationError("A retired cross-contact record cannot be revised.", "CROSS_CONTACT_RETIRED");
     }
+    await assertRecipeScopeExists(input.draft, dependencies);
     const history = await dependencies.crossContacts.listByRecordId(source.recordId);
     const latest = history.reduce((current, item) => item.version > current.version ? item : current, source);
     if (latest.id !== source.id) {
