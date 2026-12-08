@@ -91,6 +91,11 @@ export function reviseIngredientAndPropagate(
       expectedVersion: previous.version,
       expectedStatus: previous.status,
       nextIngredient: next,
+      expectedRecipes: plan.impacts.map(impact => ({
+        id: impact.previous.id,
+        version: impact.previous.version,
+        status: impact.previous.status
+      })),
       recipeRevisions: plan.impacts.map(impact => impact.proposed),
       event
     });
