@@ -156,6 +156,48 @@ describe("application creation, calculation and impact workflows", () => {
       { sourceRevisionId: source.id, expectedVersion: source.version, expectedStatus: "DRAFT" });
   });
 
+  it("retains missing ingredient dependencies as UNKNOWN and reports their exact IDs", async () => {
+    const source = draftRecipe();
+    const createSuccessorWithAudit = vi.fn().mockResolvedValue(undefined);
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([]) }),
+      recipes: recipePort({
+        getByRevisionId: vi.fn().mockResolvedValue(source),
+        listAll: vi.fn().mockResolvedValue([source]),
+        createSuccessorWithAudit
+      })
+    };
+
+    const result = await calculateRecipeRevision({
+      revisionId: source.id, newRevisionId: uuid(17), actorId: "reviewer-1",
+      eventId: uuid(18), calculatedAt: timestamp
+    }, dependencies);
+
+    expect(result.unresolvedDependencyIds).toEqual([uuid(1)]);
+    expect(result.revision.calculatedAssertions).toHaveLength(14);
+    expect(result.revision.calculatedAssertions.every(item => item.state === "UNKNOWN")).toBe(true);
+    expect(result.revision.status).toBe("DRAFT");
+  });
+
+  it("does not recalculate a recipe outside the DRAFT state", async () => {
+    const source = { ...draftRecipe(), status: "REVIEW_REQUIRED" as const };
+    const createSuccessorWithAudit = vi.fn();
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([verifiedIngredient()]) }),
+      recipes: recipePort({
+        getByRevisionId: vi.fn().mockResolvedValue(source),
+        listAll: vi.fn().mockResolvedValue([source]),
+        createSuccessorWithAudit
+      })
+    };
+
+    await expect(calculateRecipeRevision({
+      revisionId: source.id, newRevisionId: uuid(19), actorId: "reviewer-1",
+      eventId: uuid(20), calculatedAt: timestamp
+    }, dependencies)).rejects.toMatchObject({ code: "RECIPE_NOT_RECALCULABLE" });
+    expect(createSuccessorWithAudit).not.toHaveBeenCalled();
+  });
+
   it("persists ingredient and all dependent recipe revisions as one audited change set", async () => {
     const previous = { ...verifiedIngredient(), status: "UNVERIFIED" as const, assertions: [] };
     const recipe = draftRecipe();
