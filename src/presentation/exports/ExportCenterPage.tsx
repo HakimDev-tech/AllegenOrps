@@ -43,7 +43,7 @@ function printRecipeMatrix(
   const ingredientById = new Map(ingredients.map(item => [item.id, item]));
   const assertions = new Map(recipe.calculatedAssertions.map(item => [item.allergenId, item]));
   const calculationCurrent = recipe.calculationVersion === RECIPE_CALCULATION_VERSION &&
-    recipe.calculatedAssertions.length === ALLERGENS.length;
+    ALLERGENS.every(allergen => assertions.has(allergen.id));
   const allergenRows = ALLERGENS.map(allergen => {
     const assertion = assertions.get(allergen.id);
     const sourceIds = assertion?.sourceRevisionIds ?? [];
