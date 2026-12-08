@@ -1,4 +1,5 @@
 import {recipeRevisionSchema} from "./recipe.schema";
+import {ingredientRevisionSchema} from "../ingredients/ingredient.schema";
 import type {IngredientRevision} from "../ingredients/ingredient";
 import type {RecipeRevision,RecipeLine} from "./recipe";
 import type {RecipeGraph} from "./aggregate-allergens";
@@ -35,7 +36,8 @@ export function planIngredientChangeImpact(input:IngredientChangeImpactInput):In
   const previous=input.graph.ingredients.get(input.previousIngredientRevisionId);
   if(!previous) throw new DomainError("Previous ingredient revision was not found.","MISSING_PREVIOUS_INGREDIENT",{id:input.previousIngredientRevisionId});
   const next=input.nextIngredientRevision;
-  if(next.ingredientId!==previous.ingredientId||next.version!==previous.version+1||next.id===previous.id) {
+  const parsedNext=ingredientRevisionSchema.safeParse(next);
+  if(!parsedNext.success||next.status!=="UNVERIFIED"||input.graph.ingredients.has(next.id)||next.ingredientId!==previous.ingredientId||next.version!==previous.version+1||next.id===previous.id) {
     throw new DomainError("Next ingredient revision must preserve ingredient identity and increment the version by one.","INVALID_INGREDIENT_SUCCESSOR");
   }
   if(input.currentRecipeRevisionIds.length===0) return {
@@ -76,7 +78,7 @@ export function planIngredientChangeImpact(input:IngredientChangeImpactInput):In
   for(const oldRecipe of postOrder) {
     const newId=input.newRecipeRevisionIds.get(oldRecipe.id);
     if(!newId) throw new DomainError("A new revision ID is required for every impacted recipe.","MISSING_RECIPE_REVISION_ID",{recipeRevisionId:oldRecipe.id});
-    if(newId===oldRecipe.id||idSet.has(newId)) throw new DomainError("New recipe revision IDs must be unique and different from previous IDs.","INVALID_RECIPE_REVISION_ID",{recipeRevisionId:oldRecipe.id,newId});
+    if(newId===oldRecipe.id||idSet.has(newId)||input.graph.recipes.has(newId)) throw new DomainError("New recipe revision IDs must be unique and must not collide with existing revisions.","INVALID_RECIPE_REVISION_ID",{recipeRevisionId:oldRecipe.id,newId});
     idSet.add(newId);
   }
 
@@ -96,7 +98,7 @@ export function planIngredientChangeImpact(input:IngredientChangeImpactInput):In
     nextVersionByRecipeId.set(oldRecipe.recipeId,version);
     const proposed:RecipeRevision={
       ...oldRecipe,id:input.newRecipeRevisionIds.get(oldRecipe.id)!,version,lines,
-      status:"REVIEW_REQUIRED",calculatedAssertions:[]
+      status:"REVIEW_REQUIRED",calculatedAssertions:[],createdAt:input.createdAt
     };
     const parsed=recipeRevisionSchema.safeParse(proposed);
     if(!parsed.success) throw new DomainError("A proposed recipe revision failed domain validation.","INVALID_PROPOSED_RECIPE_REVISION",{
