@@ -269,6 +269,25 @@ describe("IndexedDB persistence", () => {
     expect(await new AuditRepository(db).listByRevisionId(successor.id)).toHaveLength(0);
   });
 
+  it("rejects a review transition when the recipe is no longer the latest revision", async () => {
+    const repository = new RecipeRepository(db);
+    const source = recipeRevision(crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID());
+    const later = { ...source, id: crypto.randomUUID(), version: 3 };
+    await repository.save(source);
+    await repository.save(later);
+    const reviewed: RecipeRevision = { ...source, status: "REVIEW_REQUIRED" };
+    const event = {
+      id: crypto.randomUUID(), type: "RECIPE_SUBMITTED" as const,
+      revisionId: source.id, reviewerId: actor.reviewerId, occurredAt: actor.reviewedAt
+    };
+
+    await expect(repository.persistReview({ revision: reviewed, event }, "DRAFT", source.version))
+      .rejects.toThrow("Review conflict: this is no longer the latest recipe revision");
+
+    expect((await repository.getByRevisionId(source.id))?.status).toBe("DRAFT");
+    expect(await new AuditRepository(db).listByRevisionId(source.id)).toHaveLength(0);
+  });
+
   it("rejects an ingredient revision when a newer aggregate revision already exists", async () => {
     const ingredients = new IngredientRepository(db);
     const previous = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
