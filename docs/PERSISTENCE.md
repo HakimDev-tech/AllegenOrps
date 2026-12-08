@@ -32,7 +32,8 @@ Every structural schema change must increment `DATABASE_VERSION` and add a deter
 - Ingredient and recipe revisions are queried by stable aggregate ID or exact revision ID; full-list reads are used only to build the local dependency graph.
 - Initial revision plus audit event writes are atomic.
 - Ingredient change-impact writes validate all proposed records first, then atomically check the source ingredient's expected version/status and each impacted recipe's expected revision ID, aggregate ID, version and status before inserting the new ingredient revision, all impacted recipe revisions and one audit event.
-- Recipe recalculation creates a new immutable revision and audit event atomically, conditional on the source revision still having the expected version/status and aggregate ID.
+- Recipe recalculation creates a new immutable revision and audit event atomically, conditional on the source revision still being the latest version and having the expected status and aggregate ID.
+- Recipe review transitions check the expected status and latest aggregate version in the same transaction; historical DRAFT or REVIEW_REQUIRED revisions cannot be submitted, approved or rejected as if current.
 - Review persistence writes the resulting revision and its audit event in one read-write transaction. Every review write supplies the status observed by the application use case; the repository checks it inside the transaction to prevent stale transitions.
 - Audit events use `add`, not `put`, so duplicate event IDs fail instead of overwriting history.
 - Revision creation uses `add` to prevent overwriting an existing immutable revision.
@@ -50,4 +51,4 @@ Every structural schema change must increment `DATABASE_VERSION` and add a deter
 
 ## Validation coverage
 
-Persistence tests cover schema migration metadata, close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, atomic review rollback, atomic ingredient change-impact commit/rollback and atomic recipe-successor creation/rollback. Application tests cover recipe calculation provenance and change-impact orchestration. A real-browser smoke test remains necessary because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
+Persistence tests cover schema migration metadata, close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, atomic review rollback, atomic ingredient change-impact commit/rollback, stale aggregate detection and atomic recipe-successor/review writes. Application tests cover audited creation, calculation provenance, graph-derived submission/approval guards and change-impact orchestration. A real-browser smoke test remains necessary because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
