@@ -47,6 +47,10 @@ export const crossContactRevisionSchema = z.object({
     if (!record.reviewDueAt) ctx.addIssue({ code: "custom", message: "Active records require a review due date.", path: ["reviewDueAt"] });
     if (!record.reviewedAt || !record.reviewerId) ctx.addIssue({ code: "custom", message: "Active records require reviewer attribution and a review timestamp.", path: ["reviewedAt"] });
   }
+  if (record.status === "ACTIVE" && record.reviewedAt && record.reviewDueAt &&
+      record.reviewDueAt < record.reviewedAt.slice(0, 10)) {
+    ctx.addIssue({ code: "custom", message: "The next review date cannot precede the recorded review date.", path: ["reviewDueAt"] });
+  }
   if ((record.reviewedAt === undefined) !== (record.reviewerId === undefined)) {
     ctx.addIssue({ code: "custom", message: "Review timestamp and reviewer must be supplied together.", path: ["reviewedAt"] });
   }
