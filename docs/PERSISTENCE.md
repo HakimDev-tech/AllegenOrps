@@ -19,22 +19,23 @@ Migrations are additive and run inside the browser-provided version-change trans
 
 - Version 1 creates the four object stores and their original indexes.
 - Version 2 adds the non-unique `by-reviewer` audit index and records `schemaVersion: 2` in metadata.
-- Existing records are not deleted or rewritten by either migration.
+- Version 3 is not required for application audit event expansion: the existing audit record shape and indexes remain unchanged; the accepted discriminants are validated at the repository boundary.
+- Existing records are not deleted or rewritten by migrations.
 - Opening a database that needs an upgrade can be blocked by another open tab. The application closes connections on `versionchange`; users may need to close stale tabs and retry.
 
-Every schema change must increment `DATABASE_VERSION` and add a deterministic migration. Never silently delete user records or repurpose an existing index.
+Every structural schema change must increment `DATABASE_VERSION` and add a deterministic migration. Never silently delete user records or repurpose an existing index.
 
 ## Repositories and integrity
 
 - Repositories validate records with the existing Zod domain schemas before writes and after reads.
 - Corrupt or structurally outdated records fail explicitly; they are not cast to domain types and returned unchecked.
-- Ingredient and recipe revisions are queried by stable aggregate ID or exact revision ID.
-- Review persistence writes the resulting revision and its audit event in one read-write transaction. Either both commit or neither does.
-- Every review write supplies the status observed by the application use case. The repository checks that expected status inside the same read-write transaction before updating, preventing stale concurrent reviews from overwriting a newer decision.
+- Ingredient and recipe revisions are queried by stable aggregate ID or exact revision ID; full-list reads are used only to build the local dependency graph.
+- Initial revision plus audit event writes are atomic.
+- Ingredient change-impact writes validate all proposed records first, then atomically check the source revision's expected version/status and insert the new ingredient revision, all impacted recipe revisions and one audit event.
+- Review persistence writes the resulting revision and its audit event in one read-write transaction. Every review write supplies the status observed by the application use case; the repository checks it inside the transaction to prevent stale transitions.
 - Audit events use `add`, not `put`, so duplicate event IDs fail instead of overwriting history.
-- Direct `save` methods are low-level persistence primitives. Application use-cases must pair meaningful state transitions with an audit event.
-- Revision `save` uses `add` to prevent overwriting an existing immutable revision.
-- Audit events can be queried by revision or reviewer.
+- Revision creation uses `add` to prevent overwriting an existing immutable revision.
+- Audit events can be queried by revision or reviewer. The audit trail is append-only through repository APIs, but remains user-modifiable through browser storage tools.
 
 ## Operational constraints
 
@@ -48,4 +49,4 @@ Every schema change must increment `DATABASE_VERSION` and add a deterministic mi
 
 ## Validation coverage
 
-The persistence tests cover the current schema and migration metadata, close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, and atomic review rollback. A real-browser smoke test remains necessary before release because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
+Existing persistence tests cover schema migration metadata, close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, and atomic review rollback. New application workflows require focused tests for audited creation, calculation provenance and atomic change-impact rollback. A real-browser smoke test remains necessary because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
