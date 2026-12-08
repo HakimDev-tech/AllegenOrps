@@ -67,15 +67,17 @@ export class IngredientRepository {
 
   async getByRevisionId(id: string): Promise<IngredientRevision | undefined> {
     const tx = this.db.transaction(STORE_NAMES.ingredients, "readonly");
+    const completed = transactionResult(tx);
     const result = await requestResult(tx.objectStore(STORE_NAMES.ingredients).get(id));
-    await transactionResult(tx);
+    await completed;
     return result as IngredientRevision | undefined;
   }
 
   async listByIngredientId(ingredientId: string): Promise<IngredientRevision[]> {
     const tx = this.db.transaction(STORE_NAMES.ingredients, "readonly");
+    const completed = transactionResult(tx);
     const result = await requestResult(tx.objectStore(STORE_NAMES.ingredients).index("by-ingredient").getAll(ingredientId));
-    await transactionResult(tx);
+    await completed;
     return result as IngredientRevision[];
   }
 
@@ -98,15 +100,17 @@ export class RecipeRepository {
 
   async getByRevisionId(id: string): Promise<RecipeRevision | undefined> {
     const tx = this.db.transaction(STORE_NAMES.recipes, "readonly");
+    const completed = transactionResult(tx);
     const result = await requestResult(tx.objectStore(STORE_NAMES.recipes).get(id));
-    await transactionResult(tx);
+    await completed;
     return result as RecipeRevision | undefined;
   }
 
   async listByRecipeId(recipeId: string): Promise<RecipeRevision[]> {
     const tx = this.db.transaction(STORE_NAMES.recipes, "readonly");
+    const completed = transactionResult(tx);
     const result = await requestResult(tx.objectStore(STORE_NAMES.recipes).index("by-recipe").getAll(recipeId));
-    await transactionResult(tx);
+    await completed;
     return result as RecipeRevision[];
   }
 
@@ -129,8 +133,9 @@ export class AuditRepository {
 
   async listByRevisionId(revisionId: string): Promise<AuditEvent[]> {
     const tx = this.db.transaction(STORE_NAMES.audit, "readonly");
+    const completed = transactionResult(tx);
     const result = await requestResult(tx.objectStore(STORE_NAMES.audit).index("by-revision").getAll(revisionId));
-    await transactionResult(tx);
+    await completed;
     return result as AuditEvent[];
   }
 
