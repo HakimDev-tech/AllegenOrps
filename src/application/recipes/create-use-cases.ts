@@ -74,7 +74,9 @@ export function calculateRecipeRevision(
       id: input.eventId, type: "RECIPE_RECALCULATED", revisionId: parsed.data.id,
       reviewerId: input.actorId, occurredAt: input.calculatedAt
     };
-    await dependencies.recipes.createWithAudit(parsed.data, event);
+    await dependencies.recipes.createSuccessorWithAudit(parsed.data, event, {
+      sourceRevisionId: source.id, expectedVersion: source.version, expectedStatus: source.status
+    });
     return { revision: parsed.data, unresolvedDependencyIds: aggregation.unresolvedDependencyIds };
   });
 }
