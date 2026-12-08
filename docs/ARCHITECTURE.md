@@ -47,7 +47,7 @@ Production persistence uses browser-native IndexedDB, schema version 3. It is no
 Application workflows mark dependent current recipes for review bottom-up. Approved source snapshots remain intact. Multi-record writes are transactional. The application supplies the exact recipe-graph snapshot used to construct the plan, including every stored recipe revision's ID, aggregate ID, version, status and dependency lines. The transaction compares that complete snapshot with the current recipe store before writing. This detects newly added, removed or structurally changed recipe revisions, including a newly created recipe that would otherwise be omitted from propagation. It also checks the source ingredient's expected version/status and every impacted recipe's expected revision, version and status. Any mismatch aborts the ingredient revision, all proposed recipe revisions and the audit event together.
 
 ## Deferred
-Authentication, sync, collaboration, licensing enforcement, PDF layouts and non-England profiles.
+Authentication, sync, collaboration, licensing enforcement, embedded PDF generation and non-England profiles. The current printable matrix delegates PDF creation to the browser's print dialog.
 
 
 ## Review interface
