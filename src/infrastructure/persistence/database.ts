@@ -20,12 +20,6 @@ export function openAllergenOpsDatabase(name = DATABASE_NAME): Promise<IDBDataba
 
     request.onupgradeneeded = () => {
       const db = request.result;
-      const transaction = request.transaction;
-      if (!transaction) {
-        request.transaction?.abort();
-        return;
-      }
-
       if (!db.objectStoreNames.contains(STORE_NAMES.ingredients)) {
         const store = db.createObjectStore(STORE_NAMES.ingredients, { keyPath: "id" });
         store.createIndex("by-ingredient", "ingredientId", { unique: false });
