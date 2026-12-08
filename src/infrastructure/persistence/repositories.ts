@@ -167,6 +167,7 @@ export class IngredientRepository {
   }
   async createWithAudit(revision: IngredientRevision, event: AuditEvent): Promise<void> {
     const valid = validateRevision(ingredientRevisionSchema, revision, "Ingredient revision");
+    if (event.type !== "INGREDIENT_CREATED") throw new Error("Initial ingredient persistence requires INGREDIENT_CREATED audit type.");
     await createWithAudit(this.db, STORE_NAMES.ingredients, valid, valid.id, event);
   }
   async persistChangeImpact(change: IngredientChangeSet): Promise<void> {
@@ -279,11 +280,13 @@ export class RecipeRepository {
   }
   async createWithAudit(revision: RecipeRevision, event: AuditEvent): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
+    if (event.type !== "RECIPE_CREATED") throw new Error("Initial recipe persistence requires RECIPE_CREATED audit type.");
     await createWithAudit(this.db, STORE_NAMES.recipes, valid, valid.id, event);
   }
   async createSuccessorWithAudit(revision: RecipeRevision, event: AuditEvent, expectedSource: RecipeSuccessorPrecondition): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
     const validEvent = validateAuditEvent(event, valid.id);
+    if (validEvent.type !== "RECIPE_RECALCULATED") throw new Error("Recipe successor persistence requires RECIPE_RECALCULATED audit type.");
     const tx = this.db.transaction([STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
     const completed = transactionResult(tx);
     let conflict = false;
