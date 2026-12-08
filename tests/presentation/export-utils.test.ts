@@ -51,13 +51,13 @@ describe("operational export builders", () => {
     expect(rows[2]).toContain("UNKNOWN");
   });
 
-  it("marks a partial fourteen-category snapshot as not current", () => {
+  it("marks a partial fourteen-category snapshot as incomplete", () => {
     const partial = { ...recipe, calculatedAssertions: recipe.calculatedAssertions.slice(0, 13) };
     const rows = buildRecipeMatrixRows([partial], [ingredient]);
     expect(rows[1]).toContain("NO");
   });
 
-  it("marks absent or outdated calculations as not current without manufacturing negative states", () => {
+  it("marks absent or outdated calculation snapshots as incomplete without manufacturing negative states", () => {
     const stale = { ...recipe, calculatedAssertions: [], calculationVersion: 1 };
     const rows = buildRecipeMatrixRows([stale], [ingredient]);
     expect(rows[1]).toContain("NO");
