@@ -57,6 +57,15 @@ describe("operational export builders", () => {
     expect(rows[2]).toContain("UNKNOWN");
   });
 
+  it("marks snapshots with duplicate allergen results as incomplete", () => {
+    const duplicated = {
+      ...recipe,
+      calculatedAssertions: [...recipe.calculatedAssertions, recipe.calculatedAssertions[0]]
+    };
+    const rows = buildRecipeMatrixRows([duplicated], [ingredient]);
+    expect(rows[1]).toContain("NO");
+  });
+
   it("marks a partial fourteen-category snapshot as incomplete", () => {
     const partial = { ...recipe, calculatedAssertions: recipe.calculatedAssertions.slice(0, 13) };
     const rows = buildRecipeMatrixRows([partial], [ingredient]);
