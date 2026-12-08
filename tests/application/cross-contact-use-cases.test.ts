@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { CrossContactRevision } from "../../src/domain/cross-contact/cross-contact";
 import { activateCrossContactRecord, createCrossContactRecord, retireCrossContactRecord, reviseCrossContactRecord } from "../../src/application/cross-contact/use-cases";
 import { closeDatabase, openAllergenOpsDatabase } from "../../src/infrastructure/persistence/database";
-import { CrossContactRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
+import { AuditRepository, CrossContactRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
 
 describe("cross-contact application workflows", () => {
   let db: IDBDatabase | undefined;
@@ -59,6 +59,9 @@ describe("cross-contact application workflows", () => {
     await create(repository, revision);
     expect(await repository.getByRevisionId(revision.id)).toEqual(revision);
     expect(await repository.listByRecordId(revision.recordId)).toHaveLength(1);
+    const events = await new AuditRepository(db!).listByRevisionId(revision.id);
+    expect(events).toHaveLength(1);
+    expect(events[0].type).toBe("CROSS_CONTACT_CREATED");
   });
 
   it("blocks activation until controls, owner and review date are recorded", async () => {
