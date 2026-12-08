@@ -334,7 +334,7 @@ describe("IndexedDB persistence", () => {
     };
 
     await expect(repository.persistReview({ revision: reviewed, event }, "DRAFT", source.version))
-      .rejects.toThrow("Review conflict: this is no longer the latest recipe revision");
+      .rejects.toThrow("Review conflict: this is no longer the latest revision of its record. Reload before retrying.");
 
     expect((await repository.getByRevisionId(source.id))?.status).toBe("DRAFT");
     expect(await new AuditRepository(db).listByRevisionId(source.id)).toHaveLength(0);
