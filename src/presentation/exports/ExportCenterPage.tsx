@@ -56,7 +56,7 @@ function printRecipeMatrix(
   const related = latestCrossContactRecords(crossContacts).filter(record =>
     record.scope === "WORKSPACE" || record.recipeId === recipe.recipeId
   );
-  const contactRows = related.map(record => `<tr><th>${escapeHtml(record.title)}</th><td>${escapeHtml(record.status)}</td><td>${escapeHtml(record.allergenScope === "SPECIFIC" ? record.allergenIds.map(id => ALLERGENS.find(item => item.id === id)?.label ?? id).join(", ") : record.allergenScope === "ALL_ALLERGENS" ? "All regulated allergens" : "Not identified")}</td><td>${escapeHtml(record.scenario)}</td><td>${escapeHtml(record.controlMeasures || "Not recorded")}<br><small>Responsible: ${escapeHtml(record.responsiblePerson || "Not assigned")} · Review due: ${escapeHtml(record.reviewDueAt || "Not scheduled")}</small></td></tr>`).join("");
+  const contactRows = related.map(record => `<tr><th>${escapeHtml(record.title)}</th><td>${escapeHtml(record.status)}</td><td>${escapeHtml(record.allergenScope === "SPECIFIC" ? record.allergenIds.map(id => ALLERGENS.find(item => item.id === id)?.label ?? id).join(", ") : record.allergenScope === "ALL_ALLERGENS" ? "All regulated allergens" : "Not identified")}</td><td>${escapeHtml(record.stage)} · ${escapeHtml(record.source)}<br><small>${escapeHtml(record.location || "Location not specified")}</small></td><td>${escapeHtml(record.scenario)}</td><td>${escapeHtml(record.controlMeasures || "Not recorded")}<br><small>Responsible: ${escapeHtml(record.responsiblePerson || "Not assigned")} · Review due: ${escapeHtml(record.reviewDueAt || "Not scheduled")}</small></td></tr>`).join("");
   const warnings = [
     !calculationCurrent ? "The calculation is missing or uses an outdated calculation version. Missing composition states are shown as UNKNOWN." : "",
     recipe.status !== "APPROVED" ? `Recipe workflow status is ${recipe.status}; this revision is not approved.` : "",
@@ -71,7 +71,7 @@ function printRecipeMatrix(
     .meta{color:#58645b;font-size:9pt}.warning{border:1px solid #b58b43;background:#fbf5e9;padding:10px 12px;margin:12px 0}.warning ul{margin:5px 0 0;padding-left:18px}
     table{width:100%;border-collapse:collapse;font-size:8.5pt;table-layout:fixed}th,td{border:1px solid #d9dfd9;padding:6px 7px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
     thead th{background:#edf1ed;font-weight:700} .composition th{width:28%}.composition td:nth-child(2){width:22%}.composition td:nth-child(3){width:50%}
-    .cross th:nth-child(1){width:17%}.cross td:nth-child(2){width:12%}.cross td:nth-child(3){width:17%}.cross td:nth-child(4){width:27%}.cross td:nth-child(5){width:27%}
+    .cross th:nth-child(1){width:15%}.cross td:nth-child(2){width:9%}.cross td:nth-child(3){width:14%}.cross td:nth-child(4){width:18%}.cross td:nth-child(5){width:23%}.cross td:nth-child(6){width:21%}
     small{color:#58645b}footer{margin-top:20px;padding-top:8px;border-top:1px solid #d9dfd9;color:#667168;font-size:8pt}
     @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}h2{break-after:avoid}}
   </style></head><body>
@@ -82,7 +82,7 @@ function printRecipeMatrix(
     <h2>1. Ingredient composition — calculated declarations</h2>
     <table class="composition"><thead><tr><th>Regulated allergen</th><th>Composition state</th><th>Source ingredient revisions</th></tr></thead><tbody>${allergenRows}</tbody></table>
     <h2>2. Cross-contact register — separate operational declarations</h2>
-    ${related.length ? `<table class="cross"><thead><tr><th>Record</th><th>Status</th><th>Allergen scope</th><th>Potential transfer scenario</th><th>Declared controls / accountability</th></tr></thead><tbody>${contactRows}</tbody></table>` : "<p>No matching workspace-wide or recipe-specific records are currently recorded. This is not evidence that cross-contact is absent.</p>"}
+    ${related.length ? `<table class="cross"><thead><tr><th>Record</th><th>Status</th><th>Allergen scope</th><th>Process / source</th><th>Potential transfer scenario</th><th>Declared controls / accountability</th></tr></thead><tbody>${contactRows}</tbody></table>` : "<p>No matching workspace-wide or recipe-specific records are currently recorded. This is not evidence that cross-contact is absent.</p>"}
     <footer>Local workspace export · Data may have changed after generation · Keep this document under the establishment's document-control process. AllergenOps does not certify safety or validate control effectiveness.</footer>
     <script>window.addEventListener("load",()=>window.print());</script>
   </body></html>`;
