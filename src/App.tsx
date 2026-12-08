@@ -7,6 +7,8 @@ import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRev
 import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
 import { RecipeAllergenResults } from "./presentation/recipes/RecipeAllergenResults";
 import { calculateRecipeRevision } from "./application/recipes/create-use-cases";
+import { submitRecipe } from "./application/recipes/review-use-cases";
+import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
 import "./presentation/styles.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews";
@@ -48,6 +50,7 @@ function App({ database }: AppProps) {
   const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);
   const [showRecipeForm, setShowRecipeForm] = useState(false);
   const [calculatingRecipeId, setCalculatingRecipeId] = useState<string | null>(null);
+  const [submittingRecipeId, setSubmittingRecipeId] = useState<string | null>(null);
   const [expandedRecipeId, setExpandedRecipeId] = useState<string | null>(null);
   const [recipeActionError, setRecipeActionError] = useState<string | null>(null);
   const [calculationNotice, setCalculationNotice] = useState<{ name: string; version: number; unresolvedIds: readonly string[] } | null>(null);
@@ -104,6 +107,24 @@ function App({ database }: AppProps) {
     }
   }
 
+  async function handleSubmitRecipe(recipe: RecipeRevision) {
+    if (submittingRecipeId) return;
+    setSubmittingRecipeId(recipe.id);
+    setRecipeActionError(null);
+    try {
+      await submitRecipe({
+        revisionId: recipe.id,
+        actor: { reviewerId: "local-operator", reviewedAt: new Date().toISOString() },
+        eventId: crypto.randomUUID()
+      }, repositories);
+      setRefreshKey(value => value + 1);
+    } catch (cause) {
+      setRecipeActionError(cause instanceof Error ? cause.message : "The recipe could not be submitted for review.");
+    } finally {
+      setSubmittingRecipeId(null);
+    }
+  }
+
   const navigation: { id: Page; label: string; number?: number }[] = [
     { id: "overview", label: "Overview" },
     { id: "ingredients", label: "Ingredients", number: currentIngredients.length },
@@ -137,6 +158,8 @@ function App({ database }: AppProps) {
             ingredients={ingredients}
             onAdd={() => setShowRecipeForm(true)}
             onCalculate={handleCalculateRecipe}
+            onSubmit={handleSubmitRecipe}
+            submittingRecipeId={submittingRecipeId}
             calculatingRecipeId={calculatingRecipeId}
             expandedRecipeId={expandedRecipeId}
             onToggleResults={id => setExpandedRecipeId(current => current === id ? null : id)}
@@ -145,7 +168,7 @@ function App({ database }: AppProps) {
             onDismissNotice={() => setCalculationNotice(null)}
           />}
           {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
-          {page === "reviews" && <ReviewsPage ingredients={pendingIngredients} recipes={pendingRecipes} />}
+          {page === "reviews" && <ReviewQueue ingredients={pendingIngredients} recipes={pendingRecipes} allIngredients={ingredients} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
         </>}
         <footer className="page-footer"><span>AllergenOps is an operational record-keeping tool.</span><span>It does not certify food safety or assess individual medical risk.</span></footer>
       </div>
@@ -194,11 +217,13 @@ function IngredientsPage({ ingredients, onAdd, onRevise }: { ingredients: Ingred
       </tbody></table></div>}
   </>;
 }
-function RecipesPage({ recipes, ingredients, onAdd, onCalculate, calculatingRecipeId, expandedRecipeId, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
+function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
   recipes: RecipeRevision[];
   ingredients: IngredientRevision[];
   onAdd: () => void;
   onCalculate: (recipe: RecipeRevision) => void;
+  onSubmit: (recipe: RecipeRevision) => void;
+  submittingRecipeId: string | null;
   calculatingRecipeId: string | null;
   expandedRecipeId: string | null;
   onToggleResults: (id: string) => void;
@@ -224,23 +249,12 @@ function RecipesPage({ recipes, ingredients, onAdd, onCalculate, calculatingReci
             <td>{item.calculatedAssertions.length} / 14</td><td><StatusPill status={item.status} /></td>
             <td><div className="recipe-row-actions">
               <button type="button" className="button button--quiet" onClick={() => onToggleResults(item.id)} aria-expanded={expandedRecipeId === item.id}>{expandedRecipeId === item.id ? "Hide results" : "View results"}</button>
-              {item.status === "DRAFT" && <button type="button" className="button button--quiet" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate allergens"}</button>}
+              {item.status === "DRAFT" && <><button type="button" className="button button--quiet" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null || submittingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate allergens"}</button>{item.calculatedAssertions.length === 14 && <button type="button" className="button button--primary" onClick={() => onSubmit(item)} disabled={submittingRecipeId !== null || calculatingRecipeId !== null}>{submittingRecipeId === item.id ? "Submitting…" : "Submit for review"}</button>}</>}
             </div></td>
           </tr>
           {expandedRecipeId === item.id && <tr className="recipe-results-row"><td colSpan={6}><RecipeAllergenResults recipe={item} ingredients={ingredients} /></td></tr>}
         </Fragment>)}
       </tbody></table></div>}
-  </>;
-}
-function ReviewsPage({ ingredients, recipes }: { ingredients: IngredientRevision[]; recipes: RecipeRevision[] }) {
-  return <><PageHeading eyebrow="WORKSPACE / REVIEW QUEUE" title="Review queue" description="Records that require an explicit human verification or approval decision." />
-    <div className="notice notice--warning"><strong>Human review is mandatory.</strong><span>AllergenOps never verifies ingredients or approves recipes automatically.</span></div>
-    <section className="content-section"><div className="section-heading"><div><div className="eyebrow">INGREDIENTS</div><h2>Awaiting verification</h2></div><span className="section-count">{ingredients.length}</span></div>
-      {ingredients.length === 0 ? <div className="compact-empty">No ingredient verification pending.</div> : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Status</th></tr></thead><tbody>{ingredients.map(item => <tr key={item.id}><td className="record-name">{item.name}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td><StatusPill status={item.status} /></td></tr>)}</tbody></table></div>}
-    </section>
-    <section className="content-section"><div className="section-heading"><div><div className="eyebrow">RECIPES</div><h2>Awaiting approval</h2></div><span className="section-count">{recipes.length}</span></div>
-      {recipes.length === 0 ? <div className="compact-empty">No recipe approval pending.</div> : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Recipe</th><th>Components</th><th>Version</th><th>Status</th></tr></thead><tbody>{recipes.map(item => <tr key={item.id}><td className="record-name">{item.name}</td><td>{item.lines.length}</td><td>v{item.version}</td><td><StatusPill status={item.status} /></td></tr>)}</tbody></table></div>}
-    </section>
   </>;
 }
 export default App;
