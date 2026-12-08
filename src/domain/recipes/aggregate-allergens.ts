@@ -3,7 +3,7 @@ import {summarizeAllergenStates,type AllergenAssertion,type AllergenState} from 
 import {DomainError} from "../shared/domain-error";
 import type {IngredientRevision} from "../ingredients/ingredient";
 import type {RecipeRevision} from "./recipe";
-export const RECIPE_CALCULATION_VERSION=1;
+export const RECIPE_CALCULATION_VERSION=2;
 export interface RecipeGraph{ingredients:ReadonlyMap<string,IngredientRevision>;recipes:ReadonlyMap<string,RecipeRevision>}
 export interface AggregatedAllergen{allergenId:AllergenId;state:AllergenState;sourceRevisionIds:readonly string[]}
 export interface AggregationResult{assertions:readonly AggregatedAllergen[];unresolvedDependencyIds:readonly string[]}
