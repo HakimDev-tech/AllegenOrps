@@ -8,9 +8,15 @@ export interface IngredientChangeSet {
   expectedVersion: number;
   expectedStatus: IngredientRevision["status"];
   nextIngredient: IngredientRevision;
-  expectedRecipes: readonly Pick<RecipeRevision, "id" | "version" | "status">[];
+  expectedRecipes: readonly Pick<RecipeRevision, "id" | "recipeId" | "version" | "status">[];
   recipeRevisions: readonly RecipeRevision[];
   event: AuditEvent;
+}
+
+export interface RecipeSuccessorPrecondition {
+  sourceRevisionId: string;
+  expectedVersion: number;
+  expectedStatus: RecipeRevision["status"];
 }
 
 export interface IngredientRepositoryPort {
@@ -27,6 +33,7 @@ export interface RecipeRepositoryPort {
   listByRecipeId(recipeId: string): Promise<RecipeRevision[]>;
   listAll(): Promise<RecipeRevision[]>;
   createWithAudit(revision: RecipeRevision, event: AuditEvent): Promise<void>;
+  createSuccessorWithAudit(revision: RecipeRevision, event: AuditEvent, expectedSource: RecipeSuccessorPrecondition): Promise<void>;
   persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string): Promise<void>;
 }
 
