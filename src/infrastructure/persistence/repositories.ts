@@ -153,11 +153,14 @@ export class IngredientRepository {
     const ingredient = validateRevision(ingredientRevisionSchema, change.nextIngredient, "Ingredient revision");
     const recipes = change.recipeRevisions.map(item => validateRevision(recipeRevisionSchema, item, "Recipe revision"));
     const event = validateAuditEvent(change.event, ingredient.id);
+    if (event.type !== "INGREDIENT_CHANGE_IMPACT_APPLIED") {
+      throw new Error("Ingredient change-impact persistence requires its dedicated audit event type.");
+    }
     if (change.expectedRecipes.length !== recipes.length ||
         new Set(change.expectedRecipes.map(item => item.id)).size !== change.expectedRecipes.length ||
         new Set(recipes.map(item => item.recipeId + ":" + item.version)).size !== recipes.length ||
         change.expectedRecipes.some((expected, index) =>
-          recipes[index]?.recipeId !== expected.recipeId || (recipes[index]?.version ?? 0) <= expected.version
+          recipes[index]?.recipeId !== expected.recipeId || recipes[index]?.version !== expected.version + 1
         )) {
       throw new Error("Change-impact preconditions and proposed revisions are inconsistent.");
     }
