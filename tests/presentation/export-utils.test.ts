@@ -23,10 +23,11 @@ const recipe: RecipeRevision = {
   id: "recipe-revision-1", recipeId: "recipe-1", version: 1, name: "Bread",
   lines: [{ kind: "INGREDIENT", ingredientRevisionId: ingredient.id, quantity: 1, unit: "kg" }],
   status: "DRAFT",
-  calculatedAssertions: [{
-    allergenId: "CEREALS_CONTAINING_GLUTEN", state: "CONTAINS",
-    sourceRevisionIds: [ingredient.id]
-  }],
+  calculatedAssertions: ALLERGENS.map(allergen => ({
+    allergenId: allergen.id,
+    state: allergen.id === "CEREALS_CONTAINING_GLUTEN" ? "CONTAINS" as const : "ABSENT_VERIFIED" as const,
+    sourceRevisionIds: allergen.id === "CEREALS_CONTAINING_GLUTEN" ? [ingredient.id] : []
+  })),
   calculationVersion: RECIPE_CALCULATION_VERSION,
   createdAt: "2026-12-08T11:00:00.000Z"
 };
@@ -48,6 +49,12 @@ describe("operational export builders", () => {
     expect(rows[1]).toContain("CONTAINS");
     expect(rows[1]).toContain("ingredient-revision-1");
     expect(rows[2]).toContain("UNKNOWN");
+  });
+
+  it("marks a partial fourteen-category snapshot as not current", () => {
+    const partial = { ...recipe, calculatedAssertions: recipe.calculatedAssertions.slice(0, 13) };
+    const rows = buildRecipeMatrixRows([partial], [ingredient]);
+    expect(rows[1]).toContain("NO");
   });
 
   it("marks absent or outdated calculations as not current without manufacturing negative states", () => {
