@@ -26,6 +26,9 @@ export const crossContactRevisionSchema = z.object({
   reviewerId: z.string().trim().min(1).max(120).optional(),
   createdAt: dateTime
 }).strict().superRefine((record, ctx) => {
+  if (record.id === record.recordId) {
+    ctx.addIssue({ code: "custom", message: "Revision ID must differ from the stable cross-contact record ID.", path: ["id"] });
+  }
   if (record.scope === "RECIPE" && !record.recipeId) {
     ctx.addIssue({ code: "custom", message: "Recipe-scoped cross-contact records require a recipe ID.", path: ["recipeId"] });
   }
