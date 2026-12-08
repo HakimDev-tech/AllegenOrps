@@ -3,9 +3,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
+import type { CrossContactRevision } from "../../src/domain/cross-contact/cross-contact";
+import { createCrossContactRecord } from "../../src/application/cross-contact/use-cases";
 import { closeDatabase, openAllergenOpsDatabase, transactionResult, STORE_NAMES } from "../../src/infrastructure/persistence/database";
 import { createWorkspaceBackup, restoreWorkspaceBackup } from "../../src/infrastructure/persistence/backup";
-import { IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
+import { CrossContactRepository, IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
 
 function ingredient(id: string): IngredientRevision {
   return {
@@ -68,6 +70,7 @@ describe("workspace backup and restore", () => {
     expect(backup.profile.jurisdiction).toBe("England");
     expect(backup.data.ingredientRevisions).toHaveLength(1);
     expect(backup.data.recipeRevisions).toHaveLength(1);
+    expect(backup.data.crossContactRevisions).toHaveLength(0);
     expect(backup.data.metadata).toContainEqual({ key: "workspaceName", value: "Test bakery" });
   });
 
@@ -148,6 +151,54 @@ describe("workspace backup and restore", () => {
     await repository.save(second);
 
     await expect(createWorkspaceBackup(db)).rejects.toThrow("cyclic recipe dependency graph");
+  });
+
+
+  it("exports and restores cross-contact revisions and their audit references", async () => {
+    const source = await database();
+    const target = await database();
+    const revision: CrossContactRevision = {
+      id: crypto.randomUUID(), recordId: crypto.randomUUID(), version: 1,
+      title: "Shared preparation bench", scope: "WORKSPACE", stage: "PREPARATION",
+      source: "SURFACES", allergenScope: "UNKNOWN", allergenIds: [],
+      scenario: "The same bench is used for multiple product types during preparation.",
+      status: "DRAFT", createdAt: "2026-12-08T10:00:00.000Z"
+    };
+    await createCrossContactRecord({
+      revision, actorId: "operator-test", eventId: crypto.randomUUID()
+    }, { crossContacts: new CrossContactRepository(source) });
+
+    const backup = await createWorkspaceBackup(source);
+    expect(backup.data.crossContactRevisions).toHaveLength(1);
+    expect(backup.data.auditEvents).toHaveLength(1);
+    const summary = await restoreWorkspaceBackup(target, backup);
+    expect(summary.crossContactRevisions).toBe(1);
+    expect(await new CrossContactRepository(target).getByRevisionId(revision.id)).toEqual(revision);
+  });
+
+  it("imports a legacy format-v1 backup and upgrades its schema marker", async () => {
+    const source = await database();
+    const target = await database();
+    const backup = await createWorkspaceBackup(source);
+    const legacy = JSON.parse(JSON.stringify(backup)) as {
+      formatVersion: number;
+      data: { crossContactRevisions?: unknown[]; metadata: { key: string; value: unknown }[] };
+    };
+    legacy.formatVersion = 1;
+    delete legacy.data.crossContactRevisions;
+    legacy.data.metadata = legacy.data.metadata.map(item =>
+      item.key === "schemaVersion" ? { ...item, value: 2 } : item
+    );
+
+    const summary = await restoreWorkspaceBackup(target, legacy);
+    expect(summary.crossContactRevisions).toBe(0);
+    const tx = target.transaction(STORE_NAMES.metadata, "readonly");
+    const marker = await new Promise<{ key: string; value: number }>((resolve, reject) => {
+      const request = tx.objectStore(STORE_NAMES.metadata).get("schemaVersion");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    expect(marker.value).toBe(3);
   });
 
   it("does not silently merge data: restore replaces all managed stores", async () => {
