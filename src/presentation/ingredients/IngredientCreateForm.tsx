@@ -27,8 +27,17 @@ export function IngredientCreateForm({ repository, onCreated, onCancel }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    setSaving(true);
     setError(null);
+    const hasVerifiedAbsence = Object.values(states).includes("ABSENT_VERIFIED");
+    if ((sourceId.trim() && !evidenceScope.trim()) || (!sourceId.trim() && evidenceScope.trim())) {
+      setError("Provide both an evidence source ID and an evidence scope, or leave both empty.");
+      return;
+    }
+    if (hasVerifiedAbsence && (!sourceId.trim() || !evidenceScope.trim())) {
+      setError("ABSENT_VERIFIED requires a documented evidence source and scope.");
+      return;
+    }
+    setSaving(true);
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
     try {
