@@ -81,6 +81,51 @@ describe("application creation, calculation and impact workflows", () => {
     }));
   });
 
+  it("rejects a recipe that references a superseded ingredient revision", async () => {
+    const oldIngredient = verifiedIngredient();
+    const latestIngredient = { ...oldIngredient, id: uuid(12), version: 2 };
+    const createWithAudit = vi.fn().mockResolvedValue(undefined);
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([oldIngredient, latestIngredient]) }),
+      recipes: recipePort({
+        listByRecipeId: vi.fn().mockResolvedValue([]),
+        listAll: vi.fn().mockResolvedValue([]),
+        createWithAudit
+      })
+    };
+
+    await expect(createRecipeRevision({
+      revision: draftRecipe(), actorId: "reviewer-1", eventId: uuid(13)
+    }, dependencies)).rejects.toMatchObject({ code: "STALE_OR_MISSING_INGREDIENT_REVISION" });
+    expect(createWithAudit).not.toHaveBeenCalled();
+  });
+
+  it("rejects a sub-recipe unless its latest revision is approved", async () => {
+    const revision = {
+      ...draftRecipe(),
+      lines: [{ kind: "SUB_RECIPE" as const, recipeRevisionId: uuid(14), quantity: 1, unit: "kg" }]
+    };
+    const unapproved = {
+      ...draftRecipe(uuid(14)),
+      recipeId: uuid(15),
+      status: "DRAFT" as const
+    };
+    const createWithAudit = vi.fn().mockResolvedValue(undefined);
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([]) }),
+      recipes: recipePort({
+        listByRecipeId: vi.fn().mockResolvedValue([]),
+        listAll: vi.fn().mockResolvedValue([unapproved]),
+        createWithAudit
+      })
+    };
+
+    await expect(createRecipeRevision({
+      revision, actorId: "reviewer-1", eventId: uuid(16)
+    }, dependencies)).rejects.toMatchObject({ code: "INVALID_SUB_RECIPE_REVISION" });
+    expect(createWithAudit).not.toHaveBeenCalled();
+  });
+
   it("creates a calculated recipe as a new immutable revision with source provenance", async () => {
     const ingredient = verifiedIngredient();
     const source = draftRecipe();
