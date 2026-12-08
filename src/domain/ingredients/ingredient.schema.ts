@@ -25,5 +25,5 @@ export const ingredientRevisionSchema=z.object({
   if(ids.length!==ALLERGEN_IDS.length||!ALLERGEN_IDS.every(id=>ids.includes(id)))ctx.addIssue({code:"custom",message:"VERIFIED requires exactly one assertion for each regulated allergen.",path:["assertions"]});
   if(v.assertions.some(a=>!a.sourceId||!a.evidenceScope||!a.verifiedAt||!a.reviewerId))ctx.addIssue({code:"custom",message:"VERIFIED assertions require source, evidence scope, timestamp and reviewer.",path:["assertions"]});
  }
- if(v.assertions.some(a=>a.state==="ABSENT_VERIFIED"&&(!a.sourceId||!a.evidenceScope||!a.verifiedAt)))ctx.addIssue({code:"custom",message:"ABSENT_VERIFIED requires source, scope and timestamp.",path:["assertions"]});
+ if(v.assertions.some(a=>a.state==="ABSENT_VERIFIED"&&(!a.sourceId||!a.evidenceScope)))ctx.addIssue({code:"custom",message:"ABSENT_VERIFIED requires a documented source and evidence scope.",path:["assertions"]});
 });
