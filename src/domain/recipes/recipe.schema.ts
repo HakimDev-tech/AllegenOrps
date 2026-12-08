@@ -9,7 +9,7 @@ const lineSchema=z.discriminatedUnion("kind",[
 const assertionSchema=z.object({allergenId:z.string().refine(isAllergenId),state:z.enum(ALLERGEN_STATES),sourceId:z.string().optional(),evidenceScope:z.string().optional(),verifiedAt:z.iso.datetime({offset:true}).optional(),reviewerId:z.string().optional()}).strict();
 export const recipeRevisionSchema=z.object({
  id:z.uuid(),recipeId:z.uuid(),version:z.number().int().positive(),name:z.string().trim().min(1).max(160),
- lines:z.array(lineSchema).min(1).max(500),status:z.enum(["DRAFT","REVIEW_REQUIRED","APPROVED","SUPERSEDED"]),
+ lines:z.array(lineSchema).min(1).max(500),status:z.enum(["DRAFT","REVIEW_REQUIRED","APPROVED","REJECTED","SUPERSEDED"]),
  calculatedAssertions:z.array(assertionSchema).max(14),calculationVersion:z.number().int().positive(),createdAt:z.iso.datetime({offset:true})
 }).strict().superRefine((recipe,ctx)=>{
  if(recipe.status==="APPROVED"&&recipe.calculatedAssertions.length!==14)ctx.addIssue({code:"custom",message:"Approval requires a complete 14-category calculation snapshot.",path:["calculatedAssertions"]});
