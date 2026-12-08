@@ -145,7 +145,7 @@ describe("IndexedDB persistence", () => {
     await repository.save(initial);
     const result = verifyIngredientRevision(initial, actor, crypto.randomUUID());
 
-    await repository.persistReview(result);
+    await repository.persistReview(result, "UNVERIFIED");
 
     expect((await repository.getByRevisionId(initial.id))?.status).toBe("VERIFIED");
     const events = await new AuditRepository(db).listByRevisionId(initial.id);
@@ -159,13 +159,13 @@ describe("IndexedDB persistence", () => {
     const first = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     await repository.save(first);
     const firstResult = verifyIngredientRevision(first, actor, crypto.randomUUID());
-    await repository.persistReview(firstResult);
+    await repository.persistReview(firstResult, "UNVERIFIED");
 
     const second = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     await repository.save(second);
     const duplicateEvent = rejectIngredientRevision(second, actor, firstResult.event.id, "Supplier evidence rejected.");
 
-    await expect(repository.persistReview(duplicateEvent)).rejects.toBeTruthy();
+    await expect(repository.persistReview(duplicateEvent, "UNVERIFIED")).rejects.toBeTruthy();
     expect((await repository.getByRevisionId(second.id))?.status).toBe("UNVERIFIED");
     expect(await new AuditRepository(db).listByRevisionId(second.id)).toHaveLength(0);
   });
