@@ -1,0 +1,97 @@
+import { useState, type FormEvent } from "react";
+import { ALLERGENS } from "../../domain/allergens/catalog";
+import type { AllergenState } from "../../domain/allergens/allergen-state";
+import { createIngredientRevision } from "../../application/ingredients/create-use-cases";
+import type { IngredientRepository } from "../../infrastructure/persistence";
+
+const STATES: readonly AllergenState[] = ["UNKNOWN", "CONTAINS", "MAY_CONTAIN", "ABSENT_VERIFIED"];
+
+export function IngredientCreateForm({ repository, onCreated, onCancel }: {
+  repository: IngredientRepository;
+  onCreated: () => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [brand, setBrand] = useState("");
+  const [supplierName, setSupplierName] = useState("");
+  const [supplierReference, setSupplierReference] = useState("");
+  const [composition, setComposition] = useState("");
+  const [sourceId, setSourceId] = useState("");
+  const [evidenceScope, setEvidenceScope] = useState("");
+  const [states, setStates] = useState<Record<string, AllergenState>>(
+    () => Object.fromEntries(ALLERGENS.map(item => [item.id, "UNKNOWN"]))
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError(null);
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
+    try {
+      await createIngredientRevision({
+        revision: {
+          id,
+          ingredientId: crypto.randomUUID(),
+          version: 1,
+          name: name.trim(),
+          ...(brand.trim() ? { brand: brand.trim() } : {}),
+          ...(supplierName.trim() ? { supplierName: supplierName.trim() } : {}),
+          ...(supplierReference.trim() ? { supplierReference: supplierReference.trim() } : {}),
+          composition: composition.trim(),
+          assertions: ALLERGENS.map(allergen => ({
+            allergenId: allergen.id,
+            state: states[allergen.id],
+            ...(sourceId.trim() ? { sourceId: sourceId.trim() } : {}),
+            ...(evidenceScope.trim() ? { evidenceScope: evidenceScope.trim() } : {})
+          })),
+          status: "UNVERIFIED",
+          evidenceIds: [],
+          createdAt: now
+        },
+        actorId: "local-operator",
+        eventId: crypto.randomUUID()
+      }, { ingredients: repository });
+      onCreated();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Ingredient could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <section className="form-panel" aria-labelledby="ingredient-form-title">
+    <div className="form-panel__heading">
+      <div><div className="eyebrow">NEW RECORD · VERSION 1</div><h2 id="ingredient-form-title">Add ingredient</h2></div>
+      <button type="button" className="button button--quiet" onClick={onCancel}>Close</button>
+    </div>
+    <form onSubmit={submit}>
+      <div className="form-grid">
+        <label className="field"><span>Ingredient name *</span><input required maxLength={160} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label className="field"><span>Brand</span><input maxLength={120} value={brand} onChange={e => setBrand(e.target.value)} /></label>
+        <label className="field"><span>Supplier</span><input maxLength={160} value={supplierName} onChange={e => setSupplierName(e.target.value)} /></label>
+        <label className="field"><span>Supplier reference</span><input maxLength={120} value={supplierReference} onChange={e => setSupplierReference(e.target.value)} /></label>
+        <label className="field field--wide"><span>Composition / ingredient declaration</span><textarea maxLength={10000} rows={3} value={composition} onChange={e => setComposition(e.target.value)} /></label>
+      </div>
+      <div className="form-subheading"><div><h3>14 regulated allergen categories</h3><p>Start with UNKNOWN unless reliable supplier evidence supports another state. UNKNOWN is not absence.</p></div></div>
+      <div className="allergen-entry-list">
+        {ALLERGENS.map(allergen => <label className="allergen-entry" key={allergen.id}>
+          <span>{allergen.label}</span>
+          <select value={states[allergen.id]} onChange={e => setStates(current => ({ ...current, [allergen.id]: e.target.value as AllergenState }))}>
+            {STATES.map(state => <option value={state} key={state}>{state.replaceAll("_", " ")}</option>)}
+          </select>
+        </label>)}
+      </div>
+      <div className="form-grid form-grid--evidence">
+        <label className="field"><span>Evidence source ID (if available)</span><input maxLength={200} value={sourceId} onChange={e => setSourceId(e.target.value)} placeholder="Supplier specification reference" /></label>
+        <label className="field"><span>Evidence scope (if available)</span><input maxLength={500} value={evidenceScope} onChange={e => setEvidenceScope(e.target.value)} placeholder="What this evidence covers" /></label>
+      </div>
+      <p className="form-hint">The evidence fields apply to all 14 assertions in this initial form. This record remains UNVERIFIED until a reviewer completes the verification workflow.</p>
+      {error && <div className="notice notice--error" role="alert">{error}</div>}
+      <div className="form-actions"><button type="button" className="button button--quiet" onClick={onCancel} disabled={saving}>Cancel</button><button type="submit" className="button button--primary" disabled={saving}>{saving ? "Saving…" : "Create ingredient"}</button></div>
+    </form>
+  </section>;
+}
