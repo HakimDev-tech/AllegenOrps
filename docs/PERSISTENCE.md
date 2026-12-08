@@ -53,3 +53,12 @@ Every structural schema change must increment `DATABASE_VERSION` and add a deter
 ## Validation coverage
 
 Persistence tests cover schema migration metadata, close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, atomic review rollback, atomic ingredient change-impact commit/rollback, stale aggregate and complete recipe-graph detection, and atomic recipe-successor/review writes. Application tests cover audited creation, calculation provenance, graph-derived submission/approval guards and change-impact orchestration. A real-browser smoke test remains necessary because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
+
+
+## Workspace backup format
+
+The application exports a versioned JSON envelope containing the England allergen profile identifier/version and complete snapshots of ingredient revisions, recipe revisions, audit events and metadata. Backup creation reads all managed stores in one readonly transaction and validates the resulting records and references before download.
+
+Restore validates the envelope, every domain record, unique IDs and aggregate versions, the schema-version marker, recipe dependency references and recipe-cycle constraints before opening a write transaction. It then replaces all four managed stores in one IndexedDB read-write transaction. Any constraint or transaction failure aborts the complete restore; no merge is attempted. A restore replaces the local workspace and must be explicitly confirmed in the UI.
+
+Backups are plaintext JSON, are not encrypted or tamper-proof, and must be stored separately from the browser profile. The UI enforces a 25 MB file-size limit. The backup format is versioned independently from the IndexedDB schema; incompatible versions are rejected.
