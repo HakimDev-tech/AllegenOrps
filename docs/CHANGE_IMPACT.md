@@ -12,6 +12,14 @@ Use `createNextIngredientRevision(previous, draft)`. It validates the candidate 
 
 The planner traverses the reachable dependency graph, detects cycles and missing dependencies, identifies direct and transitive dependants, and creates proposed recipe revisions in dependency-first order. Each proposed revision points to the new ingredient revision and to any proposed replacement sub-recipe revisions.
 
+## Atomic persistence and concurrency
+
+`reviseIngredientAndPropagate` captures a snapshot of every stored recipe revision used to build the plan: revision ID, recipe aggregate ID, version, status and dependency lines. The repository compares that complete snapshot against the recipe store inside the same read-write transaction that persists the change.
+
+If a recipe revision is added, removed or its dependency graph/status changes after planning, the transaction aborts. This includes a newly created recipe that references the ingredient but was not present in the original plan. The transaction also checks the source ingredient's expected version/status and every impacted recipe's expected revision, version and status.
+
+Only after all preconditions pass does the transaction add the new ingredient revision, every proposed dependent recipe revision and the single `INGREDIENT_CHANGE_IMPACT_APPLIED` audit event. A conflict or duplicate key rolls back the entire set.
+
 ## Safety properties
 
 - Existing ingredient and recipe objects are never mutated.
@@ -21,7 +29,8 @@ The planner traverses the reachable dependency graph, detects cycles and missing
 - The planner never approves, persists, or supersedes a revision.
 - Missing dependencies and cycles fail closed.
 - Exact revision references are preserved unless explicitly replaced in the plan.
-- The caller must persist the complete plan atomically and append audit events in the same transaction in a later application-layer step.
+- The complete graph snapshot prevents newly added or changed recipe dependencies from escaping propagation.
+- Audit event and all revision writes commit or roll back together.
 
 ## Important boundary
 
