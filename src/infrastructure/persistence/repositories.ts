@@ -55,9 +55,16 @@ async function persistReview<T>(
   event: ReviewEvent
 ): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
-  const transaction = db.transaction([storeName, STORE_NAMES.audit], "readwrite", { durability: "strict" });
+  const transaction = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
   const completed = transactionResult(transaction);
-  transaction.objectStore(storeName).put(revision);
+  const revisionStore = transaction.objectStore(storeName);
+  const existing = await requestResult(revisionStore.get(revisionId));
+  if (!existing) {
+    transaction.abort();
+    await completed.catch(() => undefined);
+    throw new Error("Cannot persist a review for a revision that has not been saved.");
+  }
+  revisionStore.put(revision);
   transaction.objectStore(STORE_NAMES.audit).add(validEvent);
   await completed;
 }
@@ -85,7 +92,7 @@ export class IngredientRepository {
     const valid = validateRevision(ingredientRevisionSchema, revision, "Ingredient revision");
     const tx = this.db.transaction(STORE_NAMES.ingredients, "readwrite");
     const completed = transactionResult(tx);
-    tx.objectStore(STORE_NAMES.ingredients).put(valid);
+    tx.objectStore(STORE_NAMES.ingredients).add(valid);
     await completed;
   }
 
@@ -118,7 +125,7 @@ export class RecipeRepository {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
     const tx = this.db.transaction(STORE_NAMES.recipes, "readwrite");
     const completed = transactionResult(tx);
-    tx.objectStore(STORE_NAMES.recipes).put(valid);
+    tx.objectStore(STORE_NAMES.recipes).add(valid);
     await completed;
   }
 
