@@ -1,10 +1,11 @@
 const DATABASE_NAME = "allergenops";
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 export const STORE_NAMES = {
   ingredients: "ingredientRevisions",
   recipes: "recipeRevisions",
   audit: "auditEvents",
+  crossContacts: "crossContactRevisions",
   metadata: "metadata"
 } as const;
 
@@ -29,6 +30,14 @@ function createAuditStore(db: IDBDatabase): void {
   store.createIndex("by-revision", "revisionId", { unique: false });
   store.createIndex("by-type", "type", { unique: false });
   store.createIndex("by-time", "occurredAt", { unique: false });
+}
+
+function createCrossContactStore(db: IDBDatabase): void {
+  const store = db.createObjectStore(STORE_NAMES.crossContacts, { keyPath: "id" });
+  store.createIndex("by-record", "recordId", { unique: false });
+  store.createIndex("by-status", "status", { unique: false });
+  store.createIndex("by-recipe", "recipeId", { unique: false });
+  store.createIndex("by-version", ["recordId", "version"], { unique: true });
 }
 
 function createMetadataStore(db: IDBDatabase): void {
@@ -59,6 +68,16 @@ function migrateDatabase(
     transaction.objectStore(STORE_NAMES.metadata).put({
       key: "schemaVersion",
       value: 2
+    });
+  }
+
+  if (oldVersion < 3) {
+    if (!db.objectStoreNames.contains(STORE_NAMES.crossContacts)) {
+      createCrossContactStore(db);
+    }
+    transaction.objectStore(STORE_NAMES.metadata).put({
+      key: "schemaVersion",
+      value: 3
     });
   }
 }
