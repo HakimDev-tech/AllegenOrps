@@ -94,14 +94,20 @@ async function createWithAudit<T>(db: IDBDatabase, storeName: StoreName, revisio
 
 async function persistReview<T>(
   db: IDBDatabase, storeName: StoreName, revision: T, revisionId: string,
-  event: ReviewEvent, expectedStatus: string
+  event: ReviewEvent, expectedStatus: string,
+  expectedAggregate?: { indexName: string; aggregateId: string; expectedVersion: number }
 ): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
   const tx = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
   const completed = transactionResult(tx);
   let missingRevision = false;
   let statusConflict = false;
+  let aggregateConflict = false;
   const revisionStore = tx.objectStore(storeName);
+  const write = (): void => {
+    revisionStore.put(revision);
+    tx.objectStore(STORE_NAMES.audit).add(validEvent);
+  };
   const lookup = revisionStore.get(revisionId);
   lookup.onsuccess = () => {
     if (!lookup.result) {
@@ -114,14 +120,28 @@ async function persistReview<T>(
       tx.abort();
       return;
     }
-    revisionStore.put(revision);
-    tx.objectStore(STORE_NAMES.audit).add(validEvent);
+    if (!expectedAggregate) {
+      write();
+      return;
+    }
+    const historyLookup = revisionStore.index(expectedAggregate.indexName).getAll(expectedAggregate.aggregateId);
+    historyLookup.onsuccess = () => {
+      const history = historyLookup.result as { version: number }[];
+      const latestVersion = Math.max(...history.map(item => item.version));
+      if (latestVersion !== expectedAggregate.expectedVersion) {
+        aggregateConflict = true;
+        tx.abort();
+        return;
+      }
+      write();
+    };
   };
   try {
     await completed;
   } catch (error) {
     if (missingRevision) throw new Error("Cannot persist a review for a revision that has not been saved.");
     if (statusConflict) throw new Error("Review conflict: the revision status changed after it was read. Reload before retrying.");
+    if (aggregateConflict) throw new Error("Review conflict: this is no longer the latest recipe revision. Reload before retrying.");
     throw error;
   }
 }
@@ -298,9 +318,11 @@ export class RecipeRepository {
       throw error;
     }
   }
-  async persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string): Promise<void> {
+  async persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string, expectedVersion: number): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, result.revision, "Recipe revision");
-    await persistReview(this.db, STORE_NAMES.recipes, valid, valid.id, result.event, expectedStatus);
+    await persistReview(this.db, STORE_NAMES.recipes, valid, valid.id, result.event, expectedStatus, {
+      indexName: "by-recipe", aggregateId: valid.recipeId, expectedVersion
+    });
   }
 }
 
