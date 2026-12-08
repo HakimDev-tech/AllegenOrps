@@ -123,7 +123,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
           </div>
           <div className="cross-contact-version">Record {record.recordId} · revision v{record.version} · created {record.createdAt.slice(0, 10)}</div>
           {expandedRecordId === record.recordId && <ol className="cross-contact-history" aria-label="Cross-contact revision history">
-            {records.filter(item => item.recordId === record.recordId).sort((a, b) => a.version - b.version).map(item => <li key={item.id}><strong>v{item.version} · {STATUS_LABELS[item.status]}</strong><span>{item.createdAt.slice(0, 10)} · {item.title}</span></li>)}
+            {records.filter(item => item.recordId === record.recordId).sort((a, b) => a.version - b.version).map(item => <li key={item.id}><strong>v{item.version} · {STATUS_LABELS[item.status]}</strong><span>{item.createdAt.slice(0, 10)} · {item.title}</span><p>{item.scenario}</p>{item.controlMeasures && <small>Declared controls: {item.controlMeasures}</small>}</li>)}
           </ol>}
         </article>)}
       </div>}
