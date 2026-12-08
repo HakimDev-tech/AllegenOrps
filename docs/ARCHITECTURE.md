@@ -31,7 +31,7 @@ React UI -> Application use-cases -> Domain model
 IDs are stable; revisions are immutable snapshots; calculations consume exact ingredient/recipe revisions; missing data is UNKNOWN, never negative; calculation never approves; cross-contact is independent; pure inputs yield deterministic outputs.
 
 ## Storage and offline
-Production persistence uses browser-native IndexedDB, schema version 3. It is not a secure vault and may be modified or lost through device access. Backups and restore validation are mandatory. V1 has no cloud sync, telemetry or server dependency.
+Production persistence uses browser-native IndexedDB, schema version 3. A Vite build plugin emits a same-origin service worker that precaches the generated application shell and static assets. Navigations use network-first with a cached app-shell fallback; same-origin static resources use cache-first. The first visit requires a network connection and service-worker installation. Workspace records remain in IndexedDB. Neither mechanism is a secure vault or a backup service: browser storage may be modified, evicted or lost. V1 has no cloud sync, telemetry or server dependency.
 
 ## Application workflows
 - Initial ingredient and recipe revisions are version 1 and are created with an audit event in the same IndexedDB transaction.
@@ -49,17 +49,11 @@ Application workflows mark dependent current recipes for review bottom-up. Appro
 ## Deferred
 Authentication, sync, collaboration, licensing enforcement, embedded PDF generation and non-England profiles. The current printable matrix delegates PDF creation to the browser's print dialog.
 
-
 ## Review interface
-
 The React review queue is an explicit human decision surface. Ingredient verification displays the 14 allergen assertions and their evidence source/scope before enabling verification. Ingredient and recipe rejection require a reason. Recipe submission is available from the recipe list after calculation; approval is available only from the review queue. Application and IndexedDB guards remain authoritative, including latest-revision checks. The preview uses a local operator attribution label and does not provide authenticated reviewer identity.
 
-
 ## Backup and restore
-
 The data-management interface uses a versioned, validated JSON backup adapter. Export snapshots all managed stores in one readonly transaction. Restore performs complete structural and dependency validation before atomically replacing ingredient revisions, recipe revisions, audit events and metadata. The UI requires explicit destructive-action confirmation and refreshes its in-memory view after a successful restore. No cloud sync or merge behavior is introduced.
 
-
 ## Cross-contact register
-
 Cross-contact records use their own IndexedDB object store and immutable revision lifecycle. A record may apply to the workspace or a stable recipe aggregate. Creation and successor transitions write a lifecycle audit event atomically. Only the latest revision may be revised, activated or retired; IndexedDB rechecks the expected source revision, status and aggregate version inside the write transaction. Activating requires declared controls, a responsible person, a review due date and explicit reviewer attribution. Editing an active record creates a REVIEW_REQUIRED successor. Cross-contact data is not consumed by the recipe allergen aggregation engine and never produces an automated risk score or safety guarantee.
