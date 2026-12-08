@@ -36,11 +36,12 @@ Production persistence uses browser-native IndexedDB, schema version 2. It is no
 - Initial ingredient and recipe revisions are version 1 and are created with an audit event in the same IndexedDB transaction.
 - Ingredient revisions preserve the aggregate ID and increment the version. A change-impact plan is built from exact revision references and persisted as one atomic change set with its audit event.
 - Recipe calculations create a new immutable DRAFT revision. The stored calculation includes the calculation engine version and exact source revision IDs; unresolved dependencies remain visible and block submission.
+- Recipe recalculation checks the source revision's version and status inside the same transaction that inserts the successor and audit event.
 - Current recipe roots are selected deterministically as the highest stored version for each recipe aggregate, excluding SUPERSEDED revisions.
 - Review state transitions continue to use expected-status checks and atomic revision-plus-audit writes.
 
 ## Change impact
-Application workflows mark dependent current recipes for review bottom-up. Approved source snapshots remain intact. Multi-record writes are transactional. The change-set transaction checks the previous ingredient version and status before inserting the new ingredient revision, all proposed recipe revisions and the audit event. If any insert conflicts, the entire transaction aborts.
+Application workflows mark dependent current recipes for review bottom-up. Approved source snapshots remain intact. Multi-record writes are transactional. The change-set transaction checks the source ingredient's expected version/status and every impacted recipe's expected revision, version and status before inserting the new ingredient revision, all proposed recipe revisions and the audit event. If any precondition or insert conflicts, the entire transaction aborts.
 
 ## Deferred
 Authentication, sync, collaboration, licensing enforcement, PDF layouts and non-England profiles.
