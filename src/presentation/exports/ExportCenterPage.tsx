@@ -49,14 +49,14 @@ function printRecipeMatrix(
     const sourceIds = assertion?.sourceRevisionIds ?? [];
     const sourceNames = sourceIds.map(id => {
       const source = ingredientById.get(id);
-      return source ? `${source.name} v${source.version}` : `Unresolved revision ${id}`;
+      return source ? `${source.name} v${source.version} (${source.id})` : `Unresolved revision ${id}`;
     });
     return `<tr><th>${escapeHtml(allergen.label)}</th><td><strong>${escapeHtml(assertion?.state ?? "UNKNOWN")}</strong></td><td>${escapeHtml(sourceNames.join("; ") || "No source revision recorded")}</td></tr>`;
   }).join("");
   const related = latestCrossContactRecords(crossContacts).filter(record =>
     record.scope === "WORKSPACE" || record.recipeId === recipe.recipeId
   );
-  const contactRows = related.map(record => `<tr><th>${escapeHtml(record.title)}</th><td>${escapeHtml(record.status)}</td><td>${escapeHtml(record.allergenScope === "SPECIFIC" ? record.allergenIds.map(id => ALLERGENS.find(item => item.id === id)?.label ?? id).join(", ") : record.allergenScope === "ALL_ALLERGENS" ? "All regulated allergens" : "Not identified")}</td><td>${escapeHtml(record.stage)} · ${escapeHtml(record.source)}<br><small>${escapeHtml(record.location || "Location not specified")}</small></td><td>${escapeHtml(record.scenario)}</td><td>${escapeHtml(record.controlMeasures || "Not recorded")}<br><small>Responsible: ${escapeHtml(record.responsiblePerson || "Not assigned")} · Review due: ${escapeHtml(record.reviewDueAt || "Not scheduled")}</small></td></tr>`).join("");
+  const contactRows = related.map(record => `<tr><th>${escapeHtml(record.title)}<br><small>Record: ${escapeHtml(record.recordId)}<br>Revision: ${escapeHtml(record.id)} v${record.version}</small></th><td>${escapeHtml(record.status)}</td><td>${escapeHtml(record.allergenScope === "SPECIFIC" ? record.allergenIds.map(id => ALLERGENS.find(item => item.id === id)?.label ?? id).join(", ") : record.allergenScope === "ALL_ALLERGENS" ? "All regulated allergens" : "Not identified")}</td><td>${escapeHtml(record.scope === "WORKSPACE" ? "Workspace-wide" : `Recipe ${record.recipeId ?? "unavailable"}`)}<br>${escapeHtml(record.stage)} · ${escapeHtml(record.source)}<br><small>${escapeHtml(record.location || "Location not specified")}</small></td><td>${escapeHtml(record.scenario)}</td><td>${escapeHtml(record.controlMeasures || "Not recorded")}<br><small>Responsible: ${escapeHtml(record.responsiblePerson || "Not assigned")} · Review due: ${escapeHtml(record.reviewDueAt || "Not scheduled")} · Reviewed: ${escapeHtml(record.reviewedAt || "Not reviewed")} · By: ${escapeHtml(record.reviewerId || "Not recorded")}</small></td></tr>`).join("");
   const warnings = [
     !calculationCurrent ? "The calculation is missing or uses an outdated calculation version. Missing composition states are shown as UNKNOWN." : "",
     recipe.status !== "APPROVED" ? `Recipe workflow status is ${recipe.status}; this revision is not approved.` : "",
