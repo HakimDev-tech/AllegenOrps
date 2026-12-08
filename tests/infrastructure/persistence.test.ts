@@ -101,7 +101,7 @@ describe("IndexedDB persistence", () => {
     });
     legacyDb.close();
     db = await openAllergenOpsDatabase(dbName);
-    expect(db.version).toBe(2);
+    expect(db.version).toBe(3);
     expect(db.transaction("auditEvents", "readonly").objectStore("auditEvents").indexNames.contains("by-reviewer")).toBe(true);
     expect(db.transaction("crossContactRevisions", "readonly").objectStore("crossContactRevisions").indexNames.contains("by-record")).toBe(true);
     expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
