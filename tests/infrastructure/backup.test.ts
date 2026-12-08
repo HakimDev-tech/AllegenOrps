@@ -127,6 +127,29 @@ describe("workspace backup and restore", () => {
     expect(await new IngredientRepository(target).listAll()).toHaveLength(0);
   });
 
+  it("rejects cyclic nested recipe dependencies in a backup", async () => {
+    const db = await database();
+    const firstId = crypto.randomUUID();
+    const secondId = crypto.randomUUID();
+    const first: RecipeRevision = {
+      id: firstId, recipeId: crypto.randomUUID(), version: 1, name: "First",
+      lines: [{ kind: "SUB_RECIPE", recipeRevisionId: secondId, quantity: 1, unit: "batch" }],
+      status: "DRAFT", calculatedAssertions: [], calculationVersion: 1,
+      createdAt: "2026-12-08T10:00:00.000Z"
+    };
+    const second: RecipeRevision = {
+      id: secondId, recipeId: crypto.randomUUID(), version: 1, name: "Second",
+      lines: [{ kind: "SUB_RECIPE", recipeRevisionId: firstId, quantity: 1, unit: "batch" }],
+      status: "DRAFT", calculatedAssertions: [], calculationVersion: 1,
+      createdAt: "2026-12-08T10:00:00.000Z"
+    };
+    const repository = new RecipeRepository(db);
+    await repository.save(first);
+    await repository.save(second);
+
+    await expect(createWorkspaceBackup(db)).rejects.toThrow("cyclic recipe dependency graph");
+  });
+
   it("does not silently merge data: restore replaces all managed stores", async () => {
     const source = await database();
     const target = await database();
