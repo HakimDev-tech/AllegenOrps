@@ -48,7 +48,6 @@ describe("operational export builders", () => {
     expect(rows).toHaveLength(ALLERGENS.length + 1);
     expect(rows[1]).toContain("CONTAINS");
     expect(rows[1]).toContain("ingredient-revision-1");
-    expect(rows[1]).toContain("UNVERIFIED");
     expect(rows[2]).toContain("UNKNOWN");
   });
 
@@ -74,6 +73,7 @@ describe("operational export builders", () => {
     const rows = buildIngredientMatrixRows([ingredient]);
     expect(rows).toHaveLength(ALLERGENS.length + 1);
     expect(rows[1]).toContain("supplier-spec-1");
+    expect(rows[1]).toContain("UNVERIFIED");
     expect(rows[1]).toContain("Product specification");
     expect(rows[2]).toContain("UNKNOWN");
   });
