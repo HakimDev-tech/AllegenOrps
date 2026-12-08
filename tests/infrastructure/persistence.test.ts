@@ -72,6 +72,7 @@ describe("IndexedDB persistence", () => {
   it("rolls back a revision write when its audit event cannot be appended", async () => {
     const repository = new IngredientRepository(db);
     const first = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    await repository.save(first);
     const firstResult = verifyIngredientRevision(first, actor, crypto.randomUUID());
     await repository.persistReview(firstResult);
 
