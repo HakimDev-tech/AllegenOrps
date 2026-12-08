@@ -3,11 +3,18 @@ import type { RecipeRevision } from "../domain/recipes/recipe";
 import type { ReviewResult } from "../domain/workflow/review-workflow";
 import type { AuditEvent } from "./audit-events";
 
+export type RecipeGraphPrecondition = Pick<
+  RecipeRevision,
+  "id" | "recipeId" | "version" | "status" | "lines"
+>;
+
 export interface IngredientChangeSet {
   previousRevisionId: string;
   expectedVersion: number;
   expectedStatus: IngredientRevision["status"];
   nextIngredient: IngredientRevision;
+  /** Exact recipe graph used to build the impact plan, including unaffected revisions. */
+  expectedRecipeGraph: readonly RecipeGraphPrecondition[];
   expectedRecipes: readonly Pick<RecipeRevision, "id" | "recipeId" | "version" | "status">[];
   recipeRevisions: readonly RecipeRevision[];
   event: AuditEvent;
