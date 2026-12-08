@@ -3,7 +3,9 @@ import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
 import { IngredientRepository, RecipeRepository } from "./infrastructure/persistence";
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
-import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";\nimport { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
+import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";
+import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
+import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
 import "./presentation/styles.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews";
@@ -42,7 +44,9 @@ function App({ database }: AppProps) {
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
-  const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);\n  const [showRecipeForm, setShowRecipeForm] = useState(false);
+  const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);
+  const [showRecipeForm, setShowRecipeForm] = useState(false);
+  const [showRecipeForm, setShowRecipeForm] = useState(false);
 
   useEffect(() => {
     const onHashChange = () => setPage(pageFromHash());
@@ -97,7 +101,9 @@ function App({ database }: AppProps) {
           {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} onAdd={() => { setRevisionTarget(null); setShowIngredientForm(true); }} onRevise={setRevisionTarget} />}
           {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
-          {page === "recipes" && <RecipesPage recipes={currentRecipes} onAdd={() => setShowRecipeForm(true)} />}\n          {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
+          {page === "recipes" && <RecipesPage recipes={currentRecipes} onAdd={() => setShowRecipeForm(true)} />}
+          {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
+          {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewsPage ingredients={pendingIngredients} recipes={pendingRecipes} />}
         </>}
         <footer className="page-footer"><span>AllergenOps is an operational record-keeping tool.</span><span>It does not certify food safety or assess individual medical risk.</span></footer>
@@ -147,10 +153,10 @@ function IngredientsPage({ ingredients, onAdd, onRevise }: { ingredients: Ingred
       </tbody></table></div>}
   </>;
 }
-function RecipesPage({ recipes }: { recipes: RecipeRevision[] }) {
-  return <><PageHeading eyebrow="WORKSPACE / RECIPES" title="Recipes" description="Recipe revisions, dependency composition and calculated allergen coverage." />
-    <div className="list-toolbar"><div className="list-summary"><strong>{recipes.length}</strong> current recipe records</div><span className="read-only-tag">READ-ONLY VIEW · INITIAL UI</span></div>
-    {recipes.length === 0 ? <EmptyState title="No recipes recorded" detail="Recipe creation and calculation will be enabled in the next interface increment." /> :
+function RecipesPage({ recipes, onAdd }: { recipes: RecipeRevision[]; onAdd: () => void }) {
+  return <><PageHeading eyebrow="WORKSPACE / RECIPES" title="Recipes" description="Versioned recipes, ingredient composition and approved sub-recipe dependencies." />
+    <div className="list-toolbar"><div className="list-summary"><strong>{recipes.length}</strong> current recipe records</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Create recipe</button></div>
+    {recipes.length === 0 ? <EmptyState title="No recipes recorded" detail="Create a draft recipe and add its ingredient or approved sub-recipe components." /> :
       <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Recipe</th><th>Components</th><th>Version</th><th>Calculated allergens</th><th>Status</th></tr></thead><tbody>
         {recipes.map(item => <tr key={item.id}><td className="record-name">{item.name}</td><td>{item.lines.length}</td><td>v{item.version}</td><td>{item.calculatedAssertions.length} / 14</td><td><StatusPill status={item.status} /></td></tr>)}
       </tbody></table></div>}
