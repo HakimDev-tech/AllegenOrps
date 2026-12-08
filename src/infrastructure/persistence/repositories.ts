@@ -5,7 +5,7 @@ import type { RecipeRevision } from "../../domain/recipes/recipe";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
 import type { ReviewEvent, ReviewResult } from "../../domain/workflow/review-workflow";
 import type { AuditEvent } from "../../application/audit-events";
-import type { IngredientChangeSet } from "../../application/ports";
+import type { IngredientChangeSet, RecipeSuccessorPrecondition } from "../../application/ports";
 import {
   requestResult,
   STORE_NAMES,
@@ -18,8 +18,7 @@ const auditEventSchema = z.object({
   type: z.enum([
     "INGREDIENT_VERIFIED", "INGREDIENT_REJECTED", "RECIPE_SUBMITTED",
     "RECIPE_APPROVED", "RECIPE_REJECTED", "INGREDIENT_CREATED",
-    "INGREDIENT_REVISED", "RECIPE_CREATED", "RECIPE_RECALCULATED",
-    "INGREDIENT_CHANGE_IMPACT_APPLIED"
+    "RECIPE_CREATED", "RECIPE_RECALCULATED", "INGREDIENT_CHANGE_IMPACT_APPLIED"
   ]),
   revisionId: z.uuid(),
   reviewerId: z.string().trim().min(1),
@@ -29,8 +28,12 @@ const auditEventSchema = z.object({
   if (event.id === event.revisionId) {
     ctx.addIssue({ code: "custom", message: "Audit event ID must differ from its revision ID.", path: ["id"] });
   }
-  if ((event.type === "INGREDIENT_REJECTED" || event.type === "RECIPE_REJECTED") && !event.reason?.trim()) {
+  const rejected = event.type === "INGREDIENT_REJECTED" || event.type === "RECIPE_REJECTED";
+  if (rejected && !event.reason?.trim()) {
     ctx.addIssue({ code: "custom", message: "Rejected review events require a reason.", path: ["reason"] });
+  }
+  if (!rejected && event.reason !== undefined) {
+    ctx.addIssue({ code: "custom", message: "Only rejected review events may contain a reason.", path: ["reason"] });
   }
 });
 
@@ -152,7 +155,10 @@ export class IngredientRepository {
     const event = validateAuditEvent(change.event, ingredient.id);
     if (change.expectedRecipes.length !== recipes.length ||
         new Set(change.expectedRecipes.map(item => item.id)).size !== change.expectedRecipes.length ||
-        new Set(recipes.map(item => item.recipeId + ":" + item.version)).size !== recipes.length) {
+        new Set(recipes.map(item => item.recipeId + ":" + item.version)).size !== recipes.length ||
+        change.expectedRecipes.some((expected, index) =>
+          recipes[index]?.recipeId !== expected.recipeId || (recipes[index]?.version ?? 0) <= expected.version
+        )) {
       throw new Error("Change-impact preconditions and proposed revisions are inconsistent.");
     }
     const tx = this.db.transaction([STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
@@ -177,7 +183,8 @@ export class IngredientRepository {
       const currentById = new Map(currentRecipes.map(item => [item.id, item]));
       for (const expected of change.expectedRecipes) {
         const current = currentById.get(expected.id);
-        if (!current || current.version !== expected.version || current.status !== expected.status) {
+        if (!current || current.recipeId !== expected.recipeId ||
+            current.version !== expected.version || current.status !== expected.status) {
           abortOnConflict();
           return;
         }
@@ -232,6 +239,32 @@ export class RecipeRepository {
   async createWithAudit(revision: RecipeRevision, event: AuditEvent): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
     await createWithAudit(this.db, STORE_NAMES.recipes, valid, valid.id, event);
+  }
+  async createSuccessorWithAudit(revision: RecipeRevision, event: AuditEvent, expectedSource: RecipeSuccessorPrecondition): Promise<void> {
+    const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
+    const validEvent = validateAuditEvent(event, valid.id);
+    const tx = this.db.transaction([STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
+    const completed = transactionResult(tx);
+    let conflict = false;
+    const lookup = tx.objectStore(STORE_NAMES.recipes).get(expectedSource.sourceRevisionId);
+    lookup.onsuccess = () => {
+      const source = lookup.result as RecipeRevision | undefined;
+      if (!source || source.version !== expectedSource.expectedVersion ||
+          source.status !== expectedSource.expectedStatus || source.recipeId !== valid.recipeId ||
+          valid.version <= source.version) {
+        conflict = true;
+        tx.abort();
+        return;
+      }
+      tx.objectStore(STORE_NAMES.recipes).add(valid);
+      tx.objectStore(STORE_NAMES.audit).add(validEvent);
+    };
+    try {
+      await completed;
+    } catch (error) {
+      if (conflict) throw new Error("Recipe calculation conflict: the source revision changed. Reload and recalculate.");
+      throw error;
+    }
   }
   async persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, result.revision, "Recipe revision");
