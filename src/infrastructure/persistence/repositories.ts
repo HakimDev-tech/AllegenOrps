@@ -269,7 +269,9 @@ export class IngredientRepository {
   }
   async persistReview(result: ReviewResult<IngredientRevision>, expectedStatus: string): Promise<void> {
     const valid = validateRevision(ingredientRevisionSchema, result.revision, "Ingredient revision");
-    await persistReview(this.db, STORE_NAMES.ingredients, valid, valid.id, result.event, expectedStatus);
+    await persistReview(this.db, STORE_NAMES.ingredients, valid, valid.id, result.event, expectedStatus, {
+      indexName: "by-ingredient", aggregateId: valid.ingredientId, expectedVersion: valid.version
+    });
   }
 }
 
