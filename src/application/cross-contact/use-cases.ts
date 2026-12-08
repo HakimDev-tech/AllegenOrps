@@ -103,7 +103,7 @@ export function activateCrossContactRecord(
     if (source.status !== "DRAFT" && source.status !== "REVIEW_REQUIRED") {
       throw new ApplicationError("Only DRAFT or REVIEW_REQUIRED cross-contact records can be activated.", "CROSS_CONTACT_NOT_ACTIVATABLE");
     }
-    const next = crossContactRevisionSchema.parse({
+    const parsed = crossContactRevisionSchema.safeParse({
       ...source,
       id: input.revisionId,
       version: source.version + 1,
@@ -111,6 +111,12 @@ export function activateCrossContactRecord(
       reviewedAt: input.reviewedAt,
       reviewerId: input.reviewerId
     });
+    if (!parsed.success) {
+      throw new ApplicationError("The cross-contact record is incomplete and cannot be activated.", "CROSS_CONTACT_ACTIVATION_INCOMPLETE", {
+        issues: parsed.error.issues.map(issue => ({ path: issue.path, message: issue.message }))
+      });
+    }
+    const next = parsed.data;
     const event: AuditEvent = {
       id: input.eventId,
       type: "CROSS_CONTACT_ACTIVATED",
@@ -137,7 +143,7 @@ export function retireCrossContactRecord(
     if (source.status === "RETIRED") {
       throw new ApplicationError("This cross-contact record is already retired.", "CROSS_CONTACT_ALREADY_RETIRED");
     }
-    const next = crossContactRevisionSchema.parse({
+    const parsed = crossContactRevisionSchema.safeParse({
       ...source,
       id: input.revisionId,
       version: source.version + 1,
@@ -146,6 +152,10 @@ export function retireCrossContactRecord(
       reviewerId: undefined,
       createdAt: input.retiredAt
     });
+    if (!parsed.success) {
+      throw new ApplicationError("The cross-contact retirement revision failed validation.", "INVALID_CROSS_CONTACT_RETIREMENT");
+    }
+    const next = parsed.data;
     const event: AuditEvent = {
       id: input.eventId,
       type: "CROSS_CONTACT_RETIRED",
