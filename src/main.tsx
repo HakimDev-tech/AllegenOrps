@@ -13,10 +13,18 @@ function PersistenceUnavailable() {
   </main>;
 }
 
+function registerOfflineAppShell(): void {
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(error => {
+    console.error("AllergenOps offline app-shell registration failed.", error);
+  });
+}
+
 async function bootstrap(): Promise<void> {
   const rootElement = document.getElementById("root");
   if (!rootElement) throw new Error('Application root element "#root" was not found.');
   const root = ReactDOM.createRoot(rootElement);
+  registerOfflineAppShell();
   try {
     const database = await openAllergenOpsDatabase();
     root.render(<React.StrictMode><App database={database} /></React.StrictMode>);
