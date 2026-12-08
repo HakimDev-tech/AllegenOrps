@@ -4,6 +4,8 @@ import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.sc
 import type { RecipeRevision } from "../../domain/recipes/recipe";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
 import type { ReviewEvent, ReviewResult } from "../../domain/workflow/review-workflow";
+import type { AuditEvent } from "../../application/audit-events";
+import type { IngredientChangeSet } from "../../application/ports";
 import {
   requestResult,
   STORE_NAMES,
@@ -14,11 +16,10 @@ import {
 const auditEventSchema = z.object({
   id: z.uuid(),
   type: z.enum([
-    "INGREDIENT_VERIFIED",
-    "INGREDIENT_REJECTED",
-    "RECIPE_SUBMITTED",
-    "RECIPE_APPROVED",
-    "RECIPE_REJECTED"
+    "INGREDIENT_VERIFIED", "INGREDIENT_REJECTED", "RECIPE_SUBMITTED",
+    "RECIPE_APPROVED", "RECIPE_REJECTED", "INGREDIENT_CREATED",
+    "INGREDIENT_REVISED", "RECIPE_CREATED", "RECIPE_RECALCULATED",
+    "INGREDIENT_CHANGE_IMPACT_APPLIED"
   ]),
   revisionId: z.uuid(),
   reviewerId: z.string().trim().min(1),
@@ -33,7 +34,7 @@ const auditEventSchema = z.object({
   }
 });
 
-export type AuditEvent = ReviewEvent;
+export type { AuditEvent };
 
 function validateRevision<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
   const result = schema.safeParse(value);
@@ -58,79 +59,72 @@ function validateReadMany<T>(schema: z.ZodType<T>, values: unknown[], label: str
   return values.map((value, index) => validateRevision(schema, value, `${label} at index ${index}`));
 }
 
-async function readOne<T>(
-  db: IDBDatabase,
-  storeName: StoreName,
-  id: string,
-  schema: z.ZodType<T>,
-  label: string
-): Promise<T | undefined> {
+async function readOne<T>(db: IDBDatabase, storeName: StoreName, id: string, schema: z.ZodType<T>, label: string): Promise<T | undefined> {
   const tx = db.transaction(storeName, "readonly");
   const completed = transactionResult(tx);
-  const [value] = await Promise.all([
-    requestResult(tx.objectStore(storeName).get(id)),
-    completed
-  ]);
+  const [value] = await Promise.all([requestResult(tx.objectStore(storeName).get(id)), completed]);
   return value === undefined ? undefined : validateRevision(schema, value, label);
 }
 
-async function readMany<T>(
-  db: IDBDatabase,
-  storeName: StoreName,
-  indexName: string,
-  key: IDBValidKey,
-  schema: z.ZodType<T>,
-  label: string
-): Promise<T[]> {
+async function readAll<T>(db: IDBDatabase, storeName: StoreName, schema: z.ZodType<T>, label: string): Promise<T[]> {
   const tx = db.transaction(storeName, "readonly");
   const completed = transactionResult(tx);
-  const [values] = await Promise.all([
-    requestResult(tx.objectStore(storeName).index(indexName).getAll(key)),
-    completed
-  ]);
+  const [values] = await Promise.all([requestResult(tx.objectStore(storeName).getAll()), completed]);
   return validateReadMany(schema, values, label);
 }
 
-async function persistReview<T>(
+async function readMany<T>(db: IDBDatabase, storeName: StoreName, indexName: string, key: IDBValidKey, schema: z.ZodType<T>, label: string): Promise<T[]> {
+  const tx = db.transaction(storeName, "readonly");
+  const completed = transactionResult(tx);
+  const [values] = await Promise.all([requestResult(tx.objectStore(storeName).index(indexName).getAll(key)), completed]);
+  return validateReadMany(schema, values, label);
+}
+
+async function createWithAudit<T>(
   db: IDBDatabase,
   storeName: StoreName,
   revision: T,
   revisionId: string,
-  event: ReviewEvent,
-  expectedStatus: string
+  event: AuditEvent
 ): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
-  const transaction = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
-  const completed = transactionResult(transaction);
+  const tx = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
+  const completed = transactionResult(tx);
+  tx.objectStore(storeName).add(revision);
+  tx.objectStore(STORE_NAMES.audit).add(validEvent);
+  await completed;
+}
+
+async function persistReview<T>(
+  db: IDBDatabase, storeName: StoreName, revision: T, revisionId: string,
+  event: ReviewEvent, expectedStatus: string
+): Promise<void> {
+  const validEvent = validateAuditEvent(event, revisionId);
+  const tx = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
+  const completed = transactionResult(tx);
   let missingRevision = false;
   let statusConflict = false;
-  const revisionStore = transaction.objectStore(storeName);
+  const revisionStore = tx.objectStore(storeName);
   const lookup = revisionStore.get(revisionId);
-
   lookup.onsuccess = () => {
     if (!lookup.result) {
       missingRevision = true;
-      transaction.abort();
+      tx.abort();
       return;
     }
     if (lookup.result.status !== expectedStatus) {
       statusConflict = true;
-      transaction.abort();
+      tx.abort();
       return;
     }
     revisionStore.put(revision);
-    transaction.objectStore(STORE_NAMES.audit).add(validEvent);
+    tx.objectStore(STORE_NAMES.audit).add(validEvent);
   };
-
   try {
     await completed;
   } catch (error) {
-    if (missingRevision) {
-      throw new Error("Cannot persist a review for a revision that has not been saved.");
-    }
-    if (statusConflict) {
-      throw new Error("Review conflict: the revision status changed after it was read. Reload before retrying.");
-    }
+    if (missingRevision) throw new Error("Cannot persist a review for a revision that has not been saved.");
+    if (statusConflict) throw new Error("Review conflict: the revision status changed after it was read. Reload before retrying.");
     throw error;
   }
 }
@@ -141,11 +135,12 @@ export class IngredientRepository {
   getByRevisionId(id: string): Promise<IngredientRevision | undefined> {
     return readOne(this.db, STORE_NAMES.ingredients, id, ingredientRevisionSchema, "Ingredient revision");
   }
-
-  listByIngredientId(ingredientId: string): Promise<IngredientRevision[]> {
-    return readMany(this.db, STORE_NAMES.ingredients, "by-ingredient", ingredientId, ingredientRevisionSchema, "Ingredient revision");
+  listByIngredientId(id: string): Promise<IngredientRevision[]> {
+    return readMany(this.db, STORE_NAMES.ingredients, "by-ingredient", id, ingredientRevisionSchema, "Ingredient revision");
   }
-
+  listAll(): Promise<IngredientRevision[]> {
+    return readAll(this.db, STORE_NAMES.ingredients, ingredientRevisionSchema, "Ingredient revision");
+  }
   async save(revision: IngredientRevision): Promise<void> {
     const valid = validateRevision(ingredientRevisionSchema, revision, "Ingredient revision");
     const tx = this.db.transaction(STORE_NAMES.ingredients, "readwrite");
@@ -153,7 +148,37 @@ export class IngredientRepository {
     tx.objectStore(STORE_NAMES.ingredients).add(valid);
     await completed;
   }
-
+  async createWithAudit(revision: IngredientRevision, event: AuditEvent): Promise<void> {
+    const valid = validateRevision(ingredientRevisionSchema, revision, "Ingredient revision");
+    await createWithAudit(this.db, STORE_NAMES.ingredients, valid, valid.id, event);
+  }
+  async persistChangeImpact(change: IngredientChangeSet): Promise<void> {
+    const ingredient = validateRevision(ingredientRevisionSchema, change.nextIngredient, "Ingredient revision");
+    const recipes = change.recipeRevisions.map(item => validateRevision(recipeRevisionSchema, item, "Recipe revision"));
+    const event = validateAuditEvent(change.event, ingredient.id);
+    const tx = this.db.transaction([STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
+    const completed = transactionResult(tx);
+    let conflict = false;
+    const lookup = tx.objectStore(STORE_NAMES.ingredients).get(change.previousRevisionId);
+    lookup.onsuccess = () => {
+      const previous = lookup.result as IngredientRevision | undefined;
+      if (!previous || previous.version !== change.expectedVersion || previous.status !== change.expectedStatus) {
+        conflict = true;
+        tx.abort();
+        return;
+      }
+      tx.objectStore(STORE_NAMES.ingredients).add(ingredient);
+      const recipeStore = tx.objectStore(STORE_NAMES.recipes);
+      for (const recipe of recipes) recipeStore.add(recipe);
+      tx.objectStore(STORE_NAMES.audit).add(event);
+    };
+    try {
+      await completed;
+    } catch (error) {
+      if (conflict) throw new Error("Ingredient change conflict: the source revision changed. Reload and rebuild the impact plan.");
+      throw error;
+    }
+  }
   async persistReview(result: ReviewResult<IngredientRevision>, expectedStatus: string): Promise<void> {
     const valid = validateRevision(ingredientRevisionSchema, result.revision, "Ingredient revision");
     await persistReview(this.db, STORE_NAMES.ingredients, valid, valid.id, result.event, expectedStatus);
@@ -166,11 +191,12 @@ export class RecipeRepository {
   getByRevisionId(id: string): Promise<RecipeRevision | undefined> {
     return readOne(this.db, STORE_NAMES.recipes, id, recipeRevisionSchema, "Recipe revision");
   }
-
-  listByRecipeId(recipeId: string): Promise<RecipeRevision[]> {
-    return readMany(this.db, STORE_NAMES.recipes, "by-recipe", recipeId, recipeRevisionSchema, "Recipe revision");
+  listByRecipeId(id: string): Promise<RecipeRevision[]> {
+    return readMany(this.db, STORE_NAMES.recipes, "by-recipe", id, recipeRevisionSchema, "Recipe revision");
   }
-
+  listAll(): Promise<RecipeRevision[]> {
+    return readAll(this.db, STORE_NAMES.recipes, recipeRevisionSchema, "Recipe revision");
+  }
   async save(revision: RecipeRevision): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
     const tx = this.db.transaction(STORE_NAMES.recipes, "readwrite");
@@ -178,7 +204,10 @@ export class RecipeRepository {
     tx.objectStore(STORE_NAMES.recipes).add(valid);
     await completed;
   }
-
+  async createWithAudit(revision: RecipeRevision, event: AuditEvent): Promise<void> {
+    const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
+    await createWithAudit(this.db, STORE_NAMES.recipes, valid, valid.id, event);
+  }
   async persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, result.revision, "Recipe revision");
     await persistReview(this.db, STORE_NAMES.recipes, valid, valid.id, result.event, expectedStatus);
@@ -187,28 +216,19 @@ export class RecipeRepository {
 
 export class AuditRepository {
   constructor(private readonly db: IDBDatabase) {}
-
-  async listByRevisionId(revisionId: string): Promise<AuditEvent[]> {
+  async listByRevisionId(id: string): Promise<AuditEvent[]> {
     const tx = this.db.transaction(STORE_NAMES.audit, "readonly");
     const completed = transactionResult(tx);
-    const [values] = await Promise.all([
-      requestResult(tx.objectStore(STORE_NAMES.audit).index("by-revision").getAll(revisionId)),
-      completed
-    ]);
-    return values.map(value => validateAuditEvent(value, revisionId));
+    const [values] = await Promise.all([requestResult(tx.objectStore(STORE_NAMES.audit).index("by-revision").getAll(id)), completed]);
+    return values.map(value => validateAuditEvent(value, id));
   }
-
-  async listByReviewerId(reviewerId: string): Promise<AuditEvent[]> {
+  async listByReviewerId(id: string): Promise<AuditEvent[]> {
     const tx = this.db.transaction(STORE_NAMES.audit, "readonly");
     const completed = transactionResult(tx);
-    const [values] = await Promise.all([
-      requestResult(tx.objectStore(STORE_NAMES.audit).index("by-reviewer").getAll(reviewerId)),
-      completed
-    ]);
+    const [values] = await Promise.all([requestResult(tx.objectStore(STORE_NAMES.audit).index("by-reviewer").getAll(id)), completed]);
     return values.map(value => validateAuditEvent(value));
   }
-
-  async append(event: ReviewEvent): Promise<void> {
+  async append(event: AuditEvent): Promise<void> {
     const valid = validateAuditEvent(event, event.revisionId);
     const tx = this.db.transaction(STORE_NAMES.audit, "readwrite");
     const completed = transactionResult(tx);
