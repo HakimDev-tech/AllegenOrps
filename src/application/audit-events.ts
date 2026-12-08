@@ -9,7 +9,11 @@ export interface LifecycleAuditEvent {
     | "INGREDIENT_CREATED"
     | "RECIPE_CREATED"
     | "RECIPE_RECALCULATED"
-    | "INGREDIENT_CHANGE_IMPACT_APPLIED";
+    | "INGREDIENT_CHANGE_IMPACT_APPLIED"
+    | "CROSS_CONTACT_CREATED"
+    | "CROSS_CONTACT_REVISED"
+    | "CROSS_CONTACT_ACTIVATED"
+    | "CROSS_CONTACT_RETIRED";
 }
 
 export type AuditEvent = ReviewEvent | LifecycleAuditEvent;
