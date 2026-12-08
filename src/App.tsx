@@ -111,7 +111,7 @@ function OverviewPage({ ingredients, recipes, pendingIngredients, pendingRecipes
   return <>
     <PageHeading eyebrow="WORKSPACE / OVERVIEW" title="Operational overview" description="A current view of your ingredient records, recipe status and outstanding reviews." />
     <section className="metric-grid" aria-label="Workspace metrics">
-      <Metric label="Active ingredients" value={ingredients.length} detail={verifiedIngredients + " verified records"} />
+      <Metric label="Ingredient records" value={ingredients.length} detail={verifiedIngredients + " verified records"} />
       <Metric label="Current recipes" value={recipes.length} detail={approvedRecipes + " approved recipes"} />
       <Metric label="Ingredient checks" value={pendingIngredients} detail="Awaiting verification" accent="amber" />
       <Metric label="Recipe reviews" value={pendingRecipes} detail="Awaiting human review" accent="blue" />
