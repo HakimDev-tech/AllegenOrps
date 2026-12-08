@@ -166,6 +166,7 @@ export class IngredientRepository {
     let conflict = false;
     let pending = 2;
     let previousIngredient: IngredientRevision | undefined;
+    let ingredientHistory: IngredientRevision[] | undefined;
     let currentRecipes: RecipeRevision[] | undefined;
     const abortOnConflict = (): void => {
       conflict = true;
@@ -176,6 +177,10 @@ export class IngredientRepository {
       if (!previousIngredient ||
           previousIngredient.version !== change.expectedVersion ||
           previousIngredient.status !== change.expectedStatus ||
+          ingredient.version !== previousIngredient.version + 1 ||
+          ingredient.ingredientId !== previousIngredient.ingredientId ||
+          !ingredientHistory ||
+          Math.max(...ingredientHistory.map(item => item.version)) !== change.expectedVersion ||
           !currentRecipes) {
         abortOnConflict();
         return;
@@ -183,8 +188,12 @@ export class IngredientRepository {
       const currentById = new Map(currentRecipes.map(item => [item.id, item] as const));
       for (const expected of change.expectedRecipes) {
         const current = currentById.get(expected.id);
+        const latestVersion = Math.max(...currentRecipes
+          .filter(item => item.recipeId === expected.recipeId)
+          .map(item => item.version));
         if (!current || current.recipeId !== expected.recipeId ||
-            current.version !== expected.version || current.status !== expected.status) {
+            current.version !== expected.version || current.status !== expected.status ||
+            latestVersion !== expected.version) {
           abortOnConflict();
           return;
         }
@@ -197,6 +206,15 @@ export class IngredientRepository {
     const ingredientLookup = tx.objectStore(STORE_NAMES.ingredients).get(change.previousRevisionId);
     ingredientLookup.onsuccess = () => {
       previousIngredient = ingredientLookup.result as IngredientRevision | undefined;
+      if (previousIngredient) {
+        pending += 1;
+        const historyLookup = tx.objectStore(STORE_NAMES.ingredients)
+          .index("by-ingredient").getAll(previousIngredient.ingredientId);
+        historyLookup.onsuccess = () => {
+          ingredientHistory = historyLookup.result as IngredientRevision[];
+          commitIfReady();
+        };
+      }
       commitIfReady();
     };
     const recipeLookup = tx.objectStore(STORE_NAMES.recipes).getAll();
@@ -246,7 +264,8 @@ export class RecipeRepository {
     const tx = this.db.transaction([STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
     const completed = transactionResult(tx);
     let conflict = false;
-    const lookup = tx.objectStore(STORE_NAMES.recipes).get(expectedSource.sourceRevisionId);
+    const recipeStore = tx.objectStore(STORE_NAMES.recipes);
+    const lookup = recipeStore.get(expectedSource.sourceRevisionId);
     lookup.onsuccess = () => {
       const source = lookup.result as RecipeRevision | undefined;
       if (!source || source.version !== expectedSource.expectedVersion ||
@@ -256,8 +275,18 @@ export class RecipeRepository {
         tx.abort();
         return;
       }
-      tx.objectStore(STORE_NAMES.recipes).add(valid);
-      tx.objectStore(STORE_NAMES.audit).add(validEvent);
+      const historyLookup = recipeStore.index("by-recipe").getAll(source.recipeId);
+      historyLookup.onsuccess = () => {
+        const history = historyLookup.result as RecipeRevision[];
+        const latestVersion = Math.max(...history.map(item => item.version));
+        if (latestVersion !== expectedSource.expectedVersion) {
+          conflict = true;
+          tx.abort();
+          return;
+        }
+        recipeStore.add(valid);
+        tx.objectStore(STORE_NAMES.audit).add(validEvent);
+      };
     };
     try {
       await completed;
