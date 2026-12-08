@@ -80,13 +80,7 @@ async function readMany<T>(db: IDBDatabase, storeName: StoreName, indexName: str
   return validateReadMany(schema, values, label);
 }
 
-async function createWithAudit<T>(
-  db: IDBDatabase,
-  storeName: StoreName,
-  revision: T,
-  revisionId: string,
-  event: AuditEvent
-): Promise<void> {
+async function createWithAudit<T>(db: IDBDatabase, storeName: StoreName, revision: T, revisionId: string, event: AuditEvent): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
   const tx = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
   const completed = transactionResult(tx);
@@ -156,26 +150,57 @@ export class IngredientRepository {
     const ingredient = validateRevision(ingredientRevisionSchema, change.nextIngredient, "Ingredient revision");
     const recipes = change.recipeRevisions.map(item => validateRevision(recipeRevisionSchema, item, "Recipe revision"));
     const event = validateAuditEvent(change.event, ingredient.id);
+    if (change.expectedRecipes.length !== recipes.length ||
+        new Set(change.expectedRecipes.map(item => item.id)).size !== change.expectedRecipes.length ||
+        new Set(recipes.map(item => item.recipeId + ":" + item.version)).size !== recipes.length) {
+      throw new Error("Change-impact preconditions and proposed revisions are inconsistent.");
+    }
     const tx = this.db.transaction([STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
     const completed = transactionResult(tx);
     let conflict = false;
-    const lookup = tx.objectStore(STORE_NAMES.ingredients).get(change.previousRevisionId);
-    lookup.onsuccess = () => {
-      const previous = lookup.result as IngredientRevision | undefined;
-      if (!previous || previous.version !== change.expectedVersion || previous.status !== change.expectedStatus) {
-        conflict = true;
-        tx.abort();
+    let pending = 2;
+    let previousIngredient: IngredientRevision | undefined;
+    let currentRecipes: RecipeRevision[] | undefined;
+    const abortOnConflict = (): void => {
+      conflict = true;
+      tx.abort();
+    };
+    const commitIfReady = (): void => {
+      if (--pending !== 0) return;
+      if (!previousIngredient ||
+          previousIngredient.version !== change.expectedVersion ||
+          previousIngredient.status !== change.expectedStatus ||
+          !currentRecipes) {
+        abortOnConflict();
         return;
+      }
+      const currentById = new Map(currentRecipes.map(item => [item.id, item]));
+      for (const expected of change.expectedRecipes) {
+        const current = currentById.get(expected.id);
+        if (!current || current.version !== expected.version || current.status !== expected.status) {
+          abortOnConflict();
+          return;
+        }
       }
       tx.objectStore(STORE_NAMES.ingredients).add(ingredient);
       const recipeStore = tx.objectStore(STORE_NAMES.recipes);
       for (const recipe of recipes) recipeStore.add(recipe);
       tx.objectStore(STORE_NAMES.audit).add(event);
     };
+    const ingredientLookup = tx.objectStore(STORE_NAMES.ingredients).get(change.previousRevisionId);
+    ingredientLookup.onsuccess = () => {
+      previousIngredient = ingredientLookup.result as IngredientRevision | undefined;
+      commitIfReady();
+    };
+    const recipeLookup = tx.objectStore(STORE_NAMES.recipes).getAll();
+    recipeLookup.onsuccess = () => {
+      currentRecipes = recipeLookup.result as RecipeRevision[];
+      commitIfReady();
+    };
     try {
       await completed;
     } catch (error) {
-      if (conflict) throw new Error("Ingredient change conflict: the source revision changed. Reload and rebuild the impact plan.");
+      if (conflict) throw new Error("Ingredient change conflict: the source ingredient or an impacted recipe changed. Reload and rebuild the impact plan.");
       throw error;
     }
   }
