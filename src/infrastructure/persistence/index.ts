@@ -9,5 +9,5 @@ export {
   AuditRepository,
   IngredientRepository,
   RecipeRepository,
-  type AuditEvent
+  type AuditEvent as PersistenceAuditEvent
 } from "./repositories";
