@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
-import { closeDatabase, openAllergenOpsDatabase, requestResult, transactionResult, STORE_NAMES } from "../../src/infrastructure/persistence/database";
+import { closeDatabase, openAllergenOpsDatabase, transactionResult, STORE_NAMES } from "../../src/infrastructure/persistence/database";
 import { createWorkspaceBackup, restoreWorkspaceBackup } from "../../src/infrastructure/persistence/backup";
 import { IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
 
