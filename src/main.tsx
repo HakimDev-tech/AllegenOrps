@@ -8,7 +8,8 @@ function PersistenceUnavailable() {
     <p style={{ fontSize: 12, letterSpacing: 1.2 }}>ALLERGENOPS · LOCAL WORKSPACE</p>
     <h1>Local database unavailable</h1>
     <p>The workspace could not open its local database. No operational data has been loaded.</p>
-    <p role="alert">Check browser storage permissions and reload the application.</p>
+    <p role="alert">Check browser storage permissions or close other AllergenOps tabs if a database upgrade is blocked, then retry.</p>
+    <button type="button" onClick={() => window.location.reload()} style={{ padding: "10px 14px", border: "1px solid #64748b", background: "#fff", cursor: "pointer" }}>Retry application startup</button>
     <p style={{ color: "#8a3d24" }}>This tool does not certify food safety.</p>
   </main>;
 }
