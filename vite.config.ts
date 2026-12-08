@@ -1,7 +1,17 @@
-import { createHash } from "node:crypto";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
+
+function fingerprint(value: string): string {
+  let first = 0x811c9dc5;
+  let second = 0x9e3779b9;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    first = Math.imul(first ^ code, 0x01000193);
+    second = Math.imul(second ^ code, 0x85ebca6b);
+  }
+  return `${value.length.toString(36)}-${(first >>> 0).toString(36)}-${(second >>> 0).toString(36)}`;
+}
 
 function offlineAppShell(): Plugin {
   return {
@@ -23,9 +33,7 @@ function offlineAppShell(): Plugin {
           return `${fileName}:${content}`;
         })
         .join("\n");
-      const buildFingerprint = createHash("sha256")
-        .update(fingerprintInput)
-        .digest("hex");
+      const buildFingerprint = fingerprint(fingerprintInput);
       const precacheUrls = [
         "/",
         "/index.html",
