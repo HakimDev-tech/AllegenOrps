@@ -380,8 +380,20 @@ export class CrossContactRepository {
   ): Promise<void> {
     const valid = validateRevision(crossContactRevisionSchema, revision, "Cross-contact revision");
     const validEvent = validateAuditEvent(event, valid.id);
-    if (!["CROSS_CONTACT_REVISED", "CROSS_CONTACT_ACTIVATED", "CROSS_CONTACT_RETIRED"].includes(validEvent.type)) {
-      throw new Error("Cross-contact successor persistence requires a cross-contact lifecycle event.");
+    const expectedEventType = valid.status === "ACTIVE"
+      ? "CROSS_CONTACT_ACTIVATED"
+      : valid.status === "RETIRED"
+        ? "CROSS_CONTACT_RETIRED"
+        : "CROSS_CONTACT_REVISED";
+    if (validEvent.type !== expectedEventType) {
+      throw new Error("Cross-contact successor status and lifecycle audit event do not match.");
+    }
+    if (validEvent.type === "CROSS_CONTACT_REVISED" && (valid.reviewedAt !== undefined || valid.reviewerId !== undefined)) {
+      throw new Error("A revised cross-contact record must be reviewed again before activation.");
+    }
+    if (validEvent.type === "CROSS_CONTACT_ACTIVATED" &&
+        (valid.reviewerId !== validEvent.reviewerId || valid.reviewedAt !== validEvent.occurredAt)) {
+      throw new Error("Cross-contact activation attribution must match its audit event.");
     }
     const tx = this.db.transaction([STORE_NAMES.crossContacts, STORE_NAMES.audit], "readwrite");
     const completed = transactionResult(tx);
