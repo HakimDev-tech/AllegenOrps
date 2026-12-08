@@ -5,7 +5,6 @@ import { IngredientRepository, RecipeRepository } from "./infrastructure/persist
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
 import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";
 import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
-import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
 import "./presentation/styles.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews";
@@ -45,7 +44,6 @@ function App({ database }: AppProps) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
   const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);
-  const [showRecipeForm, setShowRecipeForm] = useState(false);
   const [showRecipeForm, setShowRecipeForm] = useState(false);
 
   useEffect(() => {
@@ -102,7 +100,6 @@ function App({ database }: AppProps) {
           {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
           {page === "recipes" && <RecipesPage recipes={currentRecipes} onAdd={() => setShowRecipeForm(true)} />}
-          {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewsPage ingredients={pendingIngredients} recipes={pendingRecipes} />}
         </>}
