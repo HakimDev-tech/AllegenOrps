@@ -6,7 +6,12 @@ const lineSchema=z.discriminatedUnion("kind",[
  z.object({kind:z.literal("INGREDIENT"),ingredientRevisionId:z.uuid(),quantity:positiveQuantity,unit:z.string().trim().min(1).max(24)}).strict(),
  z.object({kind:z.literal("SUB_RECIPE"),recipeRevisionId:z.uuid(),quantity:positiveQuantity,unit:z.string().trim().min(1).max(24)}).strict()
 ]);
-const assertionSchema=z.object({allergenId:z.string().refine(isAllergenId),state:z.enum(ALLERGEN_STATES),sourceId:z.string().optional(),evidenceScope:z.string().optional(),verifiedAt:z.iso.datetime({offset:true}).optional(),reviewerId:z.string().optional()}).strict();
+const assertionSchema=z.object({
+ allergenId:z.string().refine(isAllergenId),state:z.enum(ALLERGEN_STATES),
+ sourceId:z.string().optional(),evidenceScope:z.string().optional(),
+ verifiedAt:z.iso.datetime({offset:true}).optional(),reviewerId:z.string().optional(),
+ sourceRevisionIds:z.array(z.uuid()).max(500).optional()
+}).strict();
 export const recipeRevisionSchema=z.object({
  id:z.uuid(),recipeId:z.uuid(),version:z.number().int().positive(),name:z.string().trim().min(1).max(160),
  lines:z.array(lineSchema).min(1).max(500),status:z.enum(["DRAFT","REVIEW_REQUIRED","APPROVED","REJECTED","SUPERSEDED"]),
