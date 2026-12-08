@@ -133,6 +133,23 @@ describe("application review use cases", () => {
     expect(persistReview).toHaveBeenCalledWith(result, "REVIEW_REQUIRED", current.version);
   });
 
+  it("blocks submission of a historical recipe revision", async () => {
+    const current = recipe();
+    const later = { ...current, id: uuid(11), version: 2 };
+    const persistReview = vi.fn();
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([ingredient()]) }),
+      recipes: recipePort({
+        getByRevisionId: vi.fn().mockResolvedValue(current),
+        listAll: vi.fn().mockResolvedValue([current, later]),
+        persistReview
+      })
+    };
+    await expect(submitRecipe({ revisionId: current.id, actor, eventId: uuid(12) }, dependencies))
+      .rejects.toMatchObject({ name: "ApplicationError", code: "STALE_RECIPE_REVISION" });
+    expect(persistReview).not.toHaveBeenCalled();
+  });
+
   it("preserves domain error codes at the application boundary", async () => {
     const current = ingredient();
     const dependencies = { ingredients: ingredientPort({ getByRevisionId: vi.fn().mockResolvedValue(current) }) };
