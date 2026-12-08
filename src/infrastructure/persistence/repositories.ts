@@ -96,18 +96,25 @@ async function persistReview<T>(
   storeName: StoreName,
   revision: T,
   revisionId: string,
-  event: ReviewEvent
+  event: ReviewEvent,
+  expectedStatus: string
 ): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
   const transaction = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
   const completed = transactionResult(transaction);
   let missingRevision = false;
+  let statusConflict = false;
   const revisionStore = transaction.objectStore(storeName);
   const lookup = revisionStore.get(revisionId);
 
   lookup.onsuccess = () => {
     if (!lookup.result) {
       missingRevision = true;
+      transaction.abort();
+      return;
+    }
+    if (lookup.result.status !== expectedStatus) {
+      statusConflict = true;
       transaction.abort();
       return;
     }
@@ -120,6 +127,9 @@ async function persistReview<T>(
   } catch (error) {
     if (missingRevision) {
       throw new Error("Cannot persist a review for a revision that has not been saved.");
+    }
+    if (statusConflict) {
+      throw new Error("Review conflict: the revision status changed after it was read. Reload before retrying.");
     }
     throw error;
   }
@@ -144,9 +154,9 @@ export class IngredientRepository {
     await completed;
   }
 
-  async persistReview(result: ReviewResult<IngredientRevision>): Promise<void> {
+  async persistReview(result: ReviewResult<IngredientRevision>, expectedStatus: string): Promise<void> {
     const valid = validateRevision(ingredientRevisionSchema, result.revision, "Ingredient revision");
-    await persistReview(this.db, STORE_NAMES.ingredients, valid, valid.id, result.event);
+    await persistReview(this.db, STORE_NAMES.ingredients, valid, valid.id, result.event, expectedStatus);
   }
 }
 
@@ -169,9 +179,9 @@ export class RecipeRepository {
     await completed;
   }
 
-  async persistReview(result: ReviewResult<RecipeRevision>): Promise<void> {
+  async persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, result.revision, "Recipe revision");
-    await persistReview(this.db, STORE_NAMES.recipes, valid, valid.id, result.event);
+    await persistReview(this.db, STORE_NAMES.recipes, valid, valid.id, result.event, expectedStatus);
   }
 }
 
