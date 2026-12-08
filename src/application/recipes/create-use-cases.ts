@@ -1,11 +1,13 @@
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
+import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import { aggregateRecipeAllergens, RECIPE_CALCULATION_VERSION } from "../../domain/recipes/aggregate-allergens";
 import { ApplicationError, executeApplication } from "../errors";
 import type { IngredientRepositoryPort, RecipeRepositoryPort } from "../ports";
 import type { AuditEvent } from "../audit-events";
 
 export interface RecipeCreationDependencies {
+  ingredients: IngredientRepositoryPort;
   recipes: RecipeRepositoryPort;
 }
 
@@ -20,6 +22,33 @@ export function createRecipeRevision(
     }
     if ((await dependencies.recipes.listByRecipeId(parsed.data.recipeId)).length) {
       throw new ApplicationError("A recipe with this aggregate ID already exists.", "RECIPE_ALREADY_EXISTS", { recipeId: parsed.data.recipeId });
+    }
+    const [ingredientRows, recipeRows] = await Promise.all([
+      dependencies.ingredients.listAll(),
+      dependencies.recipes.listAll()
+    ]);
+    const latestIngredients = new Map<string, IngredientRevision>();
+    for (const item of ingredientRows) {
+      const current = latestIngredients.get(item.ingredientId);
+      if (!current || item.version > current.version) latestIngredients.set(item.ingredientId, item);
+    }
+    const latestRecipes = new Map<string, RecipeRevision>();
+    for (const item of recipeRows) {
+      const current = latestRecipes.get(item.recipeId);
+      if (!current || item.version > current.version) latestRecipes.set(item.recipeId, item);
+    }
+    for (const line of parsed.data.lines) {
+      if (line.kind === "INGREDIENT") {
+        const ingredient = ingredientRows.find(item => item.id === line.ingredientRevisionId);
+        if (!ingredient || latestIngredients.get(ingredient.ingredientId)?.id !== ingredient.id) {
+          throw new ApplicationError("Every component must reference an existing latest ingredient revision.", "STALE_OR_MISSING_INGREDIENT_REVISION", { revisionId: line.ingredientRevisionId });
+        }
+      } else {
+        const subRecipe = recipeRows.find(item => item.id === line.recipeRevisionId);
+        if (!subRecipe || latestRecipes.get(subRecipe.recipeId)?.id !== subRecipe.id || subRecipe.status !== "APPROVED") {
+          throw new ApplicationError("Every sub-recipe must reference an existing, latest APPROVED recipe revision.", "INVALID_SUB_RECIPE_REVISION", { revisionId: line.recipeRevisionId });
+        }
+      }
     }
     const event: AuditEvent = {
       id: input.eventId, type: "RECIPE_CREATED", revisionId: parsed.data.id,
