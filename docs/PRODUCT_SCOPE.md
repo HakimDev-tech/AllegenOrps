@@ -12,4 +12,4 @@ England only. Do not market this profile as covering all UK jurisdictions, the E
 
 ## Delivery note
 
-The current preview implements the ingredient/recipe lifecycle, deterministic allergen propagation, human review, a versioned operator-maintained cross-contact register and local JSON backup/restore. The remaining included V1 capabilities—especially allergen matrices and traceable PDF/CSV exports—are not yet complete. This scope is not a statement of regulatory approval or release readiness.
+The current preview implements the ingredient/recipe lifecycle, deterministic allergen propagation, human review, a versioned operator-maintained cross-contact register, local JSON backup/restore, 14-category recipe matrices, ingredient assertion CSVs, cross-contact CSVs and a browser print-to-PDF workflow. Exports are point-in-time operational records, not digitally signed evidence, legal labels, safety certificates or proof of control effectiveness. Broader browser verification, specialist regulatory review and commercial validation remain outstanding. This scope is not a statement of regulatory approval or release readiness.
