@@ -1,18 +1,20 @@
 import { z } from "zod";
 import { ENGLAND_PROFILE } from "../../domain/allergens/catalog";
+import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
 import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
 import { requestResult, STORE_NAMES, transactionResult } from "./database";
 
 const FORMAT = "allergenops-backup";
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 
 const auditEventSchema = z.object({
   id: z.uuid(),
   type: z.enum([
     "INGREDIENT_VERIFIED", "INGREDIENT_REJECTED", "RECIPE_SUBMITTED",
     "RECIPE_APPROVED", "RECIPE_REJECTED", "INGREDIENT_CREATED",
-    "RECIPE_CREATED", "RECIPE_RECALCULATED", "INGREDIENT_CHANGE_IMPACT_APPLIED"
+    "RECIPE_CREATED", "RECIPE_RECALCULATED", "INGREDIENT_CHANGE_IMPACT_APPLIED",
+    "CROSS_CONTACT_CREATED", "CROSS_CONTACT_REVISED", "CROSS_CONTACT_ACTIVATED", "CROSS_CONTACT_RETIRED"
   ]),
   revisionId: z.uuid(),
   reviewerId: z.string().trim().min(1),
@@ -36,15 +38,31 @@ const metadataSchema = z.object({
   value: z.unknown()
 }).strict();
 
-const backupSchema = z.object({
+const profileSchema = z.object({
+  id: z.literal(ENGLAND_PROFILE.id),
+  jurisdiction: z.literal(ENGLAND_PROFILE.jurisdiction),
+  version: z.literal(ENGLAND_PROFILE.version)
+}).strict();
+
+const backupSchemaV2 = z.object({
   format: z.literal(FORMAT),
-  formatVersion: z.literal(FORMAT_VERSION),
+  formatVersion: z.literal(2),
   exportedAt: z.iso.datetime({ offset: true }),
-  profile: z.object({
-    id: z.literal(ENGLAND_PROFILE.id),
-    jurisdiction: z.literal(ENGLAND_PROFILE.jurisdiction),
-    version: z.literal(ENGLAND_PROFILE.version)
-  }).strict(),
+  profile: profileSchema,
+  data: z.object({
+    ingredientRevisions: z.array(z.unknown()).max(50000),
+    recipeRevisions: z.array(z.unknown()).max(50000),
+    crossContactRevisions: z.array(z.unknown()).max(50000),
+    auditEvents: z.array(z.unknown()).max(200000),
+    metadata: z.array(metadataSchema).max(1000)
+  }).strict()
+}).strict();
+
+const backupSchemaV1 = z.object({
+  format: z.literal(FORMAT),
+  formatVersion: z.literal(1),
+  exportedAt: z.iso.datetime({ offset: true }),
+  profile: profileSchema,
   data: z.object({
     ingredientRevisions: z.array(z.unknown()).max(50000),
     recipeRevisions: z.array(z.unknown()).max(50000),
@@ -65,6 +83,7 @@ export interface WorkspaceBackup {
   data: {
     ingredientRevisions: unknown[];
     recipeRevisions: unknown[];
+    crossContactRevisions: unknown[];
     auditEvents: unknown[];
     metadata: { key: string; value: unknown }[];
   };
@@ -73,13 +92,33 @@ export interface WorkspaceBackup {
 export interface BackupSummary {
   ingredientRevisions: number;
   recipeRevisions: number;
+  crossContactRevisions: number;
   auditEvents: number;
   metadataRecords: number;
   exportedAt: string;
 }
 
+function normalizeLegacyBackup(input: unknown): unknown {
+  const legacy = backupSchemaV1.safeParse(input);
+  if (!legacy.success) return input;
+  const metadata = legacy.data.data.metadata.map(item =>
+    item.key === "schemaVersion" ? { ...item, value: 3 } : item
+  );
+  return {
+    ...legacy.data,
+    formatVersion: 2,
+    data: {
+      ...legacy.data.data,
+      crossContactRevisions: [],
+      metadata: metadata.some(item => item.key === "schemaVersion")
+        ? metadata
+        : [...metadata, { key: "schemaVersion", value: 3 }]
+    }
+  };
+}
+
 function parseBackup(input: unknown): WorkspaceBackup {
-  const envelope = backupSchema.safeParse(input);
+  const envelope = backupSchemaV2.safeParse(normalizeLegacyBackup(input));
   if (!envelope.success) {
     throw new Error("Backup file is invalid or uses an unsupported format.");
   }
@@ -94,6 +133,11 @@ function parseBackup(input: unknown): WorkspaceBackup {
     if (!parsed.success) throw new Error(`Backup contains an invalid recipe revision at index ${index}.`);
     return parsed.data;
   });
+  const crossContacts = envelope.data.data.crossContactRevisions.map((value, index) => {
+    const parsed = crossContactRevisionSchema.safeParse(value);
+    if (!parsed.success) throw new Error(`Backup contains an invalid cross-contact revision at index ${index}.`);
+    return parsed.data;
+  });
   const events = envelope.data.data.auditEvents.map((value, index) => {
     const parsed = auditEventSchema.safeParse(value);
     if (!parsed.success) throw new Error(`Backup contains an invalid audit event at index ${index}.`);
@@ -101,24 +145,29 @@ function parseBackup(input: unknown): WorkspaceBackup {
   });
 
   const unique = (values: readonly string[]): boolean => new Set(values).size === values.length;
+  const metadata = envelope.data.data.metadata;
   if (!unique(ingredients.map(item => item.id)) ||
       !unique(recipes.map(item => item.id)) ||
+      !unique(crossContacts.map(item => item.id)) ||
       !unique(events.map(item => item.id)) ||
-      !unique(envelope.data.data.metadata.map(item => item.key))) {
+      !unique(metadata.map(item => item.key))) {
     throw new Error("Backup contains duplicate record identifiers.");
   }
   if (!unique(ingredients.map(item => `${item.ingredientId}:${item.version}`)) ||
-      !unique(recipes.map(item => `${item.recipeId}:${item.version}`))) {
+      !unique(recipes.map(item => `${item.recipeId}:${item.version}`)) ||
+      !unique(crossContacts.map(item => `${item.recordId}:${item.version}`))) {
     throw new Error("Backup contains duplicate aggregate versions.");
   }
-  const schemaMetadata = envelope.data.data.metadata.find(item => item.key === "schemaVersion");
-  if (schemaMetadata?.value !== 2) {
+  const schemaMetadata = metadata.find(item => item.key === "schemaVersion");
+  if (schemaMetadata?.value !== 3) {
     throw new Error("Backup is missing the supported IndexedDB schema version marker.");
   }
 
   const ingredientIds = new Set(ingredients.map(item => item.id));
   const recipeIds = new Set(recipes.map(item => item.id));
-  const allRevisionIds = new Set([...ingredientIds, ...recipeIds]);
+  const crossContactIds = new Set(crossContacts.map(item => item.id));
+  const recipeAggregateIds = new Set(recipes.map(item => item.recipeId));
+  const allRevisionIds = new Set([...ingredientIds, ...recipeIds, ...crossContactIds]);
   for (const recipe of recipes) {
     for (const line of recipe.lines) {
       const exists = line.kind === "INGREDIENT"
@@ -128,6 +177,11 @@ function parseBackup(input: unknown): WorkspaceBackup {
       if (line.kind === "SUB_RECIPE" && line.recipeRevisionId === recipe.id) {
         throw new Error("Backup contains a recipe that references itself.");
       }
+    }
+  }
+  for (const record of crossContacts) {
+    if (record.scope === "RECIPE" && !recipeAggregateIds.has(record.recipeId!)) {
+      throw new Error(`Backup contains a cross-contact record linked to a missing recipe: ${record.id}.`);
     }
   }
   for (const event of events) {
@@ -157,9 +211,7 @@ function parseBackup(input: unknown): WorkspaceBackup {
       stack.push({ revisionId: current.revisionId, exiting: true });
       const node = recipeById.get(current.revisionId);
       for (const line of node?.lines ?? []) {
-        if (line.kind === "SUB_RECIPE") {
-          stack.push({ revisionId: line.recipeRevisionId, exiting: false });
-        }
+        if (line.kind === "SUB_RECIPE") stack.push({ revisionId: line.recipeRevisionId, exiting: false });
       }
     }
   }
@@ -172,24 +224,26 @@ function parseBackup(input: unknown): WorkspaceBackup {
     data: {
       ingredientRevisions: ingredients,
       recipeRevisions: recipes,
+      crossContactRevisions: crossContacts,
       auditEvents: events,
-      metadata: envelope.data.data.metadata
+      metadata
     }
   };
 }
 
 export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Date().toISOString()): Promise<WorkspaceBackup> {
   const tx = db.transaction([
-    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.metadata
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata
   ], "readonly");
   const completed = transactionResult(tx);
   const stores = [
     requestResult(tx.objectStore(STORE_NAMES.ingredients).getAll()),
     requestResult(tx.objectStore(STORE_NAMES.recipes).getAll()),
+    requestResult(tx.objectStore(STORE_NAMES.crossContacts).getAll()),
     requestResult(tx.objectStore(STORE_NAMES.audit).getAll()),
     requestResult(tx.objectStore(STORE_NAMES.metadata).getAll())
   ] as const;
-  const [ingredientRevisions, recipeRevisions, auditEvents, metadata] = await Promise.all(stores);
+  const [ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata] = await Promise.all(stores);
   await completed;
   return parseBackup({
     format: FORMAT,
@@ -200,19 +254,20 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
       jurisdiction: ENGLAND_PROFILE.jurisdiction,
       version: ENGLAND_PROFILE.version
     },
-    data: { ingredientRevisions, recipeRevisions, auditEvents, metadata }
+    data: { ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata }
   });
 }
 
 export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): Promise<BackupSummary> {
   const backup = parseBackup(input);
   const tx = db.transaction([
-    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.metadata
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata
   ], "readwrite");
   const completed = transactionResult(tx);
   const records: [string, readonly unknown[]][] = [
     [STORE_NAMES.ingredients, backup.data.ingredientRevisions],
     [STORE_NAMES.recipes, backup.data.recipeRevisions],
+    [STORE_NAMES.crossContacts, backup.data.crossContactRevisions],
     [STORE_NAMES.audit, backup.data.auditEvents],
     [STORE_NAMES.metadata, backup.data.metadata]
   ];
@@ -225,6 +280,7 @@ export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): P
   return {
     ingredientRevisions: backup.data.ingredientRevisions.length,
     recipeRevisions: backup.data.recipeRevisions.length,
+    crossContactRevisions: backup.data.crossContactRevisions.length,
     auditEvents: backup.data.auditEvents.length,
     metadataRecords: backup.data.metadata.length,
     exportedAt: backup.exportedAt
