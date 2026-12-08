@@ -19,7 +19,7 @@ function ingredientRevision(id: string, ingredientId: string): IngredientRevisio
     composition: "Wheat flour",
     assertions: ALLERGEN_IDS.map(allergenId => ({
       allergenId,
-      state: "UNKNOWN",
+      state: "UNKNOWN" as const,
       sourceId: "supplier-specification",
       evidenceScope: "ingredient-composition"
     })),
