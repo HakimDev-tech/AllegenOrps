@@ -27,7 +27,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
       const backup = await createWorkspaceBackup(database);
       downloadWorkspaceBackup(backup);
       setMessage(
-        `Backup generated: ${backup.data.ingredientRevisions.length} ingredient revisions, ${backup.data.recipeRevisions.length} recipe revisions and ${backup.data.auditEvents.length} audit events.`
+        `Backup generated: ${backup.data.ingredientRevisions.length} ingredient revisions, ${backup.data.recipeRevisions.length} recipe revisions, ${backup.data.crossContactRevisions.length} cross-contact revisions and ${backup.data.auditEvents.length} audit events.`
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The workspace backup could not be generated.");
@@ -65,7 +65,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
       const summary: BackupSummary = await restoreWorkspaceBackup(database, parsed);
       onRestored();
       setMessage(
-        `Restore complete: ${summary.ingredientRevisions} ingredient revisions, ${summary.recipeRevisions} recipe revisions and ${summary.auditEvents} audit events restored.`
+        `Restore complete: ${summary.ingredientRevisions} ingredient revisions, ${summary.recipeRevisions} recipe revisions, ${summary.crossContactRevisions} cross-contact revisions and ${summary.auditEvents} audit events restored.`
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The backup could not be restored.");
@@ -91,7 +91,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
         <article className="data-management-card">
           <div className="eyebrow">01 / EXPORT</div>
           <h2>Create workspace backup</h2>
-          <p>Download a JSON snapshot containing every ingredient and recipe revision, audit event and metadata record. The file is validated before it is offered for download.</p>
+          <p>Download a JSON snapshot containing every ingredient, recipe and cross-contact revision, audit event and metadata record. The file is validated before it is offered for download.</p>
           <button type="button" className="button button--primary" onClick={handleExport} disabled={busy !== null}>
             {busy === "export" ? "Preparing backup…" : "Download backup"}
           </button>
