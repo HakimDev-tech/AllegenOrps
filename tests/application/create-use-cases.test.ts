@@ -64,9 +64,10 @@ describe("application creation, calculation and impact workflows", () => {
   it("creates an initial recipe revision with an audit event", async () => {
     const revision = draftRecipe();
     const createWithAudit = vi.fn().mockResolvedValue(undefined);
-    const dependencies = { recipes: recipePort({
-      listByRecipeId: vi.fn().mockResolvedValue([]), createWithAudit
-    }) };
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([verifiedIngredient()]) }),
+      recipes: recipePort({ listByRecipeId: vi.fn().mockResolvedValue([]), listAll: vi.fn().mockResolvedValue([]), createWithAudit })
+    };
 
     const result = await createRecipeRevision({
       revision, actorId: "reviewer-1", eventId: uuid(11)
