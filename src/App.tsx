@@ -155,7 +155,7 @@ function App({ database }: AppProps) {
       <header className="topbar"><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb__slash">/</span><strong>{navigation.find(item => item.id === page)?.label}</strong></div><div className="topbar__right"><span className="environment-tag">LOCAL WORKSPACE</span><span className="avatar" aria-label="Local operator">OP</span></div></header>
       <div className="page-content">
         {loadState === "loading" && <div className="notice notice--info" role="status">Loading local records…</div>}
-        {loadState === "error" && <div className="notice notice--error" role="alert"><strong>Could not load workspace data.</strong><span>{error}</span></div>}
+        {loadState === "error" && <div className="notice notice--error" role="alert"><strong>Could not load workspace data.</strong><span>{error}</span><button type="button" className="button button--quiet" onClick={() => setRefreshKey(value => value + 1)}>Retry loading workspace</button></div>}
         {loadState === "ready" && <>
           {page === "overview" && <OverviewPage ingredients={currentIngredients} recipes={currentRecipes} pendingIngredients={pendingIngredients.length} pendingRecipes={pendingRecipes.length} />}
           {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} onAdd={() => { setRevisionTarget(null); setShowIngredientForm(true); }} onRevise={setRevisionTarget} />}

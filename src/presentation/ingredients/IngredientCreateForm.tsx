@@ -75,7 +75,7 @@ export function IngredientCreateForm({ repository, onCreated, onCancel }: {
   return <section className="form-panel" aria-labelledby="ingredient-form-title">
     <div className="form-panel__heading">
       <div><div className="eyebrow">NEW RECORD · VERSION 1</div><h2 id="ingredient-form-title">Add ingredient</h2></div>
-      <button type="button" className="button button--quiet" onClick={onCancel}>Close</button>
+      <button type="button" className="button button--quiet" onClick={onCancel} disabled={saving}>Close</button>
     </div>
     <form onSubmit={submit}>
       <div className="form-grid">

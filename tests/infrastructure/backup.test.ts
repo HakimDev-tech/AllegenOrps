@@ -201,6 +201,47 @@ describe("workspace backup and restore", () => {
     expect(marker.value).toBe(3);
   });
 
+  it("rejects audit events whose type points to a different revision category", async () => {
+    const source = await database();
+    const target = await database();
+    const existing = ingredient(crypto.randomUUID());
+    await new IngredientRepository(target).save(existing);
+    const revision: CrossContactRevision = {
+      id: crypto.randomUUID(), recordId: crypto.randomUUID(), version: 1,
+      title: "Shared preparation bench", scope: "WORKSPACE", stage: "PREPARATION",
+      source: "SURFACES", allergenScope: "UNKNOWN", allergenIds: [],
+      scenario: "The same bench is used for multiple product types during preparation.",
+      status: "DRAFT", createdAt: "2026-12-08T10:00:00.000Z"
+    };
+    await createCrossContactRecord({
+      revision, actorId: "operator-test", eventId: crypto.randomUUID()
+    }, { crossContacts: new CrossContactRepository(source), recipes: new RecipeRepository(source) });
+    const backup = await createWorkspaceBackup(source);
+    const event = backup.data.auditEvents[0] as { type: string };
+    event.type = "INGREDIENT_CREATED";
+
+    await expect(restoreWorkspaceBackup(target, backup))
+      .rejects.toThrow("audit event whose type does not match its revision");
+    expect(await new IngredientRepository(target).getByRevisionId(existing.id)).toEqual(existing);
+  });
+
+  it("rejects revision IDs duplicated across different stores", async () => {
+    const source = await database();
+    const target = await database();
+    const ingredientRevision = ingredient(crypto.randomUUID());
+    const recipeRevision = recipe(crypto.randomUUID(), ingredientRevision.id);
+    await new IngredientRepository(source).save(ingredientRevision);
+    await new RecipeRepository(source).save(recipeRevision);
+    const backup = await createWorkspaceBackup(source);
+    const conflictingRecipe = backup.data.recipeRevisions[0] as { id: string };
+    conflictingRecipe.id = ingredientRevision.id;
+
+    await expect(restoreWorkspaceBackup(target, backup))
+      .rejects.toThrow("Backup contains duplicate record identifiers.");
+    expect(await new IngredientRepository(target).listAll()).toHaveLength(0);
+    expect(await new RecipeRepository(target).listAll()).toHaveLength(0);
+  });
+
   it("does not silently merge data: restore replaces all managed stores", async () => {
     const source = await database();
     const target = await database();
