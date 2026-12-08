@@ -164,7 +164,9 @@ function CrossContactForm({ source, recipes, repository, recipeRepository, onCan
   const [error, setError] = useState<string | null>(null);
 
   function toggleAllergen(id: AllergenId, checked: boolean) {
-    setAllergenIds(current => checked ? [...current, id] : current.filter(item => item !== id));
+    setAllergenIds(current => checked
+      ? current.includes(id) ? current : [...current, id]
+      : current.filter(item => item !== id));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -215,7 +217,7 @@ function CrossContactForm({ source, recipes, repository, recipeRepository, onCan
       <div className="form-grid">
         <label className="field field--wide"><span>Record title *</span><input required minLength={3} maxLength={160} value={title} onChange={event => setTitle(event.target.value)} /></label>
         <label className="field"><span>Applies to *</span><select value={scope} onChange={event => setScope(event.target.value as CrossContactScope)}><option value="WORKSPACE">Entire workspace</option><option value="RECIPE">Specific recipe</option></select></label>
-        {scope === "RECIPE" && <label className="field"><span>Recipe *</span><select required value={recipeId} onChange={event => setRecipeId(event.target.value)}><option value="">Select recipe</option>{recipes.map(item => <option key={item.recipeId} value={item.recipeId}>{item.name} · v{item.version}</option>)}</select></label>}
+        {scope === "RECIPE" && <label className="field"><span>Recipe *</span><select required value={recipeId} onChange={event => setRecipeId(event.target.value)}><option value="">Select recipe</option>{recipes.filter(item => item.status !== "SUPERSEDED").map(item => <option key={item.recipeId} value={item.recipeId}>{item.name} · v{item.version}</option>)}</select></label>}
         <label className="field"><span>Process stage *</span><select value={stage} onChange={event => setStage(event.target.value as CrossContactStage)}>{STAGES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
         <label className="field"><span>Potential transfer source *</span><select value={origin} onChange={event => setOrigin(event.target.value as CrossContactSource)}>{SOURCES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
         <label className="field field--wide"><span>Location / equipment reference</span><input maxLength={160} value={location} onChange={event => setLocation(event.target.value)} placeholder="e.g. mixer 02, preparation bench, dry store" /></label>
