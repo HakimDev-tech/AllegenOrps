@@ -135,18 +135,31 @@ function parseBackup(input: unknown): WorkspaceBackup {
   const recipeById = new Map(recipes.map(item => [item.id, item] as const));
   const visiting = new Set<string>();
   const visited = new Set<string>();
-  const visit = (revisionId: string): void => {
-    if (visiting.has(revisionId)) throw new Error("Backup contains a cyclic recipe dependency graph.");
-    if (visited.has(revisionId)) return;
-    visiting.add(revisionId);
-    const current = recipeById.get(revisionId);
-    for (const line of current?.lines ?? []) {
-      if (line.kind === "SUB_RECIPE") visit(line.recipeRevisionId);
+  for (const recipe of recipes) {
+    if (visited.has(recipe.id)) continue;
+    const stack: { revisionId: string; exiting: boolean }[] = [{ revisionId: recipe.id, exiting: false }];
+    while (stack.length > 0) {
+      const current = stack.pop();
+      if (!current) continue;
+      if (current.exiting) {
+        visiting.delete(current.revisionId);
+        visited.add(current.revisionId);
+        continue;
+      }
+      if (visiting.has(current.revisionId)) {
+        throw new Error("Backup contains a cyclic recipe dependency graph.");
+      }
+      if (visited.has(current.revisionId)) continue;
+      visiting.add(current.revisionId);
+      stack.push({ revisionId: current.revisionId, exiting: true });
+      const node = recipeById.get(current.revisionId);
+      for (const line of node?.lines ?? []) {
+        if (line.kind === "SUB_RECIPE") {
+          stack.push({ revisionId: line.recipeRevisionId, exiting: false });
+        }
+      }
     }
-    visiting.delete(revisionId);
-    visited.add(revisionId);
-  };
-  for (const recipe of recipes) visit(recipe.id);
+  }
 
   return {
     format: FORMAT,
