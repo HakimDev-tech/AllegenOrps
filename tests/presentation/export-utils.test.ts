@@ -44,7 +44,13 @@ function crossContact(overrides: Partial<CrossContactRevision> = {}): CrossConta
 
 describe("operational export builders", () => {
   it("creates exactly fourteen composition rows per current recipe and keeps missing states UNKNOWN", () => {
-    const rows = buildRecipeMatrixRows([recipe], [ingredient]);
+    const recipeWithMissingCategory = {
+      ...recipe,
+      calculatedAssertions: recipe.calculatedAssertions.filter(
+        assertion => assertion.allergenId !== ALLERGENS[1].id
+      )
+    };
+    const rows = buildRecipeMatrixRows([recipeWithMissingCategory], [ingredient]);
     expect(rows).toHaveLength(ALLERGENS.length + 1);
     expect(rows[1]).toContain("CONTAINS");
     expect(rows[1]).toContain("ingredient-revision-1");
