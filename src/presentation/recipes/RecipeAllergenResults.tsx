@@ -19,11 +19,12 @@ export function RecipeAllergenResults({ recipe, ingredients }: {
 
   const ingredientById = new Map(ingredients.map(item => [item.id, item]));
   const assertionById = new Map(recipe.calculatedAssertions.map(item => [item.allergenId, item]));
+  const resultStates = ALLERGENS.map(allergen => assertionById.get(allergen.id)?.state ?? "UNKNOWN");
   const counts = {
-    CONTAINS: recipe.calculatedAssertions.filter(item => item.state === "CONTAINS").length,
-    MAY_CONTAIN: recipe.calculatedAssertions.filter(item => item.state === "MAY_CONTAIN").length,
-    UNKNOWN: recipe.calculatedAssertions.filter(item => item.state === "UNKNOWN").length,
-    ABSENT_VERIFIED: recipe.calculatedAssertions.filter(item => item.state === "ABSENT_VERIFIED").length
+    CONTAINS: resultStates.filter(state => state === "CONTAINS").length,
+    MAY_CONTAIN: resultStates.filter(state => state === "MAY_CONTAIN").length,
+    UNKNOWN: resultStates.filter(state => state === "UNKNOWN").length,
+    ABSENT_VERIFIED: resultStates.filter(state => state === "ABSENT_VERIFIED").length
   };
 
   return <section className="calculation-panel" aria-label={`Allergen calculation for ${recipe.name} version ${recipe.version}`}>
