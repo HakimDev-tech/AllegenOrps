@@ -9,7 +9,7 @@ type LoadState = "loading" | "ready" | "error";
 interface AppProps { database: IDBDatabase }
 
 function pageFromHash(): Page {
-  const path = window.location.hash.replace(/^#\\/?/, "");
+  const path = window.location.hash.replace(/^#\/?/, "");
   return path === "ingredients" || path === "recipes" || path === "reviews" ? path : "overview";
 }
 function latestByAggregate<T extends { version: number }>(rows: readonly T[], getKey: (row: T) => string): T[] {
