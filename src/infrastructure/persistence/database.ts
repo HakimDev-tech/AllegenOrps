@@ -1,5 +1,5 @@
 const DATABASE_NAME = "allergenops";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 export const STORE_NAMES = {
   ingredients: "ingredientRevisions",
@@ -10,6 +10,59 @@ export const STORE_NAMES = {
 
 export type StoreName = typeof STORE_NAMES[keyof typeof STORE_NAMES];
 
+function createIngredientStore(db: IDBDatabase): void {
+  const store = db.createObjectStore(STORE_NAMES.ingredients, { keyPath: "id" });
+  store.createIndex("by-ingredient", "ingredientId", { unique: false });
+  store.createIndex("by-status", "status", { unique: false });
+  store.createIndex("by-version", ["ingredientId", "version"], { unique: true });
+}
+
+function createRecipeStore(db: IDBDatabase): void {
+  const store = db.createObjectStore(STORE_NAMES.recipes, { keyPath: "id" });
+  store.createIndex("by-recipe", "recipeId", { unique: false });
+  store.createIndex("by-status", "status", { unique: false });
+  store.createIndex("by-version", ["recipeId", "version"], { unique: true });
+}
+
+function createAuditStore(db: IDBDatabase): void {
+  const store = db.createObjectStore(STORE_NAMES.audit, { keyPath: "id" });
+  store.createIndex("by-revision", "revisionId", { unique: false });
+  store.createIndex("by-type", "type", { unique: false });
+  store.createIndex("by-time", "occurredAt", { unique: false });
+}
+
+function createMetadataStore(db: IDBDatabase): void {
+  db.createObjectStore(STORE_NAMES.metadata, { keyPath: "key" });
+}
+
+/**
+ * Schema migrations are additive. Existing user records are never deleted or
+ * rewritten as an implicit side effect of opening the database.
+ */
+function migrateDatabase(
+  db: IDBDatabase,
+  transaction: IDBTransaction,
+  oldVersion: number
+): void {
+  if (oldVersion < 1) {
+    createIngredientStore(db);
+    createRecipeStore(db);
+    createAuditStore(db);
+    createMetadataStore(db);
+  }
+
+  if (oldVersion < 2) {
+    const audit = transaction.objectStore(STORE_NAMES.audit);
+    if (!audit.indexNames.contains("by-reviewer")) {
+      audit.createIndex("by-reviewer", "reviewerId", { unique: false });
+    }
+    transaction.objectStore(STORE_NAMES.metadata).put({
+      key: "schemaVersion",
+      value: 2
+    });
+  }
+}
+
 export function openAllergenOpsDatabase(name = DATABASE_NAME): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") {
     return Promise.reject(new Error("IndexedDB is not available in this environment."));
@@ -17,42 +70,43 @@ export function openAllergenOpsDatabase(name = DATABASE_NAME): Promise<IDBDataba
 
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(name, DATABASE_VERSION);
+    let settled = false;
 
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAMES.ingredients)) {
-        const store = db.createObjectStore(STORE_NAMES.ingredients, { keyPath: "id" });
-        store.createIndex("by-ingredient", "ingredientId", { unique: false });
-        store.createIndex("by-status", "status", { unique: false });
-        store.createIndex("by-version", ["ingredientId", "version"], { unique: true });
+    const fail = (error: Error): void => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+
+    request.onupgradeneeded = event => {
+      const transaction = request.transaction;
+      if (!transaction) {
+        fail(new Error("IndexedDB upgrade transaction is unavailable."));
+        return;
       }
-
-      if (!db.objectStoreNames.contains(STORE_NAMES.recipes)) {
-        const store = db.createObjectStore(STORE_NAMES.recipes, { keyPath: "id" });
-        store.createIndex("by-recipe", "recipeId", { unique: false });
-        store.createIndex("by-status", "status", { unique: false });
-        store.createIndex("by-version", ["recipeId", "version"], { unique: true });
-      }
-
-      if (!db.objectStoreNames.contains(STORE_NAMES.audit)) {
-        const store = db.createObjectStore(STORE_NAMES.audit, { keyPath: "id" });
-        store.createIndex("by-revision", "revisionId", { unique: false });
-        store.createIndex("by-type", "type", { unique: false });
-        store.createIndex("by-time", "occurredAt", { unique: false });
-      }
-
-      if (!db.objectStoreNames.contains(STORE_NAMES.metadata)) {
-        db.createObjectStore(STORE_NAMES.metadata, { keyPath: "key" });
+      try {
+        migrateDatabase(request.result, transaction, event.oldVersion);
+      } catch (error) {
+        transaction.abort();
+        fail(error instanceof Error ? error : new Error("IndexedDB migration failed."));
       }
     };
 
     request.onsuccess = () => {
       const db = request.result;
+      if (settled) {
+        db.close();
+        return;
+      }
       db.onversionchange = () => db.close();
       resolve(db);
+      settled = true;
     };
-    request.onerror = () => reject(request.error ?? new Error("Unable to open IndexedDB."));
-    request.onblocked = () => reject(new Error("Database upgrade is blocked by another open connection."));
+
+    request.onerror = () => fail(request.error ?? new Error("Unable to open IndexedDB."));
+    request.onblocked = () => {
+      fail(new Error("Database upgrade is blocked by another open connection. Close other application tabs and retry."));
+    };
   });
 }
 
