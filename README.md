@@ -5,7 +5,7 @@ Offline-first allergen operations for independent food businesses. V1 reference 
 > This is an operational recordkeeping aid, not a food-safety certificate, legal advice, cross-contact assessment or guarantee of allergen absence. Regulatory content requires specialist review before release.
 
 ## Status
-Private development preview. The domain engine, local persistence, ingredient/recipe workflows, human review queue and validated JSON workspace backup/restore are implemented. PDF/CSV operational exports, cross-contact records, broader browser verification and regulatory specialist review remain outstanding. Not production-ready.
+Private development preview. The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register and validated JSON workspace backup/restore are implemented. Allergen matrices, PDF/CSV operational exports, broader browser verification and regulatory specialist review remain outstanding. Not production-ready.
 
 ## Stack
 React 19, TypeScript strict, Vite, Zod, Vitest. Domain code is independent of React and browser persistence.
