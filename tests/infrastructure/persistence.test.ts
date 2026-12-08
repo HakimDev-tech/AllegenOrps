@@ -186,7 +186,7 @@ describe("IndexedDB persistence", () => {
     await ingredients.persistChangeImpact({
       previousRevisionId: previous.id, expectedVersion: previous.version, expectedStatus: previous.status,
       nextIngredient: next,
-      expectedRecipes: [{ id: sourceRecipe.id, version: sourceRecipe.version, status: sourceRecipe.status }],
+      expectedRecipes: [{ id: sourceRecipe.id, recipeId: sourceRecipe.recipeId, version: sourceRecipe.version, status: sourceRecipe.status }],
       recipeRevisions: [proposedRecipe], event
     });
 
@@ -216,7 +216,7 @@ describe("IndexedDB persistence", () => {
     await expect(ingredients.persistChangeImpact({
       previousRevisionId: previous.id, expectedVersion: previous.version, expectedStatus: previous.status,
       nextIngredient: next,
-      expectedRecipes: [{ id: sourceRecipe.id, version: 999, status: sourceRecipe.status }],
+      expectedRecipes: [{ id: sourceRecipe.id, recipeId: sourceRecipe.recipeId, version: 999, status: sourceRecipe.status }],
       recipeRevisions: [proposedRecipe], event
     })).rejects.toThrow("Ingredient change conflict");
 
