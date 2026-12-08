@@ -8,6 +8,7 @@ export interface IngredientChangeSet {
   expectedVersion: number;
   expectedStatus: IngredientRevision["status"];
   nextIngredient: IngredientRevision;
+  expectedRecipes: readonly Pick<RecipeRevision, "id" | "version" | "status">[];
   recipeRevisions: readonly RecipeRevision[];
   event: AuditEvent;
 }
