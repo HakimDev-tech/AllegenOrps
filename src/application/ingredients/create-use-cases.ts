@@ -93,6 +93,7 @@ export function reviseIngredientAndPropagate(
       nextIngredient: next,
       expectedRecipes: plan.impacts.map(impact => ({
         id: impact.previous.id,
+        recipeId: impact.previous.recipeId,
         version: impact.previous.version,
         status: impact.previous.status
       })),
