@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
-import { calculateRecipeRevision } from "../../src/application/recipes/create-use-cases";
-import { reviseIngredientAndPropagate } from "../../src/application/ingredients/create-use-cases";
+import { calculateRecipeRevision, createRecipeRevision } from "../../src/application/recipes/create-use-cases";
+import { createIngredientRevision, reviseIngredientAndPropagate } from "../../src/application/ingredients/create-use-cases";
 import type { IngredientRepositoryPort, RecipeRepositoryPort } from "../../src/application/ports";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -43,6 +43,43 @@ const recipePort = (overrides: Partial<RecipeRepositoryPort>) => ({
 }) satisfies RecipeRepositoryPort;
 
 describe("application creation, calculation and impact workflows", () => {
+  it("creates an initial ingredient revision with an audit event", async () => {
+    const revision = { ...verifiedIngredient(), status: "UNVERIFIED" as const, assertions: [] };
+    const createWithAudit = vi.fn().mockResolvedValue(undefined);
+    const dependencies = { ingredients: ingredientPort({
+      listByIngredientId: vi.fn().mockResolvedValue([]), createWithAudit
+    }) };
+
+    const result = await createIngredientRevision({
+      revision, actorId: "reviewer-1", eventId: uuid(10)
+    }, dependencies);
+
+    expect(result.version).toBe(1);
+    expect(result.status).toBe("UNVERIFIED");
+    expect(createWithAudit).toHaveBeenCalledWith(result, expect.objectContaining({
+      type: "INGREDIENT_CREATED", revisionId: revision.id
+    }));
+  });
+
+  it("creates an initial recipe revision with an audit event", async () => {
+    const revision = draftRecipe();
+    const createWithAudit = vi.fn().mockResolvedValue(undefined);
+    const dependencies = { recipes: recipePort({
+      listByRecipeId: vi.fn().mockResolvedValue([]), createWithAudit
+    }) };
+
+    const result = await createRecipeRevision({
+      revision, actorId: "reviewer-1", eventId: uuid(11)
+    }, dependencies);
+
+    expect(result.version).toBe(1);
+    expect(result.status).toBe("DRAFT");
+    expect(result.calculatedAssertions).toEqual([]);
+    expect(createWithAudit).toHaveBeenCalledWith(result, expect.objectContaining({
+      type: "RECIPE_CREATED", revisionId: revision.id
+    }));
+  });
+
   it("creates a calculated recipe as a new immutable revision with source provenance", async () => {
     const ingredient = verifiedIngredient();
     const source = draftRecipe();
