@@ -1,0 +1,61 @@
+import { ALLERGENS } from "../../domain/allergens/catalog";
+import type { IngredientRevision } from "../../domain/ingredients/ingredient";
+import type { RecipeRevision } from "../../domain/recipes/recipe";
+
+const stateLabels: Record<string, string> = {
+  CONTAINS: "Contains",
+  MAY_CONTAIN: "May contain",
+  ABSENT_VERIFIED: "No presence declared",
+  UNKNOWN: "Unknown"
+};
+
+export function RecipeAllergenResults({ recipe, ingredients }: {
+  recipe: RecipeRevision;
+  ingredients: readonly IngredientRevision[];
+}) {
+  if (recipe.calculatedAssertions.length === 0) {
+    return <div className="calculation-empty">No calculation snapshot exists for this revision. Calculate the allergen profile to create a new immutable recipe revision.</div>;
+  }
+
+  const ingredientById = new Map(ingredients.map(item => [item.id, item]));
+  const assertionById = new Map(recipe.calculatedAssertions.map(item => [item.allergenId, item]));
+  const counts = {
+    CONTAINS: recipe.calculatedAssertions.filter(item => item.state === "CONTAINS").length,
+    MAY_CONTAIN: recipe.calculatedAssertions.filter(item => item.state === "MAY_CONTAIN").length,
+    UNKNOWN: recipe.calculatedAssertions.filter(item => item.state === "UNKNOWN").length,
+    ABSENT_VERIFIED: recipe.calculatedAssertions.filter(item => item.state === "ABSENT_VERIFIED").length
+  };
+
+  return <section className="calculation-panel" aria-label={`Allergen calculation for ${recipe.name} version ${recipe.version}`}>
+    <div className="calculation-panel__heading">
+      <div><div className="eyebrow">DETERMINISTIC COMPOSITION RESULT</div><h3>Calculated allergen profile</h3></div>
+      <span className="calculation-engine">ENGINE v{recipe.calculationVersion}</span>
+    </div>
+    <div className="calculation-summary" aria-label="Allergen state totals">
+      <div><strong>{counts.CONTAINS}</strong><span>Contains</span></div>
+      <div><strong>{counts.MAY_CONTAIN}</strong><span>May contain</span></div>
+      <div><strong>{counts.UNKNOWN}</strong><span>Unknown</span></div>
+      <div><strong>{counts.ABSENT_VERIFIED}</strong><span>No presence declared</span></div>
+    </div>
+    <div className="calculation-allergen-grid">
+      {ALLERGENS.map(allergen => {
+        const assertion = assertionById.get(allergen.id);
+        const state = assertion?.state ?? "UNKNOWN";
+        const sourceIds = assertion?.sourceRevisionIds ?? [];
+        return <div className="calculation-allergen" key={allergen.id}>
+          <div className="calculation-allergen__main">
+            <strong>{allergen.label}</strong>
+            <span className={"allergen-state allergen-state--" + state.toLowerCase()}>{stateLabels[state] ?? state}</span>
+          </div>
+          <div className="calculation-allergen__sources">
+            {sourceIds.length === 0 ? "No source revision recorded" : sourceIds.map(id => {
+              const source = ingredientById.get(id);
+              return source ? `${source.name} · v${source.version}` : `Unresolved source · ${id.slice(0, 8)}`;
+            }).join(" · ")}
+          </div>
+        </div>;
+      })}
+    </div>
+    <p className="calculation-disclaimer">This result covers ingredient composition only. It does not assess cross-contact. Calculation does not verify ingredient records or approve the recipe; UNKNOWN values and unverified dependencies remain approval blockers.</p>
+  </section>;
+}
