@@ -186,6 +186,10 @@ describe("IndexedDB persistence", () => {
     await ingredients.persistChangeImpact({
       previousRevisionId: previous.id, expectedVersion: previous.version, expectedStatus: previous.status,
       nextIngredient: next,
+      expectedRecipeGraph: [{
+        id: sourceRecipe.id, recipeId: sourceRecipe.recipeId, version: sourceRecipe.version,
+        status: sourceRecipe.status, lines: sourceRecipe.lines
+      }],
       expectedRecipes: [{ id: sourceRecipe.id, recipeId: sourceRecipe.recipeId, version: sourceRecipe.version, status: sourceRecipe.status }],
       recipeRevisions: [proposedRecipe], event
     });
@@ -216,8 +220,56 @@ describe("IndexedDB persistence", () => {
     await expect(ingredients.persistChangeImpact({
       previousRevisionId: previous.id, expectedVersion: previous.version, expectedStatus: previous.status,
       nextIngredient: next,
+      expectedRecipeGraph: [{
+        id: sourceRecipe.id, recipeId: sourceRecipe.recipeId, version: sourceRecipe.version,
+        status: sourceRecipe.status, lines: sourceRecipe.lines
+      }],
       expectedRecipes: [{ id: sourceRecipe.id, recipeId: sourceRecipe.recipeId, version: 999, status: sourceRecipe.status }],
       recipeRevisions: [proposedRecipe], event
+    })).rejects.toThrow("Ingredient change conflict");
+
+    expect(await ingredients.getByRevisionId(next.id)).toBeUndefined();
+    expect(await recipes.getByRevisionId(proposedRecipe.id)).toBeUndefined();
+    expect(await new AuditRepository(db).listByRevisionId(next.id)).toHaveLength(0);
+  });
+
+  it("rejects ingredient propagation when the recipe graph changed after planning", async () => {
+    const ingredients = new IngredientRepository(db);
+    const recipes = new RecipeRepository(db);
+    const previous = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
+    const sourceRecipe = recipeRevision(crypto.randomUUID(), crypto.randomUUID(), previous.id);
+    await ingredients.save(previous);
+    await recipes.save(sourceRecipe);
+
+    const next = { ...previous, id: crypto.randomUUID(), version: 2, createdAt: actor.reviewedAt };
+    const proposedRecipe: RecipeRevision = {
+      ...sourceRecipe, id: crypto.randomUUID(), version: 2,
+      lines: [{ kind: "INGREDIENT", ingredientRevisionId: next.id, quantity: 1, unit: "kg" }],
+      status: "REVIEW_REQUIRED", calculatedAssertions: [], createdAt: actor.reviewedAt
+    };
+    const event = {
+      id: crypto.randomUUID(), type: "INGREDIENT_CHANGE_IMPACT_APPLIED" as const,
+      revisionId: next.id, reviewerId: actor.reviewerId, occurredAt: actor.reviewedAt
+    };
+
+    const lateRecipe = recipeRevision(crypto.randomUUID(), crypto.randomUUID(), previous.id);
+    await recipes.save(lateRecipe);
+
+    await expect(ingredients.persistChangeImpact({
+      previousRevisionId: previous.id,
+      expectedVersion: previous.version,
+      expectedStatus: previous.status,
+      nextIngredient: next,
+      expectedRecipeGraph: [{
+        id: sourceRecipe.id, recipeId: sourceRecipe.recipeId, version: sourceRecipe.version,
+        status: sourceRecipe.status, lines: sourceRecipe.lines
+      }],
+      expectedRecipes: [{
+        id: sourceRecipe.id, recipeId: sourceRecipe.recipeId,
+        version: sourceRecipe.version, status: sourceRecipe.status
+      }],
+      recipeRevisions: [proposedRecipe],
+      event
     })).rejects.toThrow("Ingredient change conflict");
 
     expect(await ingredients.getByRevisionId(next.id)).toBeUndefined();
@@ -302,7 +354,7 @@ describe("IndexedDB persistence", () => {
 
     await expect(ingredients.persistChangeImpact({
       previousRevisionId: previous.id, expectedVersion: previous.version, expectedStatus: previous.status,
-      nextIngredient: next, expectedRecipes: [], recipeRevisions: [], event
+      nextIngredient: next, expectedRecipeGraph: [], expectedRecipes: [], recipeRevisions: [], event
     })).rejects.toThrow("Ingredient change conflict");
 
     expect(await ingredients.getByRevisionId(next.id)).toBeUndefined();
