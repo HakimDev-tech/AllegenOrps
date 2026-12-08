@@ -12,6 +12,7 @@ This module implements deterministic domain transitions for ingredient verificat
 - Verification stamps each assertion with the reviewer ID and review timestamp.
 - An ingredient may be marked `VERIFIED` while an assertion remains `UNKNOWN`; that means the declaration was reviewed, not that allergen status is known. Recipes containing unresolved allergen states remain unapprovable.
 - Rejection requires a non-empty reason and produces `REJECTED`.
+- IndexedDB re-checks the ingredient aggregate latest version and expected status in the same transaction as the review write, preventing review of an outdated ingredient revision.
 
 ## Recipe review
 
@@ -19,7 +20,7 @@ This module implements deterministic domain transitions for ingredient verificat
 - The application derives calculation version and unresolved dependency IDs from the persisted ingredient/recipe graph; callers cannot supply those values.
 - Before submission or approval, the application recomputes the allergen aggregation and compares the exact 14-category result and source revision provenance with the stored snapshot.
 - Calculation engine version 2 is required. Version-1 snapshots are stale and must be recalculated into a new recipe revision.
-- Only the latest recipe revision can enter or complete review. IndexedDB transactions re-check the aggregate's latest version and expected status to prevent stale concurrent transitions.
+- Only the latest recipe revision can enter or complete review. IndexedDB transactions re-check the aggregate's latest version and expected status to prevent stale concurrent transitions, including rejection.
 - Submission requires resolved dependencies and a complete 14-category calculation snapshot.
 - `UNKNOWN` is allowed at submission so a reviewer can inspect the issue, but it blocks approval.
 - Only `REVIEW_REQUIRED` recipes can be approved or rejected.
