@@ -67,8 +67,10 @@ async function readOne<T>(
 ): Promise<T | undefined> {
   const tx = db.transaction(storeName, "readonly");
   const completed = transactionResult(tx);
-  const value = await requestResult(tx.objectStore(storeName).get(id));
-  await completed;
+  const [value] = await Promise.all([
+    requestResult(tx.objectStore(storeName).get(id)),
+    completed
+  ]);
   return value === undefined ? undefined : validateRevision(schema, value, label);
 }
 
@@ -82,8 +84,10 @@ async function readMany<T>(
 ): Promise<T[]> {
   const tx = db.transaction(storeName, "readonly");
   const completed = transactionResult(tx);
-  const values = await requestResult(tx.objectStore(storeName).index(indexName).getAll(key));
-  await completed;
+  const [values] = await Promise.all([
+    requestResult(tx.objectStore(storeName).index(indexName).getAll(key)),
+    completed
+  ]);
   return validateReadMany(schema, values, label);
 }
 
@@ -177,16 +181,20 @@ export class AuditRepository {
   async listByRevisionId(revisionId: string): Promise<AuditEvent[]> {
     const tx = this.db.transaction(STORE_NAMES.audit, "readonly");
     const completed = transactionResult(tx);
-    const values = await requestResult(tx.objectStore(STORE_NAMES.audit).index("by-revision").getAll(revisionId));
-    await completed;
+    const [values] = await Promise.all([
+      requestResult(tx.objectStore(STORE_NAMES.audit).index("by-revision").getAll(revisionId)),
+      completed
+    ]);
     return values.map(value => validateAuditEvent(value, revisionId));
   }
 
   async listByReviewerId(reviewerId: string): Promise<AuditEvent[]> {
     const tx = this.db.transaction(STORE_NAMES.audit, "readonly");
     const completed = transactionResult(tx);
-    const values = await requestResult(tx.objectStore(STORE_NAMES.audit).index("by-reviewer").getAll(reviewerId));
-    await completed;
+    const [values] = await Promise.all([
+      requestResult(tx.objectStore(STORE_NAMES.audit).index("by-reviewer").getAll(reviewerId)),
+      completed
+    ]);
     return values.map(value => validateAuditEvent(value));
   }
 
