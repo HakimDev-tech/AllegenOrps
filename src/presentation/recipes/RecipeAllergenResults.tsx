@@ -5,7 +5,7 @@ import type { RecipeRevision } from "../../domain/recipes/recipe";
 const stateLabels: Record<string, string> = {
   CONTAINS: "Contains",
   MAY_CONTAIN: "May contain",
-  ABSENT_VERIFIED: "No presence declared",
+  ABSENT_VERIFIED: "Absent assertion",
   UNKNOWN: "Unknown"
 };
 
@@ -35,7 +35,7 @@ export function RecipeAllergenResults({ recipe, ingredients }: {
       <div><strong>{counts.CONTAINS}</strong><span>Contains</span></div>
       <div><strong>{counts.MAY_CONTAIN}</strong><span>May contain</span></div>
       <div><strong>{counts.UNKNOWN}</strong><span>Unknown</span></div>
-      <div><strong>{counts.ABSENT_VERIFIED}</strong><span>No presence declared</span></div>
+      <div><strong>{counts.ABSENT_VERIFIED}</strong><span>Absent assertions</span></div>
     </div>
     <div className="calculation-allergen-grid">
       {ALLERGENS.map(allergen => {
