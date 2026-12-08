@@ -101,6 +101,8 @@ export interface BackupSummary {
 function normalizeLegacyBackup(input: unknown): unknown {
   const legacy = backupSchemaV1.safeParse(input);
   if (!legacy.success) return input;
+  const legacySchemaVersion = legacy.data.data.metadata.find(item => item.key === "schemaVersion");
+  if (legacySchemaVersion?.value !== 2) return input;
   const metadata = legacy.data.data.metadata.map(item =>
     item.key === "schemaVersion" ? { ...item, value: 3 } : item
   );
@@ -110,9 +112,7 @@ function normalizeLegacyBackup(input: unknown): unknown {
     data: {
       ...legacy.data.data,
       crossContactRevisions: [],
-      metadata: metadata.some(item => item.key === "schemaVersion")
-        ? metadata
-        : [...metadata, { key: "schemaVersion", value: 3 }]
+      metadata
     }
   };
 }
