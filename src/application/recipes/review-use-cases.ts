@@ -97,6 +97,8 @@ export function rejectRecipe(
 ): Promise<ReviewResult<RecipeRevision>> {
   return executeApplication(async () => {
     const revision = await loadRecipe(dependencies.recipes, input.revisionId);
+    const graph = await loadGraph(dependencies);
+    assertLatestRecipeRevision(revision, graph);
     const result = rejectRecipeRevision(revision, input.actor, input.eventId, input.reason);
     await dependencies.recipes.persistReview(result, revision.status, revision.version);
     return result;
