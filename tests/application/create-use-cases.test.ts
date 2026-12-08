@@ -142,6 +142,10 @@ describe("application creation, calculation and impact workflows", () => {
     expect(persistChangeImpact).toHaveBeenCalledWith(expect.objectContaining({
       previousRevisionId: previous.id,
       expectedVersion: 1,
+      expectedRecipeGraph: [{
+        id: recipe.id, recipeId: recipe.recipeId, version: recipe.version,
+        status: recipe.status, lines: recipe.lines
+      }],
       expectedRecipes: [{ id: recipe.id, recipeId: recipe.recipeId, version: 1, status: "DRAFT" }],
       recipeRevisions: result.impactedRecipes
     }));
