@@ -48,7 +48,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
       return;
     }
     if (!window.confirm(
-      "Restore this backup? This permanently replaces all current ingredient revisions, recipe revisions, audit events and metadata in this browser workspace. Export a backup of the current workspace first if you may need it."
+      "Restore this backup? This permanently replaces all current ingredient, recipe and cross-contact revisions, audit events and metadata in this browser workspace. Export a backup of the current workspace first if you may need it."
     )) return;
 
     setBusy("import");
