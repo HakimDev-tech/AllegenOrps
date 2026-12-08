@@ -34,7 +34,7 @@ export interface RecipeRepositoryPort {
   listAll(): Promise<RecipeRevision[]>;
   createWithAudit(revision: RecipeRevision, event: AuditEvent): Promise<void>;
   createSuccessorWithAudit(revision: RecipeRevision, event: AuditEvent, expectedSource: RecipeSuccessorPrecondition): Promise<void>;
-  persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string): Promise<void>;
+  persistReview(result: ReviewResult<RecipeRevision>, expectedStatus: string, expectedVersion: number): Promise<void>;
 }
 
 export interface AuditRepositoryPort {
