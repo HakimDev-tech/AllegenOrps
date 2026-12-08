@@ -154,7 +154,8 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
     requestResult(tx.objectStore(STORE_NAMES.audit).getAll()),
     requestResult(tx.objectStore(STORE_NAMES.metadata).getAll())
   ] as const;
-  const [ingredientRevisions, recipeRevisions, auditEvents, metadata] = await Promise.all([...stores, completed]).then(values => values);
+  const [ingredientRevisions, recipeRevisions, auditEvents, metadata] = await Promise.all(stores);
+  await completed;
   return parseBackup({
     format: FORMAT,
     formatVersion: FORMAT_VERSION,
