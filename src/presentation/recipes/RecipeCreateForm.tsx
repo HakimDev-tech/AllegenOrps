@@ -24,11 +24,12 @@ export function RecipeCreateForm({ ingredients, recipes, ingredientRepository, r
   onCancel: () => void;
 }) {
   const [name, setName] = useState("");
-  const [lines, setLines] = useState<LineDraft[]>(() => ingredients.length ? [newLine("INGREDIENT")] : recipes.some(item => item.status === "APPROVED") ? [newLine("SUB_RECIPE")] : []);
+  const selectableIngredients = ingredients.filter(item => item.status !== "ARCHIVED" && item.status !== "REJECTED");
+  const [lines, setLines] = useState<LineDraft[]>(() => selectableIngredients.length ? [newLine("INGREDIENT")] : recipes.some(item => item.status === "APPROVED") ? [newLine("SUB_RECIPE")] : []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const approvedRecipes = recipes.filter(item => item.status === "APPROVED");
-  const canAddIngredient = ingredients.length > 0;
+  const canAddIngredient = selectableIngredients.length > 0;
   const canAddSubRecipe = approvedRecipes.length > 0;
 
   function updateLine(key: string, patch: Record<string, string>) {
@@ -114,7 +115,7 @@ export function RecipeCreateForm({ ingredients, recipes, ingredientRepository, r
               <option value="INGREDIENT">Ingredient</option><option value="SUB_RECIPE" disabled={!canAddSubRecipe}>Approved sub-recipe</option>
             </select></label>
             {line.kind === "INGREDIENT" ? <label className="field"><span>Ingredient revision *</span><select required value={line.ingredientRevisionId} onChange={event => updateLine(line.key, { ingredientRevisionId: event.target.value })}>
-              <option value="">Select ingredient</option>{ingredients.map(item => <option value={item.id} key={item.id}>{item.name} · v{item.version} · {item.status.replaceAll("_", " ")}</option>)}
+              <option value="">Select ingredient</option>{selectableIngredients.map(item => <option value={item.id} key={item.id}>{item.name} · v{item.version} · {item.status.replaceAll("_", " ")}</option>)}
             </select></label> : <label className="field"><span>Approved sub-recipe *</span><select required value={line.recipeRevisionId} onChange={event => updateLine(line.key, { recipeRevisionId: event.target.value })}>
               <option value="">Select sub-recipe</option>{approvedRecipes.map(item => <option value={item.id} key={item.id}>{item.name} · v{item.version}</option>)}
             </select></label>}
