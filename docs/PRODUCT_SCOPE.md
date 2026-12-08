@@ -8,3 +8,8 @@ PPDS/Natasha's Law and prepacked label generation; laboratory analysis; chemical
 
 ## Jurisdiction
 England only. Do not market this profile as covering all UK jurisdictions, the EU or the USA. Other jurisdictions require separately reviewed data, rules and wording.
+
+
+## Delivery note
+
+The current preview implements the ingredient/recipe lifecycle, deterministic allergen propagation, human review and local JSON backup/restore. The remaining included V1 capabilities—especially operator-maintained cross-contact records, allergen matrices and traceable PDF/CSV exports—are not yet complete. This scope is not a statement of regulatory approval or release readiness.
