@@ -16,7 +16,7 @@ React UI -> Application use-cases -> Domain model
 - `src/domain/recipes`: versioned recipe graph and deterministic aggregation.
 - `src/domain/workflow`: verification and approval transitions.
 - `src/domain/shared`: domain errors.
-- `src/application`: orchestration, use cases, application errors and repository ports.
+- `src/application`: orchestration, use cases, application errors, audit contracts and repository ports.
 - `src/infrastructure/persistence`: browser IndexedDB schema, migrations and repositories.
 - `src/presentation`: React UI.
 
@@ -32,8 +32,15 @@ IDs are stable; revisions are immutable snapshots; calculations consume exact in
 ## Storage and offline
 Production persistence uses browser-native IndexedDB, schema version 2. It is not a secure vault and may be modified or lost through device access. Backups and restore validation are mandatory. V1 has no cloud sync, telemetry or server dependency.
 
+## Application workflows
+- Initial ingredient and recipe revisions are version 1 and are created with an audit event in the same IndexedDB transaction.
+- Ingredient revisions preserve the aggregate ID and increment the version. A change-impact plan is built from exact revision references and persisted as one atomic change set with its audit event.
+- Recipe calculations create a new immutable DRAFT revision. The stored calculation includes the calculation engine version and exact source revision IDs; unresolved dependencies remain visible and block submission.
+- Current recipe roots are selected deterministically as the highest stored version for each recipe aggregate, excluding SUPERSEDED revisions.
+- Review state transitions continue to use expected-status checks and atomic revision-plus-audit writes.
+
 ## Change impact
-Application workflows must create new ingredient revisions and mark dependent current recipes for review. Approved snapshots remain intact. Multi-record writes must be transactional. Review state and its audit event are persisted atomically. Review persistence uses an expected-status check inside the write transaction to reject stale concurrent transitions.
+Application workflows mark dependent current recipes for review bottom-up. Approved source snapshots remain intact. Multi-record writes are transactional. The change-set transaction checks the previous ingredient version and status before inserting the new ingredient revision, all proposed recipe revisions and the audit event. If any insert conflicts, the entire transaction aborts.
 
 ## Deferred
 Authentication, sync, collaboration, licensing enforcement, PDF layouts and non-England profiles.
