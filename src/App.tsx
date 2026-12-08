@@ -134,7 +134,7 @@ function App({ database }: AppProps) {
           {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
           {page === "recipes" && <RecipesPage
             recipes={currentRecipes}
-            ingredients={currentIngredients}
+            ingredients={ingredients}
             onAdd={() => setShowRecipeForm(true)}
             onCalculate={handleCalculateRecipe}
             calculatingRecipeId={calculatingRecipeId}
