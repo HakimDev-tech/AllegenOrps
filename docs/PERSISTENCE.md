@@ -54,7 +54,7 @@ Every structural schema change must increment `DATABASE_VERSION` and add a deter
 
 ## Validation coverage
 
-Persistence tests cover schema migration metadata, close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, atomic review rollback, atomic ingredient change-impact commit/rollback, stale aggregate and complete recipe-graph detection, and atomic recipe-successor/review writes. Application tests cover audited creation, calculation provenance, graph-derived submission/approval guards and change-impact orchestration. A real-browser smoke test remains necessary because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
+Persistence tests cover schema migration metadata through v3 (including v2-to-v3 data preservation), close/reopen durability in the test IndexedDB implementation, read-time schema validation, immutable revision insertion, audit indexing, atomic review rollback, atomic ingredient change-impact commit/rollback, stale aggregate and complete recipe-graph detection, atomic recipe-successor/review writes, and cross-contact successor concurrency. Application tests cover audited creation, calculation provenance, graph-derived submission/approval guards, change-impact orchestration, cross-contact lifecycle transitions and recipe-reference validation. A real-browser smoke test remains necessary because `fake-indexeddb` does not reproduce every browser storage, quota, lifecycle, or multi-tab behavior.
 
 
 ## Workspace backup format
