@@ -72,9 +72,15 @@ describe("recipe review workflow", () => {
     expect(result.event.type).toBe("RECIPE_SUBMITTED");
   });
 
-  it("blocks stale calculations and unresolved dependencies at submission", () => {
+  it("blocks stale calculations, unresolved dependencies and incomplete allergen coverage at submission", () => {
     expect(() => submitRecipeForReview(recipe(), actor, id(21), { calculationVersion: 2, unresolvedDependencyIds: [] })).toThrow();
     expect(() => submitRecipeForReview(recipe(), actor, id(22), { calculationVersion: 1, unresolvedDependencyIds: [id(99)] })).toThrow();
+    const duplicateCoverage = recipe();
+    duplicateCoverage.calculatedAssertions = [
+      ...duplicateCoverage.calculatedAssertions.slice(0, 13),
+      { ...duplicateCoverage.calculatedAssertions[0] }
+    ];
+    expect(() => submitRecipeForReview(duplicateCoverage, actor, id(29), { calculationVersion: 1, unresolvedDependencyIds: [] })).toThrow();
   });
 
   it("approves only a review-required recipe passing the existing domain gate", () => {
