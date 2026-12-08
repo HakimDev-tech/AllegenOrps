@@ -14,19 +14,20 @@ React UI -> Application use-cases -> Domain model
 - `src/domain/allergens`: jurisdiction profile and allergen states.
 - `src/domain/ingredients`: ingredient revisions and validation.
 - `src/domain/recipes`: versioned recipe graph and deterministic aggregation.
+- `src/domain/workflow`: verification and approval transitions.
 - `src/domain/shared`: domain errors.
-- `src/application`: future orchestration and transactions.
-- `src/infrastructure`: future IndexedDB, import/export adapters.
-- `src/presentation`: future React UI.
+- `src/application`: orchestration and use-cases.
+- `src/infrastructure/persistence`: browser IndexedDB schema, migrations and repositories.
+- `src/presentation`: React UI.
 
 ## Invariants
 IDs are stable; revisions are immutable snapshots; calculations consume exact ingredient/recipe revisions; missing data is UNKNOWN, never negative; calculation never approves; cross-contact is independent; pure inputs yield deterministic outputs.
 
 ## Storage and offline
-Production persistence is intended to use IndexedDB. It is not a secure vault and may be modified or lost through device access. Backups and restore validation are mandatory. V1 has no cloud sync, telemetry or server dependency.
+Production persistence uses browser-native IndexedDB, schema version 1. It is not a secure vault and may be modified or lost through device access. Backups and restore validation are mandatory. V1 has no cloud sync, telemetry or server dependency.
 
 ## Change impact
-Application workflows must create new ingredient revisions and mark dependent current recipes for review. Approved snapshots remain intact. Multi-record writes must be transactional.
+Application workflows must create new ingredient revisions and mark dependent current recipes for review. Approved snapshots remain intact. Multi-record writes must be transactional. Review state and its audit event are persisted atomically.
 
 ## Deferred
 Authentication, sync, collaboration, licensing enforcement, PDF layouts and non-England profiles.
