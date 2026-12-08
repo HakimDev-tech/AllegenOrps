@@ -108,6 +108,10 @@ function parseBackup(input: unknown): WorkspaceBackup {
       !unique(recipes.map(item => `${item.recipeId}:${item.version}`))) {
     throw new Error("Backup contains duplicate aggregate versions.");
   }
+  const schemaMetadata = envelope.data.data.metadata.find(item => item.key === "schemaVersion");
+  if (schemaMetadata?.value !== 2) {
+    throw new Error("Backup is missing the supported IndexedDB schema version marker.");
+  }
 
   const ingredientIds = new Set(ingredients.map(item => item.id));
   const recipeIds = new Set(recipes.map(item => item.id));
@@ -128,6 +132,21 @@ function parseBackup(input: unknown): WorkspaceBackup {
       throw new Error(`Backup contains an audit event with a missing revision reference: ${event.id}.`);
     }
   }
+  const recipeById = new Map(recipes.map(item => [item.id, item] as const));
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (revisionId: string): void => {
+    if (visiting.has(revisionId)) throw new Error("Backup contains a cyclic recipe dependency graph.");
+    if (visited.has(revisionId)) return;
+    visiting.add(revisionId);
+    const current = recipeById.get(revisionId);
+    for (const line of current?.lines ?? []) {
+      if (line.kind === "SUB_RECIPE") visit(line.recipeRevisionId);
+    }
+    visiting.delete(revisionId);
+    visited.add(revisionId);
+  };
+  for (const recipe of recipes) visit(recipe.id);
 
   return {
     format: FORMAT,
