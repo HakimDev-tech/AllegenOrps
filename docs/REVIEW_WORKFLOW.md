@@ -42,3 +42,8 @@ A successful ingredient verification is not a food-safety certification. It reco
 - Recipe reviewers can inspect the calculated allergen profile before approving or rejecting with a mandatory reason.
 - Review actions use the local operator identifier in this preview. It is a local attribution label, not authenticated identity or a tamper-proof audit identity.
 - Review decisions refresh the local workspace after the atomic revision and audit-event write succeeds.
+
+
+## Cross-contact record lifecycle
+
+Cross-contact is a separate operational register, not an extension of ingredient composition assertions. New records start as DRAFT. A human operator may activate a complete record only after entering declared control measures, a responsible person and a review due date; activation creates a new immutable revision with reviewer attribution. Revising an active record creates a REVIEW_REQUIRED revision and removes the previous review attribution. Retirement also creates a successor revision. The system records operator statements only: it does not calculate risk, validate cleaning, or certify prevention of cross-contact.
