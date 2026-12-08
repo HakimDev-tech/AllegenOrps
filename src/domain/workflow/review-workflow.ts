@@ -1,4 +1,6 @@
+import { z } from "zod";
 import { ALLERGEN_IDS } from "../allergens/catalog";
+import { ingredientRevisionSchema } from "../ingredients/ingredient.schema";
 import type { IngredientRevision } from "../ingredients/ingredient";
 import type { RecipeRevision } from "../recipes/recipe";
 import { assertRecipeCanBeApproved, type ApprovalContext } from "../recipes/approval";
@@ -30,11 +32,11 @@ export interface ReviewResult<T> {
 
 function assertActor(actor: ReviewActor, eventId: string, revisionId: string): void {
   if (!actor.reviewerId.trim()) throw new DomainError("A reviewer ID is required.", "MISSING_REVIEWER");
-  if (!Number.isFinite(Date.parse(actor.reviewedAt)) || !actor.reviewedAt.includes("T")) {
-    throw new DomainError("A valid review timestamp is required.", "INVALID_REVIEW_TIMESTAMP");
+  if (!z.iso.datetime({ offset: true }).safeParse(actor.reviewedAt).success) {
+    throw new DomainError("A valid timezone-aware review timestamp is required.", "INVALID_REVIEW_TIMESTAMP");
   }
-  if (!eventId.trim() || eventId === revisionId) {
-    throw new DomainError("A distinct review event ID is required.", "INVALID_REVIEW_EVENT_ID");
+  if (!z.uuid().safeParse(eventId).success || eventId === revisionId) {
+    throw new DomainError("A distinct UUID review event ID is required.", "INVALID_REVIEW_EVENT_ID");
   }
 }
 
@@ -49,6 +51,13 @@ function assertReviewableIngredient(revision: IngredientRevision): void {
   }
 }
 
+function hasCompleteAllergenCoverage(assertions: readonly { allergenId: string }[]): boolean {
+  const ids = assertions.map(item => item.allergenId);
+  return ids.length === ALLERGEN_IDS.length &&
+    new Set(ids).size === ALLERGEN_IDS.length &&
+    ALLERGEN_IDS.every(id => ids.includes(id));
+}
+
 export function verifyIngredientRevision(
   revision: IngredientRevision,
   actor: ReviewActor,
@@ -56,15 +65,15 @@ export function verifyIngredientRevision(
 ): ReviewResult<IngredientRevision> {
   assertActor(actor, eventId, revision.id);
   assertReviewableIngredient(revision);
-  if (revision.assertions.length !== ALLERGEN_IDS.length) {
-    throw new DomainError("Ingredient verification requires an explicit assertion for all 14 regulated allergens.", "INCOMPLETE_INGREDIENT_ASSERTIONS");
+  if (!hasCompleteAllergenCoverage(revision.assertions)) {
+    throw new DomainError("Ingredient verification requires exactly one assertion for all 14 regulated allergens.", "INCOMPLETE_INGREDIENT_ASSERTIONS");
   }
   for (const assertion of revision.assertions) {
     if (!assertion.sourceId?.trim() || !assertion.evidenceScope?.trim()) {
       throw new DomainError("Every allergen assertion requires a source and evidence scope before verification.", "INCOMPLETE_ALLERGEN_EVIDENCE", { allergenId: assertion.allergenId });
     }
   }
-  const verified: IngredientRevision = {
+  const candidate: IngredientRevision = {
     ...revision,
     status: "VERIFIED",
     verifiedAt: actor.reviewedAt,
@@ -74,8 +83,14 @@ export function verifyIngredientRevision(
       reviewerId: actor.reviewerId
     }))
   };
+  const parsed = ingredientRevisionSchema.safeParse(candidate);
+  if (!parsed.success) {
+    throw new DomainError("Verified ingredient revision failed domain validation.", "INVALID_VERIFIED_INGREDIENT", {
+      issues: parsed.error.issues.map(issue => ({ path: issue.path, message: issue.message }))
+    });
+  }
   return {
-    revision: verified,
+    revision: parsed.data,
     event: { id: eventId, type: "INGREDIENT_VERIFIED", revisionId: revision.id, reviewerId: actor.reviewerId, occurredAt: actor.reviewedAt }
   };
 }
@@ -117,8 +132,8 @@ export function submitRecipeForReview(
   if (revision.calculationVersion !== context.calculationVersion) {
     throw new DomainError("Recipe calculation is stale and must be refreshed before submission.", "STALE_CALCULATION");
   }
-  if (revision.calculatedAssertions.length !== ALLERGEN_IDS.length) {
-    throw new DomainError("A complete 14-category calculation is required before submission.", "INCOMPLETE_CALCULATION");
+  if (!hasCompleteAllergenCoverage(revision.calculatedAssertions)) {
+    throw new DomainError("A complete, unique 14-category calculation is required before submission.", "INCOMPLETE_CALCULATION");
   }
   const submitted: RecipeRevision = { ...revision, status: "REVIEW_REQUIRED" };
   return {
