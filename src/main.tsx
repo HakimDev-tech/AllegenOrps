@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { openAllergenOpsDatabase } from "./infrastructure/persistence";
 
 function PersistenceUnavailable() {
   return <main style={{ maxWidth: 680, margin: "12vh auto", padding: 24, fontFamily: "system-ui", color: "#26332a" }}>
@@ -17,7 +18,6 @@ async function bootstrap(): Promise<void> {
   if (!rootElement) throw new Error('Application root element "#root" was not found.');
   const root = ReactDOM.createRoot(rootElement);
   try {
-    const { openAllergenOpsDatabase } = await import("./infrastructure/persistence");
     const database = await openAllergenOpsDatabase();
     root.render(<React.StrictMode><App database={database} /></React.StrictMode>);
   } catch (error) {
