@@ -3,6 +3,7 @@ import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
 import { IngredientRepository, RecipeRepository } from "./infrastructure/persistence";
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
+import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";
 import "./presentation/styles.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews";
@@ -41,6 +42,7 @@ function App({ database }: AppProps) {
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
+  const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);
 
   useEffect(() => {
     const onHashChange = () => setPage(pageFromHash());
@@ -92,8 +94,9 @@ function App({ database }: AppProps) {
         {loadState === "error" && <div className="notice notice--error" role="alert"><strong>Could not load workspace data.</strong><span>{error}</span></div>}
         {loadState === "ready" && <>
           {page === "overview" && <OverviewPage ingredients={currentIngredients} recipes={currentRecipes} pendingIngredients={pendingIngredients.length} pendingRecipes={pendingRecipes.length} />}
-          {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} onAdd={() => setShowIngredientForm(true)} />}
+          {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} onAdd={() => { setRevisionTarget(null); setShowIngredientForm(true); }} onRevise={setRevisionTarget} />}
           {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setRefreshKey(value => value + 1); }} />}
+          {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
           {page === "recipes" && <RecipesPage recipes={currentRecipes} />}
           {page === "reviews" && <ReviewsPage ingredients={pendingIngredients} recipes={pendingRecipes} />}
         </>}
@@ -135,12 +138,12 @@ function OverviewPage({ ingredients, recipes, pendingIngredients, pendingRecipes
     </section>
   </>;
 }
-function IngredientsPage({ ingredients, onAdd }: { ingredients: IngredientRevision[]; onAdd: () => void }) {
+function IngredientsPage({ ingredients, onAdd, onRevise }: { ingredients: IngredientRevision[]; onAdd: () => void; onRevise: (ingredient: IngredientRevision) => void }) {
   return <><PageHeading eyebrow="WORKSPACE / INGREDIENTS" title="Ingredients" description="Versioned ingredient records and their current verification state." />
     <div className="list-toolbar"><div className="list-summary"><strong>{ingredients.length}</strong> current ingredient records</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Add ingredient</button></div>
     {ingredients.length === 0 ? <EmptyState title="No ingredients recorded" detail="Create the first ingredient record to begin building your verified ingredient register." /> :
-      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Allergen assertions</th><th>Status</th></tr></thead><tbody>
-        {ingredients.map(item => <tr key={item.id}><td><div className="record-name">{item.name}</div>{item.brand && <div className="record-subtitle">{item.brand}</div>}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td>{item.assertions.length} / 14</td><td><StatusPill status={item.status} /></td></tr>)}
+      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Allergen assertions</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        {ingredients.map(item => <tr key={item.id}><td><div className="record-name">{item.name}</div>{item.brand && <div className="record-subtitle">{item.brand}</div>}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td>{item.assertions.length} / 14</td><td><StatusPill status={item.status} /></td><td><button type="button" className="button button--quiet" onClick={() => onRevise(item)} disabled={item.status === "ARCHIVED"}>New revision</button></td></tr>)}
       </tbody></table></div>}
   </>;
 }
