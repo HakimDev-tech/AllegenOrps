@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {ALLERGEN_STATES} from "../allergens/allergen-state";
-import {isAllergenId} from "../allergens/catalog";
+import {ALLERGEN_IDS,isAllergenId} from "../allergens/catalog";
 const dateTime=z.iso.datetime({offset:true});
 export const allergenAssertionSchema=z.object({
  allergenId:z.string().refine(isAllergenId,{message:"Unsupported allergen identifier."}),
@@ -20,6 +20,10 @@ export const ingredientRevisionSchema=z.object({
 }).strict().superRefine((v,ctx)=>{
  const ids=v.assertions.map(a=>a.allergenId);
  if(new Set(ids).size!==ids.length)ctx.addIssue({code:"custom",message:"Duplicate allergen assertions.",path:["assertions"]});
- if(v.status==="VERIFIED"&&!v.verifiedAt)ctx.addIssue({code:"custom",message:"VERIFIED requires verifiedAt.",path:["verifiedAt"]});
+ if(v.status==="VERIFIED"){
+  if(!v.verifiedAt)ctx.addIssue({code:"custom",message:"VERIFIED requires verifiedAt.",path:["verifiedAt"]});
+  if(ids.length!==ALLERGEN_IDS.length||!ALLERGEN_IDS.every(id=>ids.includes(id)))ctx.addIssue({code:"custom",message:"VERIFIED requires exactly one assertion for each regulated allergen.",path:["assertions"]});
+  if(v.assertions.some(a=>!a.sourceId||!a.evidenceScope||!a.verifiedAt||!a.reviewerId))ctx.addIssue({code:"custom",message:"VERIFIED assertions require source, evidence scope, timestamp and reviewer.",path:["assertions"]});
+ }
  if(v.assertions.some(a=>a.state==="ABSENT_VERIFIED"&&(!a.sourceId||!a.evidenceScope||!a.verifiedAt)))ctx.addIssue({code:"custom",message:"ABSENT_VERIFIED requires source, scope and timestamp.",path:["assertions"]});
 });
