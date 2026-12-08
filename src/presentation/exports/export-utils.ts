@@ -26,7 +26,7 @@ export function buildRecipeMatrixRows(recipes: readonly RecipeRevision[], ingred
   ]];
   for (const recipe of recipes.filter(item => item.status !== "SUPERSEDED")) {
     const assertions = new Map(recipe.calculatedAssertions.map(item => [item.allergenId, item]));
-    const current = recipe.calculationVersion === RECIPE_CALCULATION_VERSION && recipe.calculatedAssertions.length === ALLERGENS.length;
+    const current = recipe.calculationVersion === RECIPE_CALCULATION_VERSION && ALLERGENS.every(allergen => assertions.has(allergen.id));
     for (const allergen of ALLERGENS) {
       const assertion = assertions.get(allergen.id);
       const sourceIds = assertion?.sourceRevisionIds ?? [];
