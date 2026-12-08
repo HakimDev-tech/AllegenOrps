@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
+import type { CrossContactRevision } from "../../domain/cross-contact/cross-contact";
+import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
 import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
@@ -18,7 +20,8 @@ const auditEventSchema = z.object({
   type: z.enum([
     "INGREDIENT_VERIFIED", "INGREDIENT_REJECTED", "RECIPE_SUBMITTED",
     "RECIPE_APPROVED", "RECIPE_REJECTED", "INGREDIENT_CREATED",
-    "RECIPE_CREATED", "RECIPE_RECALCULATED", "INGREDIENT_CHANGE_IMPACT_APPLIED"
+    "RECIPE_CREATED", "RECIPE_RECALCULATED", "INGREDIENT_CHANGE_IMPACT_APPLIED",
+    "CROSS_CONTACT_CREATED", "CROSS_CONTACT_REVISED", "CROSS_CONTACT_ACTIVATED", "CROSS_CONTACT_RETIRED"
   ]),
   revisionId: z.uuid(),
   reviewerId: z.string().trim().min(1),
@@ -342,6 +345,77 @@ export class RecipeRepository {
     await persistReview(this.db, STORE_NAMES.recipes, valid, valid.id, result.event, expectedStatus, {
       indexName: "by-recipe", aggregateId: valid.recipeId, expectedVersion
     });
+  }
+}
+
+
+export class CrossContactRepository {
+  constructor(private readonly db: IDBDatabase) {}
+
+  getByRevisionId(id: string): Promise<CrossContactRevision | undefined> {
+    return readOne(this.db, STORE_NAMES.crossContacts, id, crossContactRevisionSchema, "Cross-contact revision");
+  }
+
+  listByRecordId(id: string): Promise<CrossContactRevision[]> {
+    return readMany(this.db, STORE_NAMES.crossContacts, "by-record", id, crossContactRevisionSchema, "Cross-contact revision");
+  }
+
+  listAll(): Promise<CrossContactRevision[]> {
+    return readAll(this.db, STORE_NAMES.crossContacts, crossContactRevisionSchema, "Cross-contact revision");
+  }
+
+  async createWithAudit(revision: CrossContactRevision, event: AuditEvent): Promise<void> {
+    const valid = validateRevision(crossContactRevisionSchema, revision, "Cross-contact revision");
+    if (valid.version !== 1 || valid.status !== "DRAFT" ||
+        event.type !== "CROSS_CONTACT_CREATED") {
+      throw new Error("Initial cross-contact persistence requires a DRAFT version 1 and CROSS_CONTACT_CREATED event.");
+    }
+    await createWithAudit(this.db, STORE_NAMES.crossContacts, valid, valid.id, event);
+  }
+
+  async createSuccessorWithAudit(
+    revision: CrossContactRevision,
+    event: AuditEvent,
+    expectedSource: { sourceRevisionId: string; expectedVersion: number; expectedStatus: CrossContactRevision["status"] }
+  ): Promise<void> {
+    const valid = validateRevision(crossContactRevisionSchema, revision, "Cross-contact revision");
+    const validEvent = validateAuditEvent(event, valid.id);
+    if (!["CROSS_CONTACT_REVISED", "CROSS_CONTACT_ACTIVATED", "CROSS_CONTACT_RETIRED"].includes(validEvent.type)) {
+      throw new Error("Cross-contact successor persistence requires a cross-contact lifecycle event.");
+    }
+    const tx = this.db.transaction([STORE_NAMES.crossContacts, STORE_NAMES.audit], "readwrite");
+    const completed = transactionResult(tx);
+    let conflict = false;
+    const store = tx.objectStore(STORE_NAMES.crossContacts);
+    const lookup = store.get(expectedSource.sourceRevisionId);
+    lookup.onsuccess = () => {
+      const source = lookup.result as CrossContactRevision | undefined;
+      if (!source || source.version !== expectedSource.expectedVersion ||
+          source.status !== expectedSource.expectedStatus || source.recordId !== valid.recordId ||
+          valid.version !== source.version + 1) {
+        conflict = true;
+        tx.abort();
+        return;
+      }
+      const historyLookup = store.index("by-record").getAll(source.recordId);
+      historyLookup.onsuccess = () => {
+        const history = historyLookup.result as CrossContactRevision[];
+        const latestVersion = Math.max(...history.map(item => item.version));
+        if (latestVersion !== expectedSource.expectedVersion) {
+          conflict = true;
+          tx.abort();
+          return;
+        }
+        store.add(valid);
+        tx.objectStore(STORE_NAMES.audit).add(validEvent);
+      };
+    };
+    try {
+      await completed;
+    } catch (error) {
+      if (conflict) throw new Error("Cross-contact revision conflict: the source is no longer the latest revision. Reload before retrying.");
+      throw error;
+    }
   }
 }
 
