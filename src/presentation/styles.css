@@ -74,3 +74,9 @@
 .cross-contact-allergens__grid label{display:flex;align-items:center;gap:7px;font-size:10px;color:#536056}
 .cross-contact-allergens__grid input{accent-color:#294d38}
 @media(max-width:700px){.cross-contact-card{padding:13px}.cross-contact-card__top{flex-direction:column}.cross-contact-facts,.cross-contact-allergens__grid{grid-template-columns:1fr}}
+
+
+.cross-contact-history{display:grid;gap:6px;margin:12px 0 0;padding:11px 12px 11px 29px;border:1px solid #edf0ec;background:#fafbf9}
+.cross-contact-history li{padding-left:3px;font-size:9px;color:#657066}
+.cross-contact-history li strong{display:block;font-size:10px;color:#455247;font-weight:600}
+.cross-contact-history li span{display:block;margin-top:2px;line-height:1.5;overflow-wrap:anywhere}
