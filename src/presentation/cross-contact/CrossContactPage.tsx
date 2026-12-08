@@ -105,7 +105,7 @@ export function CrossContactPage({ records, recipes, repository, onChanged }: {
           </div>
           <p className="cross-contact-scenario">{record.scenario}</p>
           <div className="cross-contact-facts">
-            <div><span>Affected allergens</span><strong>{record.allergenScope === "UNKNOWN" ? "Not identified" : record.allergenScope === "ALL_ALLERGENS" ? "All regulated allergens" : record.allergenIds.map(id => ALLERGENS.find(item => item.id === id)?.name ?? id).join(", ")}</strong></div>
+            <div><span>Affected allergens</span><strong>{record.allergenScope === "UNKNOWN" ? "Not identified" : record.allergenScope === "ALL_ALLERGENS" ? "All regulated allergens" : record.allergenIds.map(id => ALLERGENS.find(item => item.id === id)?.label ?? id).join(", ")}</strong></div>
             <div><span>Declared controls</span><strong>{record.controlMeasures || "Not recorded"}</strong></div>
             <div><span>Responsible person</span><strong>{record.responsiblePerson || "Not assigned"}</strong></div>
             <div><span>Review due</span><strong>{record.reviewDueAt || "Not scheduled"}</strong></div>
