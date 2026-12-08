@@ -6,6 +6,13 @@ export {
   transactionResult
 } from "./database";
 export {
+  createWorkspaceBackup,
+  restoreWorkspaceBackup,
+  downloadWorkspaceBackup,
+  type WorkspaceBackup,
+  type BackupSummary
+} from "./backup";
+export {
   AuditRepository,
   IngredientRepository,
   RecipeRepository,
