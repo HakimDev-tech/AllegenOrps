@@ -30,21 +30,14 @@ function recipe(): RecipeRevision {
 }
 
 const ingredientPort = (overrides: Partial<IngredientRepositoryPort> = {}) => ({
-  getByRevisionId: vi.fn(),
-  listByIngredientId: vi.fn(),
-  listAll: vi.fn(),
-  createWithAudit: vi.fn(),
-  persistChangeImpact: vi.fn(),
-  persistReview: vi.fn(),
+  getByRevisionId: vi.fn(), listByIngredientId: vi.fn(), listAll: vi.fn(),
+  createWithAudit: vi.fn(), persistChangeImpact: vi.fn(), persistReview: vi.fn(),
   ...overrides
 }) satisfies IngredientRepositoryPort;
 
 const recipePort = (overrides: Partial<RecipeRepositoryPort> = {}) => ({
-  getByRevisionId: vi.fn(),
-  listByRecipeId: vi.fn(),
-  listAll: vi.fn(),
-  createWithAudit: vi.fn(),
-  persistReview: vi.fn(),
+  getByRevisionId: vi.fn(), listByRecipeId: vi.fn(), listAll: vi.fn(),
+  createWithAudit: vi.fn(), createSuccessorWithAudit: vi.fn(), persistReview: vi.fn(),
   ...overrides
 }) satisfies RecipeRepositoryPort;
 
@@ -52,28 +45,15 @@ describe("application review use cases", () => {
   it("persists an ingredient verification with its expected previous state", async () => {
     const current = ingredient();
     const persistReview = vi.fn().mockResolvedValue(undefined);
-    const dependencies = {
-      ingredients: ingredientPort({
-        getByRevisionId: vi.fn().mockResolvedValue(current),
-        persistReview
-      })
-    };
-
+    const dependencies = { ingredients: ingredientPort({ getByRevisionId: vi.fn().mockResolvedValue(current), persistReview }) };
     const result = await verifyIngredient({ revisionId: current.id, actor, eventId: uuid(5) }, dependencies);
-
     expect(result.revision.status).toBe("VERIFIED");
     expect(persistReview).toHaveBeenCalledWith(result, "UNVERIFIED");
   });
 
   it("returns a typed not-found error without attempting a write", async () => {
     const persistReview = vi.fn();
-    const dependencies = {
-      ingredients: ingredientPort({
-        getByRevisionId: vi.fn().mockResolvedValue(undefined),
-        persistReview
-      })
-    };
-
+    const dependencies = { ingredients: ingredientPort({ getByRevisionId: vi.fn().mockResolvedValue(undefined), persistReview }) };
     await expect(verifyIngredient({ revisionId: uuid(9), actor, eventId: uuid(6) }, dependencies))
       .rejects.toMatchObject({ name: "ApplicationError", code: "INGREDIENT_REVISION_NOT_FOUND" });
     expect(persistReview).not.toHaveBeenCalled();
@@ -82,30 +62,18 @@ describe("application review use cases", () => {
   it("submits a draft recipe and persists against the DRAFT state", async () => {
     const current = recipe();
     const persistReview = vi.fn().mockResolvedValue(undefined);
-    const dependencies = {
-      recipes: recipePort({
-        getByRevisionId: vi.fn().mockResolvedValue(current),
-        persistReview
-      })
-    };
-
+    const dependencies = { recipes: recipePort({ getByRevisionId: vi.fn().mockResolvedValue(current), persistReview }) };
     const result = await submitRecipe({
       revisionId: current.id, actor, eventId: uuid(7),
       context: { calculationVersion: 1, unresolvedDependencyIds: [] }
     }, dependencies);
-
     expect(result.revision.status).toBe("REVIEW_REQUIRED");
     expect(persistReview).toHaveBeenCalledWith(result, "DRAFT");
   });
 
   it("preserves domain error codes at the application boundary", async () => {
     const current = ingredient();
-    const dependencies = {
-      ingredients: ingredientPort({
-        getByRevisionId: vi.fn().mockResolvedValue(current)
-      })
-    };
-
+    const dependencies = { ingredients: ingredientPort({ getByRevisionId: vi.fn().mockResolvedValue(current) }) };
     await expect(verifyIngredient({
       revisionId: current.id, actor: { reviewerId: "", reviewedAt: actor.reviewedAt }, eventId: uuid(8)
     }, dependencies)).rejects.toMatchObject({ name: "ApplicationError", code: "MISSING_REVIEWER" });
