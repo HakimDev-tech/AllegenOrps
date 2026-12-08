@@ -26,6 +26,16 @@ async function loadGraph(dependencies: RecipeReviewDependencies): Promise<Recipe
   };
 }
 
+function assertLatestRecipeRevision(revision: RecipeRevision, graph: RecipeGraph): void {
+  const history = [...graph.recipes.values()].filter(item => item.recipeId === revision.recipeId);
+  const latestVersion = Math.max(...history.map(item => item.version));
+  if (!graph.recipes.has(revision.id) || latestVersion !== revision.version) {
+    throw new ApplicationError("Only the latest recipe revision can enter or complete review.", "STALE_RECIPE_REVISION", {
+      revisionId: revision.id, latestVersion
+    });
+  }
+}
+
 function assertCalculationSnapshotIsCurrent(revision: RecipeRevision, graph: RecipeGraph) {
   if (revision.calculationVersion !== RECIPE_CALCULATION_VERSION) {
     throw new ApplicationError("Recipe calculation uses an outdated engine version and must be refreshed.", "STALE_CALCULATION");
@@ -50,12 +60,13 @@ export function submitRecipe(
   return executeApplication(async () => {
     const revision = await loadRecipe(dependencies.recipes, input.revisionId);
     const graph = await loadGraph(dependencies);
+    assertLatestRecipeRevision(revision, graph);
     const aggregation = assertCalculationSnapshotIsCurrent(revision, graph);
     const result = submitRecipeForReview(revision, input.actor, input.eventId, {
       calculationVersion: RECIPE_CALCULATION_VERSION,
       unresolvedDependencyIds: aggregation.unresolvedDependencyIds
     });
-    await dependencies.recipes.persistReview(result, revision.status);
+    await dependencies.recipes.persistReview(result, revision.status, revision.version);
     return result;
   });
 }
@@ -67,6 +78,7 @@ export function approveRecipe(
   return executeApplication(async () => {
     const revision = await loadRecipe(dependencies.recipes, input.revisionId);
     const graph = await loadGraph(dependencies);
+    assertLatestRecipeRevision(revision, graph);
     const aggregation = assertCalculationSnapshotIsCurrent(revision, graph);
     const result = approveRecipeRevision(revision, input.actor, input.eventId, {
       ingredients: graph.ingredients,
@@ -74,7 +86,7 @@ export function approveRecipe(
       unresolvedDependencyIds: aggregation.unresolvedDependencyIds,
       calculationVersion: RECIPE_CALCULATION_VERSION
     });
-    await dependencies.recipes.persistReview(result, revision.status);
+    await dependencies.recipes.persistReview(result, revision.status, revision.version);
     return result;
   });
 }
@@ -86,7 +98,7 @@ export function rejectRecipe(
   return executeApplication(async () => {
     const revision = await loadRecipe(dependencies.recipes, input.revisionId);
     const result = rejectRecipeRevision(revision, input.actor, input.eventId, input.reason);
-    await dependencies.recipes.persistReview(result, revision.status);
+    await dependencies.recipes.persistReview(result, revision.status, revision.version);
     return result;
   });
 }
