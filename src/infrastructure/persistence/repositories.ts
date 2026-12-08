@@ -141,7 +141,7 @@ async function persistReview<T>(
   } catch (error) {
     if (missingRevision) throw new Error("Cannot persist a review for a revision that has not been saved.");
     if (statusConflict) throw new Error("Review conflict: the revision status changed after it was read. Reload before retrying.");
-    if (aggregateConflict) throw new Error("Review conflict: this is no longer the latest recipe revision. Reload before retrying.");
+    if (aggregateConflict) throw new Error("Review conflict: this is no longer the latest revision of its record. Reload before retrying.");
     throw error;
   }
 }
