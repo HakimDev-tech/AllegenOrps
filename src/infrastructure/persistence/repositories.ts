@@ -180,7 +180,7 @@ export class IngredientRepository {
         abortOnConflict();
         return;
       }
-      const currentById = new Map(currentRecipes.map(item => [item.id, item]));
+      const currentById = new Map(currentRecipes.map(item => [item.id, item] as const));
       for (const expected of change.expectedRecipes) {
         const current = currentById.get(expected.id);
         if (!current || current.recipeId !== expected.recipeId ||
