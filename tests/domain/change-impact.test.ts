@@ -3,15 +3,16 @@ import {createNextIngredientRevision} from "../../src/domain/ingredients/create-
 import {planIngredientChangeImpact} from "../../src/domain/recipes/change-impact";
 import type {IngredientRevision} from "../../src/domain/ingredients/ingredient";
 import type {RecipeRevision} from "../../src/domain/recipes/recipe";
+import {ALLERGEN_IDS} from "../../src/domain/allergens/catalog";
 
 const id=(n:number)=>`00000000-0000-4000-8000-${String(n).padStart(12,"0")}`;
 const ingredient=(revisionId:string,ingredientId:string,version:number,state:"CONTAINS"|"MAY_CONTAIN"|"ABSENT_VERIFIED"|"UNKNOWN"="ABSENT_VERIFIED"):IngredientRevision=>({
   id:revisionId,ingredientId,version,name:ingredientId,composition:"",status:"VERIFIED",evidenceIds:[],
-  createdAt:"2026-01-01T00:00:00Z",
+  createdAt:"2026-01-01T00:00:00Z",verifiedAt:"2026-01-01T00:00:00Z",
   assertions:[{allergenId:"MILK",state,...(state==="ABSENT_VERIFIED"?{sourceId:"supplier",evidenceScope:"full specification",verifiedAt:"2026-01-01T00:00:00Z"}:{})}]
 });
 const recipe=(revisionId:string,recipeId:string,version:number,lines:RecipeRevision["lines"],status:RecipeRevision["status"]="APPROVED"):RecipeRevision=>({
-  id:revisionId,recipeId,version,name:recipeId,lines,status,calculatedAssertions:[],calculationVersion:1,createdAt:"2026-01-01T00:00:00Z"
+  id:revisionId,recipeId,version,name:recipeId,lines,status,calculatedAssertions:ALLERGEN_IDS.map(allergenId=>({allergenId,state:"ABSENT_VERIFIED" as const,sourceId:"approved-snapshot",evidenceScope:"complete recipe review",verifiedAt:"2026-01-01T00:00:00Z"})),calculationVersion:1,createdAt:"2026-01-01T00:00:00Z"
 });
 const makeNext=(previous:IngredientRevision)=>createNextIngredientRevision(previous,{
   id:id(2),createdAt:"2026-02-01T00:00:00Z",name:previous.name,composition:"Updated supplier specification",
@@ -45,6 +46,7 @@ describe("planIngredientChangeImpact",()=>{
     expect(plan.impacts.map(x=>x.previous.id)).toEqual([base.id,middle.id,top.id]);
     expect(plan.impacts.every(x=>x.proposed.status==="REVIEW_REQUIRED")).toBe(true);
     expect(plan.impacts.every(x=>x.proposed.calculatedAssertions.length===0)).toBe(true);
+    expect(plan.impacts.every(x=>x.proposed.createdAt==="2026-02-01T00:00:00Z")).toBe(true);
     expect(plan.impacts[0].proposed.lines[0]).toMatchObject({kind:"INGREDIENT",ingredientRevisionId:next.id});
     expect(plan.impacts[1].proposed.lines[0]).toMatchObject({kind:"SUB_RECIPE",recipeRevisionId:id(30)});
     expect(plan.impacts[2].proposed.lines[0]).toMatchObject({kind:"SUB_RECIPE",recipeRevisionId:id(31)});
