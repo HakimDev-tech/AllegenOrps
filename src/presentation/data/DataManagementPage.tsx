@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import {
   createWorkspaceBackup,
   downloadWorkspaceBackup,
@@ -36,7 +36,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
     }
   }
 
-  async function handleImport(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImport(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
