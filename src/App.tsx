@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
-import { IngredientRepository, RecipeRepository } from "./infrastructure/persistence";
+import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
+import { CrossContactRepository, IngredientRepository, RecipeRepository } from "./infrastructure/persistence";
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
 import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";
 import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
@@ -10,15 +11,16 @@ import { calculateRecipeRevision } from "./application/recipes/create-use-cases"
 import { submitRecipe } from "./application/recipes/review-use-cases";
 import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
 import { DataManagementPage } from "./presentation/data/DataManagementPage";
+import { CrossContactPage } from "./presentation/cross-contact/CrossContactPage";
 import "./presentation/styles.css";
 
-type Page = "overview" | "ingredients" | "recipes" | "reviews" | "data";
+type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "data";
 type LoadState = "loading" | "ready" | "error";
 interface AppProps { database: IDBDatabase }
 
 function pageFromHash(): Page {
   const path = window.location.hash.replace(/^#\/?/, "");
-  return path === "ingredients" || path === "recipes" || path === "reviews" || path === "data" ? path : "overview";
+  return path === "ingredients" || path === "recipes" || path === "reviews" || path === "cross-contact" || path === "data" ? path : "overview";
 }
 function latestByAggregate<T extends { version: number }>(rows: readonly T[], getKey: (row: T) => string): T[] {
   const latest = new Map<string, T>();
@@ -40,11 +42,12 @@ function EmptyState({ title, detail }: { title: string; detail: string }) {
   return <div className="empty-state"><span className="empty-state__mark" aria-hidden="true">＋</span><h3>{title}</h3><p>{detail}</p></div>;
 }
 function App({ database }: AppProps) {
-  const repositories = useMemo(() => ({ ingredients: new IngredientRepository(database), recipes: new RecipeRepository(database) }), [database]);
+  const repositories = useMemo(() => ({ ingredients: new IngredientRepository(database), recipes: new RecipeRepository(database), crossContacts: new CrossContactRepository(database) }), [database]);
   const [page, setPage] = useState<Page>(pageFromHash);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [ingredients, setIngredients] = useState<IngredientRevision[]>([]);
   const [recipes, setRecipes] = useState<RecipeRevision[]>([]);
+  const [crossContactRows, setCrossContactRows] = useState<CrossContactRevision[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
@@ -64,10 +67,10 @@ function App({ database }: AppProps) {
   useEffect(() => {
     let active = true;
     setLoadState("loading");
-    Promise.all([repositories.ingredients.listAll(), repositories.recipes.listAll()])
-      .then(([ingredientRows, recipeRows]) => {
+    Promise.all([repositories.ingredients.listAll(), repositories.recipes.listAll(), repositories.crossContacts.listAll()])
+      .then(([ingredientRows, recipeRows, crossContactRecords]) => {
         if (!active) return;
-        setIngredients(ingredientRows); setRecipes(recipeRows); setError(null); setLoadState("ready");
+        setIngredients(ingredientRows); setRecipes(recipeRows); setCrossContactRows(crossContactRecords); setError(null); setLoadState("ready");
       })
       .catch((cause: unknown) => {
         if (!active) return;
@@ -131,6 +134,7 @@ function App({ database }: AppProps) {
     { id: "ingredients", label: "Ingredients", number: currentIngredients.length },
     { id: "recipes", label: "Recipes", number: currentRecipes.length },
     { id: "reviews", label: "Review queue", number: pendingIngredients.length + pendingRecipes.length },
+    { id: "cross-contact", label: "Cross-contact", number: latestByAggregate(crossContactRows, item => item.recordId).length },
     { id: "data", label: "Data & backup" }
   ];
 
@@ -171,6 +175,7 @@ function App({ database }: AppProps) {
           />}
           {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewQueue ingredients={pendingIngredients} recipes={pendingRecipes} allIngredients={ingredients} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
+          {page === "cross-contact" && <CrossContactPage records={crossContactRows} recipes={currentRecipes} repository={repositories.crossContacts} onChanged={() => setRefreshKey(value => value + 1)} />}
           {page === "data" && <DataManagementPage database={database} onRestored={() => setRefreshKey(value => value + 1)} />}
         </>}
         <footer className="page-footer"><span>AllergenOps is an operational record-keeping tool.</span><span>It does not certify food safety or assess individual medical risk.</span></footer>
