@@ -3,7 +3,7 @@ import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
 import { IngredientRepository, RecipeRepository } from "./infrastructure/persistence";
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
-import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";
+import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";\nimport { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
 import "./presentation/styles.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews";
@@ -42,7 +42,7 @@ function App({ database }: AppProps) {
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showIngredientForm, setShowIngredientForm] = useState(false);
-  const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);
+  const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);\n  const [showRecipeForm, setShowRecipeForm] = useState(false);
 
   useEffect(() => {
     const onHashChange = () => setPage(pageFromHash());
@@ -97,7 +97,7 @@ function App({ database }: AppProps) {
           {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} onAdd={() => { setRevisionTarget(null); setShowIngredientForm(true); }} onRevise={setRevisionTarget} />}
           {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
-          {page === "recipes" && <RecipesPage recipes={currentRecipes} />}
+          {page === "recipes" && <RecipesPage recipes={currentRecipes} onAdd={() => setShowRecipeForm(true)} />}\n          {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewsPage ingredients={pendingIngredients} recipes={pendingRecipes} />}
         </>}
         <footer className="page-footer"><span>AllergenOps is an operational record-keeping tool.</span><span>It does not certify food safety or assess individual medical risk.</span></footer>
