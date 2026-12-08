@@ -64,16 +64,26 @@ async function persistReview<T>(
   const validEvent = validateAuditEvent(event, revisionId);
   const transaction = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
   const completed = transactionResult(transaction);
+  let missingRevision = false;
   const revisionStore = transaction.objectStore(storeName);
-  const existing = await requestResult(revisionStore.get(revisionId));
-  if (!existing) {
-    transaction.abort();
-    await completed.catch(() => undefined);
-    throw new Error("Cannot persist a review for a revision that has not been saved.");
+  const lookup = revisionStore.get(revisionId);
+  lookup.onsuccess = () => {
+    if (!lookup.result) {
+      missingRevision = true;
+      transaction.abort();
+      return;
+    }
+    revisionStore.put(revision);
+    transaction.objectStore(STORE_NAMES.audit).add(validEvent);
+  };
+  try {
+    await completed;
+  } catch (error) {
+    if (missingRevision) {
+      throw new Error("Cannot persist a review for a revision that has not been saved.");
+    }
+    throw error;
   }
-  revisionStore.put(revision);
-  transaction.objectStore(STORE_NAMES.audit).add(validEvent);
-  await completed;
 }
 
 export class IngredientRepository {
