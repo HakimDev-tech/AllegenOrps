@@ -25,6 +25,7 @@ npm run build
 - [Data model](docs/DATA_MODEL.md)
 - [Allergen reference](docs/ALLERGEN_REFERENCE.md)
 - [Safety and validation](docs/SAFETY_AND_VALIDATION.md)
+- [Cross-contact register](docs/CROSS_CONTACT.md)
 - [Development](docs/DEVELOPMENT.md)
 - [Product scope](docs/PRODUCT_SCOPE.md)
 
