@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from "vitest";
+import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
+import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
+import type { RecipeRevision } from "../../src/domain/recipes/recipe";
+import { calculateRecipeRevision } from "../../src/application/recipes/create-use-cases";
+import { reviseIngredientAndPropagate } from "../../src/application/ingredients/create-use-cases";
+import type { IngredientRepositoryPort, RecipeRepositoryPort } from "../../src/application/ports";
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const timestamp = "2026-12-08T12:00:00.000Z";
+
+function verifiedIngredient(): IngredientRevision {
+  return {
+    id: uuid(1), ingredientId: uuid(2), version: 1, name: "Plain flour",
+    composition: "Wheat flour", status: "VERIFIED", evidenceIds: [],
+    createdAt: timestamp, verifiedAt: timestamp,
+    assertions: ALLERGEN_IDS.map(allergenId => ({
+      allergenId, state: "ABSENT_VERIFIED", sourceId: "supplier-spec",
+      evidenceScope: "complete ingredient specification", verifiedAt: timestamp,
+      reviewerId: "reviewer-1"
+    }))
+  };
+}
+
+function draftRecipe(id = uuid(3)): RecipeRevision {
+  return {
+    id, recipeId: uuid(4), version: 1, name: "Bread",
+    lines: [{ kind: "INGREDIENT", ingredientRevisionId: uuid(1), quantity: 1, unit: "kg" }],
+    status: "DRAFT", calculatedAssertions: [], calculationVersion: 1, createdAt: timestamp
+  };
+}
+
+const ingredientPort = (overrides: Partial<IngredientRepositoryPort>) => ({
+  getByRevisionId: vi.fn(), listByIngredientId: vi.fn(), listAll: vi.fn(),
+  createWithAudit: vi.fn(), persistChangeImpact: vi.fn(), persistReview: vi.fn(),
+  ...overrides
+}) satisfies IngredientRepositoryPort;
+
+const recipePort = (overrides: Partial<RecipeRepositoryPort>) => ({
+  getByRevisionId: vi.fn(), listByRecipeId: vi.fn(), listAll: vi.fn(),
+  createWithAudit: vi.fn(), persistReview: vi.fn(),
+  ...overrides
+}) satisfies RecipeRepositoryPort;
+
+describe("application creation, calculation and impact workflows", () => {
+  it("creates a calculated recipe as a new immutable revision with source provenance", async () => {
+    const ingredient = verifiedIngredient();
+    const source = draftRecipe();
+    const createWithAudit = vi.fn().mockResolvedValue(undefined);
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([ingredient]) }),
+      recipes: recipePort({
+        getByRevisionId: vi.fn().mockResolvedValue(source),
+        listAll: vi.fn().mockResolvedValue([source]),
+        createWithAudit
+      })
+    };
+
+    const result = await calculateRecipeRevision({
+      revisionId: source.id, newRevisionId: uuid(5), actorId: "reviewer-1",
+      eventId: uuid(6), calculatedAt: timestamp
+    }, dependencies);
+
+    expect(result.unresolvedDependencyIds).toEqual([]);
+    expect(result.revision.id).toBe(uuid(5));
+    expect(result.revision.version).toBe(2);
+    expect(result.revision.status).toBe("DRAFT");
+    expect(result.revision.calculatedAssertions).toHaveLength(14);
+    expect(result.revision.calculatedAssertions[0]?.sourceRevisionIds).toContain(ingredient.id);
+    expect(source.calculatedAssertions).toEqual([]);
+    expect(createWithAudit).toHaveBeenCalledWith(result.revision, expect.objectContaining({
+      type: "RECIPE_RECALCULATED", revisionId: uuid(5)
+    }));
+  });
+
+  it("persists ingredient and all dependent recipe revisions as one audited change set", async () => {
+    const previous = { ...verifiedIngredient(), status: "UNVERIFIED" as const, assertions: [] };
+    const recipe = draftRecipe();
+    const persistChangeImpact = vi.fn().mockResolvedValue(undefined);
+    const dependencies = {
+      ingredients: ingredientPort({
+        getByRevisionId: vi.fn().mockResolvedValue(previous),
+        listAll: vi.fn().mockResolvedValue([previous]),
+        persistChangeImpact
+      }),
+      recipes: recipePort({ listAll: vi.fn().mockResolvedValue([recipe]) })
+    };
+
+    const result = await reviseIngredientAndPropagate({
+      previousRevisionId: previous.id,
+      draft: {
+        id: uuid(7), createdAt: timestamp, name: previous.name,
+        composition: "Updated supplier specification", assertions: [], evidenceIds: []
+      },
+      actorId: "reviewer-1", eventId: uuid(8), createdAt: timestamp,
+      newRecipeRevisionIds: new Map([[recipe.id, uuid(9)]])
+    }, dependencies);
+
+    expect(result.ingredient.version).toBe(2);
+    expect(result.ingredient.status).toBe("UNVERIFIED");
+    expect(result.impactedRecipes).toHaveLength(1);
+    expect(result.impactedRecipes[0]).toMatchObject({
+      id: uuid(9), status: "REVIEW_REQUIRED", calculatedAssertions: []
+    });
+    expect(persistChangeImpact).toHaveBeenCalledWith(expect.objectContaining({
+      previousRevisionId: previous.id,
+      expectedVersion: 1,
+      expectedRecipes: [{ id: recipe.id, version: 1, status: "DRAFT" }],
+      recipeRevisions: result.impactedRecipes
+    }));
+  });
+});
