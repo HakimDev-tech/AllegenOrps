@@ -146,9 +146,12 @@ function parseBackup(input: unknown): WorkspaceBackup {
 
   const unique = (values: readonly string[]): boolean => new Set(values).size === values.length;
   const metadata = envelope.data.data.metadata;
-  if (!unique(ingredients.map(item => item.id)) ||
-      !unique(recipes.map(item => item.id)) ||
-      !unique(crossContacts.map(item => item.id)) ||
+  const revisionIds = [
+    ...ingredients.map(item => item.id),
+    ...recipes.map(item => item.id),
+    ...crossContacts.map(item => item.id)
+  ];
+  if (!unique(revisionIds) ||
       !unique(events.map(item => item.id)) ||
       !unique(metadata.map(item => item.key))) {
     throw new Error("Backup contains duplicate record identifiers.");
@@ -167,7 +170,7 @@ function parseBackup(input: unknown): WorkspaceBackup {
   const recipeIds = new Set(recipes.map(item => item.id));
   const crossContactIds = new Set(crossContacts.map(item => item.id));
   const recipeAggregateIds = new Set(recipes.map(item => item.recipeId));
-  const allRevisionIds = new Set([...ingredientIds, ...recipeIds, ...crossContactIds]);
+  const allRevisionIds = new Set(revisionIds);
   for (const recipe of recipes) {
     for (const line of recipe.lines) {
       const exists = line.kind === "INGREDIENT"
@@ -187,6 +190,19 @@ function parseBackup(input: unknown): WorkspaceBackup {
   for (const event of events) {
     if (!allRevisionIds.has(event.revisionId)) {
       throw new Error(`Backup contains an audit event with a missing revision reference: ${event.id}.`);
+    }
+    const expectedKind = event.type.startsWith("INGREDIENT_")
+      ? "ingredient"
+      : event.type.startsWith("RECIPE_")
+        ? "recipe"
+        : "cross-contact";
+    const matchesExpectedKind = expectedKind === "ingredient"
+      ? ingredientIds.has(event.revisionId)
+      : expectedKind === "recipe"
+        ? recipeIds.has(event.revisionId)
+        : crossContactIds.has(event.revisionId);
+    if (!matchesExpectedKind) {
+      throw new Error(`Backup contains an audit event whose type does not match its revision: ${event.id}.`);
     }
   }
   const recipeById = new Map(recipes.map(item => [item.id, item] as const));
