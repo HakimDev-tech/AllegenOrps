@@ -50,8 +50,8 @@ export function calculateRecipeRevision(
       dependencies.recipes.listAll()
     ]);
     const graph = {
-      ingredients: new Map(ingredients.map(item => [item.id, item])),
-      recipes: new Map(recipes.map(item => [item.id, item]))
+      ingredients: new Map(ingredients.map(item => [item.id, item] as const)),
+      recipes: new Map(recipes.map(item => [item.id, item] as const))
     };
     const aggregation = aggregateRecipeAllergens(source.id, graph);
     const nextVersion = Math.max(...recipes.filter(item => item.recipeId === source.recipeId).map(item => item.version), source.version) + 1;
