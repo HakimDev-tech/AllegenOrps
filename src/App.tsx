@@ -12,15 +12,16 @@ import { submitRecipe } from "./application/recipes/review-use-cases";
 import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
 import { DataManagementPage } from "./presentation/data/DataManagementPage";
 import { CrossContactPage } from "./presentation/cross-contact/CrossContactPage";
+import { ExportCenterPage } from "./presentation/exports/ExportCenterPage";
 import "./presentation/styles.css";
 
-type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "data";
+type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
 type LoadState = "loading" | "ready" | "error";
 interface AppProps { database: IDBDatabase }
 
 function pageFromHash(): Page {
   const path = window.location.hash.replace(/^#\/?/, "");
-  return path === "ingredients" || path === "recipes" || path === "reviews" || path === "cross-contact" || path === "data" ? path : "overview";
+  return path === "ingredients" || path === "recipes" || path === "reviews" || path === "cross-contact" || path === "exports" || path === "data" ? path : "overview";
 }
 function latestByAggregate<T extends { version: number }>(rows: readonly T[], getKey: (row: T) => string): T[] {
   const latest = new Map<string, T>();
@@ -135,6 +136,7 @@ function App({ database }: AppProps) {
     { id: "recipes", label: "Recipes", number: currentRecipes.length },
     { id: "reviews", label: "Review queue", number: pendingIngredients.length + pendingRecipes.length },
     { id: "cross-contact", label: "Cross-contact", number: latestByAggregate(crossContactRows, item => item.recordId).length },
+    { id: "exports", label: "Exports" },
     { id: "data", label: "Data & backup" }
   ];
 
@@ -176,6 +178,7 @@ function App({ database }: AppProps) {
           {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewQueue ingredients={pendingIngredients} recipes={pendingRecipes} allIngredients={ingredients} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
           {page === "cross-contact" && <CrossContactPage records={crossContactRows} recipes={currentRecipes} repository={repositories.crossContacts} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
+          {page === "exports" && <ExportCenterPage ingredients={ingredients} recipes={currentRecipes} crossContacts={crossContactRows} />}
           {page === "data" && <DataManagementPage database={database} onRestored={() => setRefreshKey(value => value + 1)} />}
         </>}
         <footer className="page-footer"><span>AllergenOps is an operational record-keeping tool.</span><span>It does not certify food safety or assess individual medical risk.</span></footer>
