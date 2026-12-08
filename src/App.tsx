@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
 import { IngredientRepository, RecipeRepository } from "./infrastructure/persistence";
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
 import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";
 import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
+import { RecipeAllergenResults } from "./presentation/recipes/RecipeAllergenResults";
+import { calculateRecipeRevision } from "./application/recipes/create-use-cases";
 import "./presentation/styles.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews";
@@ -45,6 +47,10 @@ function App({ database }: AppProps) {
   const [showIngredientForm, setShowIngredientForm] = useState(false);
   const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);
   const [showRecipeForm, setShowRecipeForm] = useState(false);
+  const [calculatingRecipeId, setCalculatingRecipeId] = useState<string | null>(null);
+  const [expandedRecipeId, setExpandedRecipeId] = useState<string | null>(null);
+  const [recipeActionError, setRecipeActionError] = useState<string | null>(null);
+  const [calculationNotice, setCalculationNotice] = useState<{ name: string; version: number; unresolvedIds: readonly string[] } | null>(null);
 
   useEffect(() => {
     const onHashChange = () => setPage(pageFromHash());
@@ -71,6 +77,33 @@ function App({ database }: AppProps) {
   const currentRecipes = useMemo(() => latestByAggregate(recipes, item => item.recipeId), [recipes]);
   const pendingIngredients = currentIngredients.filter(item => item.status === "UNVERIFIED" || item.status === "REVIEW_REQUIRED");
   const pendingRecipes = currentRecipes.filter(item => item.status === "REVIEW_REQUIRED");
+  async function handleCalculateRecipe(recipe: RecipeRevision) {
+    if (calculatingRecipeId) return;
+    setCalculatingRecipeId(recipe.id);
+    setRecipeActionError(null);
+    setCalculationNotice(null);
+    try {
+      const result = await calculateRecipeRevision({
+        revisionId: recipe.id,
+        newRevisionId: crypto.randomUUID(),
+        actorId: "local-operator",
+        eventId: crypto.randomUUID(),
+        calculatedAt: new Date().toISOString()
+      }, repositories);
+      setExpandedRecipeId(result.revision.id);
+      setCalculationNotice({
+        name: result.revision.name,
+        version: result.revision.version,
+        unresolvedIds: result.unresolvedDependencyIds
+      });
+      setRefreshKey(value => value + 1);
+    } catch (cause) {
+      setRecipeActionError(cause instanceof Error ? cause.message : "The allergen calculation could not be saved.");
+    } finally {
+      setCalculatingRecipeId(null);
+    }
+  }
+
   const navigation: { id: Page; label: string; number?: number }[] = [
     { id: "overview", label: "Overview" },
     { id: "ingredients", label: "Ingredients", number: currentIngredients.length },
@@ -99,7 +132,18 @@ function App({ database }: AppProps) {
           {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} onAdd={() => { setRevisionTarget(null); setShowIngredientForm(true); }} onRevise={setRevisionTarget} />}
           {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
-          {page === "recipes" && <RecipesPage recipes={currentRecipes} onAdd={() => setShowRecipeForm(true)} />}
+          {page === "recipes" && <RecipesPage
+            recipes={currentRecipes}
+            ingredients={currentIngredients}
+            onAdd={() => setShowRecipeForm(true)}
+            onCalculate={handleCalculateRecipe}
+            calculatingRecipeId={calculatingRecipeId}
+            expandedRecipeId={expandedRecipeId}
+            onToggleResults={id => setExpandedRecipeId(current => current === id ? null : id)}
+            actionError={recipeActionError}
+            calculationNotice={calculationNotice}
+            onDismissNotice={() => setCalculationNotice(null)}
+          />}
           {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewsPage ingredients={pendingIngredients} recipes={pendingRecipes} />}
         </>}
@@ -150,12 +194,41 @@ function IngredientsPage({ ingredients, onAdd, onRevise }: { ingredients: Ingred
       </tbody></table></div>}
   </>;
 }
-function RecipesPage({ recipes, onAdd }: { recipes: RecipeRevision[]; onAdd: () => void }) {
-  return <><PageHeading eyebrow="WORKSPACE / RECIPES" title="Recipes" description="Versioned recipes, ingredient composition and approved sub-recipe dependencies." />
+function RecipesPage({ recipes, ingredients, onAdd, onCalculate, calculatingRecipeId, expandedRecipeId, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
+  recipes: RecipeRevision[];
+  ingredients: IngredientRevision[];
+  onAdd: () => void;
+  onCalculate: (recipe: RecipeRevision) => void;
+  calculatingRecipeId: string | null;
+  expandedRecipeId: string | null;
+  onToggleResults: (id: string) => void;
+  actionError: string | null;
+  calculationNotice: { name: string; version: number; unresolvedIds: readonly string[] } | null;
+  onDismissNotice: () => void;
+}) {
+  return <><PageHeading eyebrow="WORKSPACE / RECIPES" title="Recipes" description="Versioned recipes, ingredient composition and deterministic allergen calculations." />
     <div className="list-toolbar"><div className="list-summary"><strong>{recipes.length}</strong> current recipe records</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Create recipe</button></div>
+    {calculationNotice && <div className={calculationNotice.unresolvedIds.length ? "notice notice--warning calculation-feedback" : "notice notice--success calculation-feedback"} role="status">
+      <div><strong>{calculationNotice.name} · v{calculationNotice.version} calculated.</strong>
+        <span>{calculationNotice.unresolvedIds.length ? `${calculationNotice.unresolvedIds.length} unresolved dependency reference(s) were retained as UNKNOWN. Repair the recipe composition before submitting it for review.` : "No missing dependency references were detected. UNKNOWN allergen assertions or unverified ingredients may still block approval."}</span>
+        {calculationNotice.unresolvedIds.length > 0 && <ul>{calculationNotice.unresolvedIds.map(id => <li key={id}><code>{id}</code></li>)}</ul>}
+      </div>
+      <button type="button" className="button button--quiet" onClick={onDismissNotice}>Dismiss</button>
+    </div>}
+    {actionError && <div className="notice notice--error" role="alert"><strong>Calculation failed.</strong><span>{actionError}</span></div>}
     {recipes.length === 0 ? <EmptyState title="No recipes recorded" detail="Create a draft recipe and add its ingredient or approved sub-recipe components." /> :
-      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Recipe</th><th>Components</th><th>Version</th><th>Calculated allergens</th><th>Status</th></tr></thead><tbody>
-        {recipes.map(item => <tr key={item.id}><td className="record-name">{item.name}</td><td>{item.lines.length}</td><td>v{item.version}</td><td>{item.calculatedAssertions.length} / 14</td><td><StatusPill status={item.status} /></td></tr>)}
+      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Recipe</th><th>Components</th><th>Version</th><th>Calculated allergens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        {recipes.map(item => <Fragment key={item.id}>
+          <tr>
+            <td className="record-name">{item.name}</td><td>{item.lines.length}</td><td>v{item.version}</td>
+            <td>{item.calculatedAssertions.length} / 14</td><td><StatusPill status={item.status} /></td>
+            <td><div className="recipe-row-actions">
+              <button type="button" className="button button--quiet" onClick={() => onToggleResults(item.id)} aria-expanded={expandedRecipeId === item.id}>{expandedRecipeId === item.id ? "Hide results" : "View results"}</button>
+              {item.status === "DRAFT" && <button type="button" className="button button--quiet" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate allergens"}</button>}
+            </div></td>
+          </tr>
+          {expandedRecipeId === item.id && <tr className="recipe-results-row"><td colSpan={6}><RecipeAllergenResults recipe={item} ingredients={ingredients} /></td></tr>}
+        </Fragment>)}
       </tbody></table></div>}
   </>;
 }
