@@ -33,3 +33,11 @@ Every transition returns a new revision value and a separate review event with a
 ## Boundaries
 
 A successful ingredient verification is not a food-safety certification. It records that a reviewer checked the supplied declaration and evidence scope. Cross-contact assessment remains separate. No workflow action can infer absence from missing information.
+
+## User interface
+
+- The recipe editor exposes an explicit **Submit for review** action only for calculated DRAFT revisions. The application layer still validates the persisted dependency graph and exact calculation snapshot.
+- The review queue exposes ingredient evidence for all 14 allergen categories and requires a deliberate verification or reasoned rejection action.
+- Recipe reviewers can inspect the calculated allergen profile before approving or rejecting with a mandatory reason.
+- Review actions use the local operator identifier in this preview. It is a local attribution label, not authenticated identity or a tamper-proof audit identity.
+- Review decisions refresh the local workspace after the atomic revision and audit-event write succeeds.
