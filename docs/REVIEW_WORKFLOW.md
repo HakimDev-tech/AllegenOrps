@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This module implements deterministic domain transitions for ingredient verification and recipe review. It does not persist data; the application layer must later store the returned revision and append the returned event atomically.
+This module implements deterministic domain transitions for ingredient verification and recipe review. It does not persist data; the application layer stores the resulting revision and event atomically.
 
 ## Ingredient verification
 
@@ -16,15 +16,19 @@ This module implements deterministic domain transitions for ingredient verificat
 ## Recipe review
 
 - Only a `DRAFT` recipe can be submitted.
-- Submission requires a current calculation, no unresolved dependency IDs, and a complete 14-category calculation snapshot.
+- The application derives calculation version and unresolved dependency IDs from the persisted ingredient/recipe graph; callers cannot supply those values.
+- Before submission or approval, the application recomputes the allergen aggregation and compares the exact 14-category result and source revision provenance with the stored snapshot.
+- Calculation engine version 2 is required. Version-1 snapshots are stale and must be recalculated into a new recipe revision.
+- Only the latest recipe revision can enter or complete review. IndexedDB transactions re-check the aggregate's latest version and expected status to prevent stale concurrent transitions.
+- Submission requires resolved dependencies and a complete 14-category calculation snapshot.
 - `UNKNOWN` is allowed at submission so a reviewer can inspect the issue, but it blocks approval.
 - Only `REVIEW_REQUIRED` recipes can be approved or rejected.
-- Approval delegates to the existing recursive approval guard, including verified ingredient dependencies, approved nested recipes, complete calculation snapshots, and freshness.
+- Approval delegates to the recursive approval guard, including verified ingredient dependencies, approved nested recipes, complete calculation snapshots, and freshness.
 - Rejection requires a reason.
 
 ## Events and immutability
 
-Every transition returns a new revision value and a separate review event with a distinct event ID, reviewer ID, and timestamp. Input objects are not mutated. The event is designed for append-only persistence in the later storage/audit layer; this pure domain module does not claim durable or tamper-proof audit storage.
+Every transition returns a new revision value and a separate review event with a distinct event ID, reviewer ID, and timestamp. Input objects are not mutated. Lifecycle creation, recalculation, change-impact application and review transitions all write their audit event in the same IndexedDB transaction as the associated revision changes. The local audit trail is append-only through repository APIs, not tamper-proof against browser storage access.
 
 ## Boundaries
 
