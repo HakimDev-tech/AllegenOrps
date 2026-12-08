@@ -19,7 +19,7 @@ React UI -> Application use-cases -> Domain model
 - `src/domain/shared`: domain errors.
 - `src/application`: orchestration, use cases, application errors, audit contracts and repository ports.
 - `src/infrastructure/persistence`: browser IndexedDB schema, migrations and repositories.
-- `src/presentation`: React UI, styles and presentation-boundary documentation. The workspace provides overview, ingredient and recipe lists, ingredient creation/revision forms, recipe composition, allergen calculation results, and the review queue. Mutations are routed through explicit application use cases.
+- `src/presentation`: React UI, styles and presentation-boundary documentation. The workspace provides overview, ingredient and recipe lists, ingredient creation/revision forms, recipe composition, allergen calculation results, review queue, cross-contact register and operational export center. Export row builders are pure presentation adapters; CSV download and browser print are kept at the UI boundary.
 
 ## Dependency rules
 - Presentation may call application use cases; it must not call repositories or domain transition functions directly.
