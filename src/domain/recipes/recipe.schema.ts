@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {ALLERGEN_STATES} from "../allergens/allergen-state";
-import {isAllergenId} from "../allergens/catalog";
+import {ALLERGEN_IDS,isAllergenId} from "../allergens/catalog";
 const positiveQuantity=z.number().finite().positive();
 const lineSchema=z.discriminatedUnion("kind",[
  z.object({kind:z.literal("INGREDIENT"),ingredientRevisionId:z.uuid(),quantity:positiveQuantity,unit:z.string().trim().min(1).max(24)}).strict(),
@@ -12,5 +12,8 @@ export const recipeRevisionSchema=z.object({
  lines:z.array(lineSchema).min(1).max(500),status:z.enum(["DRAFT","REVIEW_REQUIRED","APPROVED","REJECTED","SUPERSEDED"]),
  calculatedAssertions:z.array(assertionSchema).max(14),calculationVersion:z.number().int().positive(),createdAt:z.iso.datetime({offset:true})
 }).strict().superRefine((recipe,ctx)=>{
- if(recipe.status==="APPROVED"&&recipe.calculatedAssertions.length!==14)ctx.addIssue({code:"custom",message:"Approval requires a complete 14-category calculation snapshot.",path:["calculatedAssertions"]});
+ if(recipe.status==="APPROVED"){
+  const ids=recipe.calculatedAssertions.map(a=>a.allergenId);
+  if(ids.length!==ALLERGEN_IDS.length||new Set(ids).size!==ALLERGEN_IDS.length||!ALLERGEN_IDS.every(id=>ids.includes(id)))ctx.addIssue({code:"custom",message:"Approval requires exactly one calculation result for each regulated allergen.",path:["calculatedAssertions"]});
+ }
 });
