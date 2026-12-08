@@ -5,11 +5,12 @@ export interface ApprovalContext{ingredients:ReadonlyMap<string,IngredientRevisi
 export function assertRecipeCanBeApproved(root:RecipeRevision,context:ApprovalContext):void{
  if(root.lines.length===0)throw new DomainError("A recipe without dependencies cannot be approved.","EMPTY_RECIPE");
  if(context.unresolvedDependencyIds.length)throw new DomainError("Recipe has unresolved dependencies.","UNRESOLVED_DEPENDENCIES",{ids:context.unresolvedDependencyIds});
- if(root.calculationVersion!==context.calculationVersion)throw new DomainError("Recipe calculation is stale.","STALE_CALCULATION");
  const active=new Set<string>(),visited=new Set<string>();
- const visit=(recipe:RecipeRevision):void=>{
+ const visit=(recipe:RecipeRevision,isRoot:boolean):void=>{
   if(active.has(recipe.id))throw new DomainError("Circular sub-recipe dependency detected.","RECIPE_CYCLE",{id:recipe.id});
   if(visited.has(recipe.id))return;
+  if(recipe.calculationVersion!==context.calculationVersion)throw new DomainError("Recipe calculation is stale.","STALE_CALCULATION",{id:recipe.id});
+  if(!isRoot&&(recipe.status!=="APPROVED"||recipe.calculatedAssertions.length!==14||recipe.calculatedAssertions.some(x=>x.state==="UNKNOWN")))throw new DomainError("Nested recipe is not fully approved with a complete known calculation.","UNAPPROVED_SUB_RECIPE",{id:recipe.id});
   active.add(recipe.id);
   for(const line of recipe.lines){
    if(line.kind==="INGREDIENT"){
@@ -19,13 +20,12 @@ export function assertRecipeCanBeApproved(root:RecipeRevision,context:ApprovalCo
    }else{
     const nested=context.recipes.get(line.recipeRevisionId);
     if(!nested)throw new DomainError("Sub-recipe revision is missing.","MISSING_RECIPE",{id:line.recipeRevisionId});
-    if(nested.status!=="APPROVED")throw new DomainError("Every nested recipe revision must already be approved.","UNAPPROVED_SUB_RECIPE",{id:nested.id,status:nested.status});
-    visit(nested);
+    visit(nested,false);
    }
   }
   active.delete(recipe.id);visited.add(recipe.id);
  };
- visit(root);
+ visit(root,true);
  if(root.calculatedAssertions.length!==14)throw new DomainError("A complete allergen calculation is required.","INCOMPLETE_CALCULATION");
  if(root.calculatedAssertions.some(x=>x.state==="UNKNOWN"))throw new DomainError("Unknown allergen information blocks approval.","UNKNOWN_ALLERGEN");
 }
