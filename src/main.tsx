@@ -1,0 +1,4 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+function FoundationNotice(){return <main style={{maxWidth:760,margin:"10vh auto",padding:24,fontFamily:"system-ui",color:"#222"}}><small>ALLERGENOPS · FOUNDATION</small><h1>Domain foundation initialized</h1><p>The application shell remains minimal while the versioned allergen domain, validation and deterministic recipe engine are established.</p><p style={{color:"#8a3d24"}}>Not approved for operational production use. This tool does not certify food safety.</p></main>}
+ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><FoundationNotice/></React.StrictMode>);
