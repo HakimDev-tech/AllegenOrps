@@ -270,7 +270,7 @@ export class RecipeRepository {
       const source = lookup.result as RecipeRevision | undefined;
       if (!source || source.version !== expectedSource.expectedVersion ||
           source.status !== expectedSource.expectedStatus || source.recipeId !== valid.recipeId ||
-          valid.version <= source.version) {
+          valid.version !== source.version + 1) {
         conflict = true;
         tx.abort();
         return;
