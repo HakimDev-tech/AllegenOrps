@@ -52,3 +52,8 @@ Authentication, sync, collaboration, licensing enforcement, PDF layouts and non-
 ## Review interface
 
 The React review queue is an explicit human decision surface. Ingredient verification displays the 14 allergen assertions and their evidence source/scope before enabling verification. Ingredient and recipe rejection require a reason. Recipe submission is available from the recipe list after calculation; approval is available only from the review queue. Application and IndexedDB guards remain authoritative, including latest-revision checks. The preview uses a local operator attribution label and does not provide authenticated reviewer identity.
+
+
+## Backup and restore
+
+The data-management interface uses a versioned, validated JSON backup adapter. Export snapshots all managed stores in one readonly transaction. Restore performs complete structural and dependency validation before atomically replacing ingredient revisions, recipe revisions, audit events and metadata. The UI requires explicit destructive-action confirmation and refreshes its in-memory view after a successful restore. No cloud sync or merge behavior is introduced.
