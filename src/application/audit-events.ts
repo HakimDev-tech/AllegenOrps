@@ -7,7 +7,6 @@ export interface LifecycleAuditEvent {
   occurredAt: string;
   type:
     | "INGREDIENT_CREATED"
-    | "INGREDIENT_REVISED"
     | "RECIPE_CREATED"
     | "RECIPE_RECALCULATED"
     | "INGREDIENT_CHANGE_IMPACT_APPLIED";
