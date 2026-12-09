@@ -9,6 +9,14 @@ const stateLabels: Record<string, string> = {
   UNKNOWN: "Unknown"
 };
 
+// Keep domain enum values out of CSS class syntax: semantic token classes use kebab-case.
+const stateClassNames: Record<keyof typeof stateLabels, string> = {
+  CONTAINS: "contains",
+  MAY_CONTAIN: "may-contain",
+  ABSENT_VERIFIED: "absent-verified",
+  UNKNOWN: "unknown"
+};
+
 export function RecipeAllergenResults({ recipe, ingredients }: {
   recipe: RecipeRevision;
   ingredients: readonly IngredientRevision[];
@@ -46,7 +54,7 @@ export function RecipeAllergenResults({ recipe, ingredients }: {
         return <div className="calculation-allergen" key={allergen.id}>
           <div className="calculation-allergen__main">
             <strong>{allergen.label}</strong>
-            <span className={"allergen-state allergen-state--" + state.toLowerCase()}>{stateLabels[state] ?? state}</span>
+            <span className={"allergen-state allergen-state--" + (stateClassNames[state as keyof typeof stateClassNames] ?? "unknown")}>{stateLabels[state] ?? state}</span>
           </div>
           <div className="calculation-allergen__sources">
             {sourceIds.length === 0 ? "No source revision recorded" : sourceIds.map(id => {
