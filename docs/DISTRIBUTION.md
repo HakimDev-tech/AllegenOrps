@@ -1,53 +1,63 @@
-# Distribution and installation — V1
+# Distribution and installation — AllergenOps V1
 
-## Current technical preview
+**Release mode:** customer-controlled static hosting or local evaluation.  
+**Hosted service:** none.  
+**Project-managed preview / production deployment:** not part of the release package.
 
-URL: https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/
+## 1. Delivery model
 
-This is a public Vercel preview for technical evaluation only. It is not the production release, regulatory approval or a commercial offer. Do not enter real customer, supplier or commercially sensitive records. The preview is generated from branch feat/14-2-distribution-readiness; it may change as that branch is updated.
+AllergenOps V1 is a static, offline-first browser application. The release archive contains a compiled application under `dist/`, including HTML, CSS, JavaScript, the web manifest, icon and service worker.
 
-## Delivery model
+The application does not require an application server, API, database server, account system, analytics pipeline or cloud synchronisation service. It requires a secure origin for service-worker operation: HTTPS on a customer-controlled host, or localhost for local testing.
 
-AllergenOps V1 is a static web application. The host serves compiled HTML, CSS, JavaScript, the manifest, icon and service worker. It does not run an application server, API, database, account system, analytics pipeline or cloud synchronisation service.
+Do not treat a public source repository, an old technical preview or a development URL as an approved production distribution channel.
 
-The workspace is stored in IndexedDB in the browser profile on the device where it is used. Different browsers, profiles, devices and deployment origins have separate workspaces. Opening a new preview or production origin does not move or copy records from another origin.
+## 2. Deploying the static build under the operator's control
 
-## Hosting configuration
-
-The Vercel project uses a static Vite build:
-- Install: pnpm install --frozen-lockfile
-- Build: pnpm run build
-- Output directory: dist
-- Framework: Vite
-- Runtime environment variables: none
-- Serverless functions / API routes: none
-
-package.json pins package-manager metadata to pnpm 10.34.9. vercel.json applies baseline browser security headers, prevents stale service-worker script caching, allows the root worker scope, avoids manifest caching and gives fingerprinted assets immutable caching.
-
-The preview is publicly accessible without Vercel authentication so that external evaluators can open it. The application stores workspace data locally in each visitor's browser; it does not send workspace records to the host. This does not make the preview a secure place for real business data.
-
-## First installation
-
-1. Open the deployment URL while online.
-2. Wait for the page to finish loading and for the service worker to install and activate.
-3. On supported Chromium desktop browsers, use the browser's install control in the address bar or browser menu and confirm installation.
-4. On Android, use the browser's Install app / Add to Home screen command when offered.
-5. On iPhone or iPad, open the site in Safari, use Share, then Add to Home Screen. iOS behavior and available features depend on the OS version.
-6. Reopen the installed app once while online. Confirm the workspace opens before relying on offline access.
+1. Extract the release archive and verify its SHA-256 sidecar before use.
+2. Publish the contents of `dist/` to a static host controlled by the food business or its authorised IT provider.
+3. Serve the application over HTTPS. Preserve the root service-worker scope and the supplied `vercel.json` headers if Vercel is selected; translate the equivalent cache/security behavior when using another host.
+4. Do not rename or relocate `sw.js`, the web manifest or fingerprinted assets without testing the service-worker scope and cache rules.
+5. Open the deployed origin while online and allow the service worker to install successfully.
+6. Reopen the application once while online and verify that the workspace loads before relying on offline access.
 
 The first visit requires a network connection. Offline app-shell support starts only after the service worker has successfully installed and cached the application shell.
 
-## Data ownership and backup
+### Building from source
 
-- Workspace records remain in the local browser IndexedDB database.
-- The host receives static asset requests only; the application has no application API or cloud workspace.
+The source build uses the package-manager version recorded in `package.json` and the committed lockfile:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm test
+pnpm run build
+```
+
+The output directory is `dist/`. Do not publish a build unless the matching CI run is green and the archive checksum has been verified.
+
+## 3. Origin-scoped local data
+
+- Workspace records remain in IndexedDB in the browser profile on the device where they are entered.
+- Different browsers, profiles, devices and deployment origins have separate workspaces.
+- Moving to a different domain or origin does not migrate records.
+- The host serves static assets; the application has no cloud workspace or application API.
 - Browser storage is not a durable backup. Clearing site data, storage eviction, profile deletion, device loss or browser restrictions can remove records.
 - Export a JSON workspace backup regularly and store it separately under the food business's own access controls.
-- A backup is plaintext and is not encrypted by AllergenOps.
-- Restoring a backup replaces the current local workspace; it does not merge records.
+- JSON backups are plaintext and are not encrypted by AllergenOps.
+- Restore replaces the current local workspace; it does not merge records.
 - Never use a shared or public device for sensitive operational records.
 
-## Updates
+## 4. Installation as a PWA
+
+- On supported Chromium desktop browsers, use the browser's install control when offered.
+- On Android, use Install app / Add to Home screen when offered.
+- On iPhone or iPad, open the HTTPS site in Safari, use Share, then Add to Home Screen. Availability and behavior depend on the OS version.
+- Reopen the installed app once while online and verify that the workspace opens before relying on offline access.
+
+Installation UI and offline behavior vary by browser and operating system. The application is not certified for every browser/OS combination.
+
+## 5. Updating
 
 1. Publish a new static build under the same origin.
 2. Open the application online and allow the browser to discover the new service worker.
@@ -57,10 +67,16 @@ The first visit requires a network connection. Offline app-shell support starts 
 
 Do not change the production origin casually: browser storage is origin-scoped and a new origin starts with an empty workspace.
 
-## Browser support boundary
+## 6. Browser support and validation boundary
 
-The application shell, offline reload and IndexedDB persistence were exercised in Chromium, Firefox and WebKit during Stage 14.1. This is not certification of every browser/OS combination. Installation UI, update timing, storage quota and offline behavior vary by browser and operating system. Physical-device testing remains a release gate.
+The application shell, offline reload and IndexedDB persistence were exercised in Chromium, Firefox and WebKit during Stage 14.1. These historical checks are not certification of every browser/OS combination and do not replace post-release regression testing on the exact build and physical devices.
 
-## Operator responsibility
+Before relying on a customer deployment, validate installation, offline reload, IndexedDB persistence, backup/restore, CSV output and print-to-PDF on the target browser and device.
 
-AllergenOps is an operational recordkeeping aid. It does not verify supplier evidence, inspect food, measure cross-contact, certify a kitchen, provide legal advice or guarantee that food is safe. The food business operator remains responsible for current and accurate allergen information and consumer communication.
+## 7. Operator responsibility and product limitations
+
+AllergenOps is an operational recordkeeping aid. It does not verify supplier evidence, inspect food, measure cross-contact, certify a kitchen, provide legal advice, generate compliant consumer or PPDS labels, or guarantee that food is safe.
+
+The food business operator remains responsible for current supplier specifications, accurate ingredient and recipe information, cross-contact controls, human review and consumer communication. An UNKNOWN state is not absence; an ABSENT_VERIFIED assertion is not proof that cross-contact cannot occur.
+
+Do not use this software as the sole basis for a food-safety decision.

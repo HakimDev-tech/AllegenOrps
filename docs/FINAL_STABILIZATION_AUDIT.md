@@ -97,3 +97,10 @@ Until these are resolved, do not accept paid orders or describe the product as c
 **Browser status:** historical core browser evidence exists; post-UI-15 manual regression remains open.  
 **Commercial status:** not cleared for paid distribution.  
 **Repository actions:** no PR merge and no manual production deployment were performed. The linked Vercel Git integration automatically created a READY preview deployment for the audited commit (unique preview alias; no production target/domain was assigned). After detecting this automatic behavior, the project's preview-deployment setting was changed to disabled to prevent future preview builds from branch pushes. The existing preview deployment was not deleted; it remains a Vercel-side artifact until removed from the Vercel dashboard.
+
+
+## Repository visibility — explicit final finding
+
+The GitHub repository metadata currently reports `private: false`. This is a release blocker if the intended distribution model requires private source. The proprietary notice does not make a public repository confidential, and changing visibility later cannot retract existing clones, forks, archives, cached copies or historical MIT permissions. The current GitHub connection does not provide an authorised repository-visibility update operation; this audit therefore records the issue rather than claiming to have changed it.
+
+The Vercel Git integration also created a READY preview for an earlier commit. Future preview deployments were disabled in project settings, but the existing preview remains and was not deleted. No production deployment was made.

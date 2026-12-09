@@ -48,18 +48,22 @@ jobs:
       - name: Production build
         run: pnpm run build
 
-      - name: Assemble release candidate archive
+      - name: Create release manifest and assemble archive
         run: |
+          printf 'product=AllergenOps\\nversion=0.1.0\\ncommit=%s\\n' "$GITHUB_SHA" > release-manifest.txt
           tar -czf allergenops-v1-candidate.tar.gz \
-            dist README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
+            dist release-manifest.txt README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
             docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
             docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \
             docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md CHANGELOG.md
+          sha256sum allergenops-v1-candidate.tar.gz > allergenops-v1-candidate.tar.gz.sha256
+          sha256sum --check allergenops-v1-candidate.tar.gz.sha256
 
       - name: Verify release archive contents
         run: |
           tar -tzf allergenops-v1-candidate.tar.gz > archive-files.txt
           for required in \
+            release-manifest.txt \
             dist/index.html \
             dist/sw.js \
             dist/manifest.webmanifest \
@@ -74,10 +78,15 @@ jobs:
             }
           done
 
-      - name: Upload release candidate
+      - name: Verify release archive checksum
+        run: sha256sum --check allergenops-v1-candidate.tar.gz.sha256
+
+      - name: Upload release candidate and checksum
         uses: actions/upload-artifact@v4
         with:
           name: allergenops-v1-candidate
-          path: allergenops-v1-candidate.tar.gz
+          path: |
+            allergenops-v1-candidate.tar.gz
+            allergenops-v1-candidate.tar.gz.sha256
           if-no-files-found: error
           retention-days: 30
