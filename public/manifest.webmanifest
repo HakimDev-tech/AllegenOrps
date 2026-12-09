@@ -6,11 +6,11 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f3ee",
-  "theme_color": "#202923",
+  "background_color": "#F2F0E7",
+  "theme_color": "#17231F",
   "icons": [
     {
-      "src": "/allergenops-icon.svg",
+      "src": "/brand/allergenops-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

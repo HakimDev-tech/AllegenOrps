@@ -18,6 +18,7 @@ import { RegistryToolbar } from "./presentation/registry/RegistryToolbar";
 import { filterRegistryRecords, type RegistrySort } from "./presentation/registry/registry-utils";
 import { IngredientRecordDetails, RecipeRecordDetails } from "./presentation/records/RecordDetails";
 import "./presentation/styles.css";
+import "./presentation/shell.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
 type LoadState = "loading" | "ready" | "error";
@@ -45,6 +46,17 @@ function PageHeading({ eyebrow, title, description }: { eyebrow: string; title: 
 }
 function EmptyState({ title, detail }: { title: string; detail: string }) {
   return <div className="empty-state"><span className="empty-state__mark" aria-hidden="true">＋</span><h3>{title}</h3><p>{detail}</p></div>;
+}
+function NavigationIcon({ page }: { page: Page }) {
+  return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {page === "overview" && <><rect x="3.5" y="3.5" width="7" height="7" rx="1" /><rect x="13.5" y="3.5" width="7" height="7" rx="1" /><rect x="3.5" y="13.5" width="7" height="7" rx="1" /><rect x="13.5" y="13.5" width="7" height="7" rx="1" /></>}
+    {page === "ingredients" && <><path d="m12 3 8.5 4.5L12 12 3.5 7.5 12 3Z" /><path d="m3.5 12 8.5 4.5 8.5-4.5" /><path d="m3.5 16.5 8.5 4.5 8.5-4.5" /></>}
+    {page === "recipes" && <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5v-12Z" /><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" /><path d="M8 7h8M8 10h6" /></>}
+    {page === "reviews" && <><path d="M8 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3" /><rect x="8" y="2.5" width="8" height="4" rx="1.5" /><path d="m8 13 2.5 2.5L16.5 10" /></>}
+    {page === "cross-contact" && <><path d="M7 7h13l-3-3M20 7l-3 3" /><path d="M17 17H4l3 3M4 17l3-3" /></>}
+    {page === "exports" && <><path d="M12 3v12m-4-4 4 4 4-4" /><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></>}
+    {page === "data" && <><ellipse cx="12" cy="5" rx="8.5" ry="3" /><path d="M3.5 5v7c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3V5" /><path d="M3.5 12v7c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3v-7" /></>}
+  </svg>;
 }
 function App({ database }: AppProps) {
   const repositories = useMemo(() => ({ ingredients: new IngredientRepository(database), recipes: new RecipeRepository(database), crossContacts: new CrossContactRepository(database) }), [database]);
@@ -160,11 +172,11 @@ function App({ database }: AppProps) {
   return <div className="app-frame">
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="sidebar">
-      <a className="brand" href="#/overview"><span className="brand__symbol">A</span><span className="brand__wordmark">allergen<span>ops</span><small>FOOD OPERATIONS</small></span></a>
+      <a className="brand" href="#/overview" aria-label="AllergenOps — overview"><span className="brand__symbol"><img src="/brand/allergenops-mark.svg" alt="" /></span><span className="brand__wordmark">AllergenOps<small>TRACE · VERIFY · REVIEW</small></span></a>
       <div className="sidebar__section-label">WORKSPACE</div>
       <nav className="primary-nav" aria-label="Main navigation">
         {navigation.map(item => <a key={item.id} href={"#/" + item.id} className={page === item.id ? "nav-link nav-link--active" : "nav-link"} aria-current={page === item.id ? "page" : undefined}>
-          <span className={"nav-icon nav-icon--" + item.id} aria-hidden="true" /><span>{item.label}</span>{item.number !== undefined && <span className="nav-count">{item.number}</span>}
+          <NavigationIcon page={item.id} /><span>{item.label}</span>{item.number !== undefined && <span className="nav-count">{item.number}</span>}
         </a>)}
       </nav>
       <div className="sidebar__footer"><div className="local-indicator"><span /> Local database connected</div><p>Offline-first workspace<br />Data stays on this device</p><span className="sidebar__version">ALLERGENOPS · PREVIEW 0.1</span></div>
