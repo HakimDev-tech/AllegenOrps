@@ -49,6 +49,7 @@ jobs:
         run: pnpm run build
 
       - name: Create release manifest and assemble archive
+        if: github.event_name != 'pull_request'
         run: |
           printf 'product=AllergenOps\nversion=0.1.0\ncommit=%s\n' "$GITHUB_SHA" > release-manifest.txt
           tar -czf allergenops-v1-candidate.tar.gz \
@@ -60,6 +61,7 @@ jobs:
           sha256sum --check allergenops-v1-candidate.tar.gz.sha256
 
       - name: Verify release archive contents
+        if: github.event_name != 'pull_request'
         run: |
           tar -tzf allergenops-v1-candidate.tar.gz > archive-files.txt
           for required in \
@@ -79,12 +81,14 @@ jobs:
           done
 
       - name: Verify release archive checksum and embedded manifest
+        if: github.event_name != 'pull_request'
         run: |
           sha256sum --check allergenops-v1-candidate.tar.gz.sha256
           tar -xOf allergenops-v1-candidate.tar.gz release-manifest.txt > extracted-release-manifest.txt
           diff -u release-manifest.txt extracted-release-manifest.txt
 
       - name: Upload release candidate and checksum
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: allergenops-v1-candidate
