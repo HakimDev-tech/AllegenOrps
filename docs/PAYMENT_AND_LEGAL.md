@@ -1,0 +1,72 @@
+# Payment and legal distribution review — V1
+
+**Review date:** 9 December 2026  
+**Status:** research and decision brief only; no seller account, checkout or legal terms have been activated.
+
+## 1. Payment-provider assessment
+
+### First candidate: Paddle (Merchant of Record)
+
+Paddle's current supplier-country policy says it supports software businesses except countries on its published unsupported list. Algeria does not appear on that list, but this is not a guarantee that a particular Algerian seller or business will be approved. Paddle performs onboarding, identity and business verification and can request government ID, proof of address, business information and an approved website/domain.
+
+Paddle's help centre states that sellers can receive payouts by wire transfer or Payoneer. Payouts are monthly; the stated minimum payout threshold is USD 100 (or the equivalent threshold for GBP/EUR balances). Payoneer fees may apply. Confirm the exact account type, payout details, currency, identity-name match and eligibility directly in the seller dashboard before relying on this route.
+
+Why it is the leading candidate: a Merchant of Record can handle buyer checkout, payment processing and transaction taxes for transactions it resells. Paddle's developer documentation describes automatic tax calculation and remittance for supported transactions. This reduces checkout and international VAT implementation work, but does not remove the seller's own Algerian tax, accounting, business-registration or foreign-exchange obligations.
+
+### Payoneer Payment Request — limited use
+
+Payoneer offers payment requests for business clients. Its terms state that Payment Request is for commercial business transactions and prohibit using the service for sales of goods or services to personal consumers. Therefore it is not a suitable default checkout for consumer digital downloads. It may be considered for a genuine B2B invoice only if the user's account is eligible and the transaction complies with Payoneer's current terms.
+
+### Lemon Squeezy — do not select
+
+Lemon Squeezy stopped accepting new store sign-ups on 16 November 2026 and says it will stop processing transactions on 31 March 2027. Despite listing Algeria among supported bank-payout countries, it is not a viable new long-term integration choice.
+
+## 2. UK digital-content obligations to review
+
+HMRC guidance says digital services supplied to UK consumers by a business based outside the UK can be subject to UK VAT, and a non-UK supplier making taxable supplies to UK consumers may need to register. Where a third-party platform or marketplace is responsible for the supply, that platform accounts for VAT instead of the seller. Confirm that the chosen Merchant of Record is contractually the seller for the exact transaction model.
+
+UK consumer distance-selling rules include a 14-day cancellation period for digital content not supplied on a tangible medium. To start supplying digital content during that period and remove the cancellation right, the trader must obtain the consumer's express consent and acknowledgement that the right will be lost. The required information and confirmation must be presented at checkout and retained. Do not copy a generic refund paragraph and assume it is compliant.
+
+The buyer's status and the exact contract matter. Do not assume that every small food business purchase is automatically outside consumer law.
+
+## 3. Seller-side legal and tax checks
+
+Before live sales, obtain qualified advice on:
+- the legal form under which the seller in Algeria may commercialise software internationally;
+- local registration, invoicing, income/corporate tax and accounting obligations;
+- foreign-currency receipt, conversion, repatriation and reporting requirements;
+- whether the seller's activity and chosen payout account satisfy local rules and the payment provider's terms;
+- the applicable governing law and dispute venue in the customer contract.
+
+This document is not legal or tax advice and does not establish Algerian regulatory compliance.
+
+## 4. Required customer-facing documents
+
+Before accepting money, prepare and review:
+- seller identity and contact details;
+- product description, supported jurisdiction and material limitations;
+- licence/EULA and definition of Lifetime;
+- total price, currency, applicable taxes and payment terms;
+- cancellation, refund and digital-content immediate-supply consent flow where applicable;
+- privacy notice covering website logs, checkout data and local browser storage;
+- support channel and realistic response expectations;
+- order confirmation and a durable copy of the contract/licence.
+
+## 5. V1 implementation decision
+
+Do not integrate a payment SDK or publish a checkout button yet. First seek Paddle's written/on-dashboard eligibility decision for the seller's actual legal and payout situation. If approved, use Paddle-hosted checkout / Merchant of Record rather than collecting card data in AllergenOps. Keep payment processing outside the offline-first application; the app should receive only the resulting licence artefact after a purchase has been verified.
+
+No API keys, customer payment data, webhook endpoint, payment backend or checkout code belongs in the current no-backend V1 scope.
+
+## Official references
+
+- Paddle supported seller countries: https://www.paddle.com/help/start/intro-to-paddle/which-countries-are-supported
+- Paddle seller verification: https://developer.paddle.com/build/go-live-checklist/
+- Paddle payout timing and methods: https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid
+- Paddle Payoneer fees: https://www.paddle.com/help/manage/get-paid/is-there-a-fee-taken-for-payouts
+- Payoneer Payment Request: https://www.payoneer.com/payment-request/
+- Payoneer terms: https://pubs.payoneer.com/legal/PayoneerTermsAndConditionsEU_Aug2025.htm
+- Lemon Squeezy wind-down: https://www.lemonsqueezy.com/blog/saying-goodbye-to-lemon-squeezy
+- HMRC digital services VAT: https://www.gov.uk/guidance/the-vat-rules-if-you-supply-digital-services-to-private-consumers
+- UK Consumer Contracts Regulations 2013, regulation 37: https://www.legislation.gov.uk/uksi/2013/3134/regulation/37
+- GOV.UK online and distance selling: https://www.gov.uk/online-and-distance-selling-for-businesses/online-selling
