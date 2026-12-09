@@ -12,7 +12,7 @@
 
 The Git author identity discrepancy is resolved by the owner's self-declaration that both identities belong to the same person. Repository metadata also associates the GitHub noreply identity with the repository owner account (GitHub user ID 217803801). This is useful corroboration, but does not prove ownership of every source file or asset.
 
-The review found a small, apparently hand-authored SVG application icon and no obvious bundled font/raster-image assets or remote font imports in the indexed source search. The icon's author and provenance are not documented, so ownership cannot be certified.
+The review found a small SVG application icon and no obvious bundled font/raster-image assets or remote font imports in the indexed source search. On 9 December 2026, the owner stated that ChatGPT generated `public/allergenops-icon.svg` at the owner's request. This is recorded as an owner declaration about the asset's origin, not as independent forensic proof of the exact generation process, originality, exclusivity or legal ownership. No external icon pack or source was identified by the owner.
 
 The dependency inventory is useful but remains metadata-based. Actual licence texts and notices have not been collected into a distribution bundle, and the exact production dependency tree has not been separately audited.
 
@@ -74,12 +74,12 @@ The external URLs found in indexed documentation point to UK Food Standards Agen
 
 ### Assessment
 
-The SVG looks like a simple custom vector mark, but appearance alone cannot establish originality. Its provenance remains **UNVERIFIED**.
+The owner has declared that ChatGPT generated the SVG at the owner's request. The asset is therefore classified as **AI-generated; origin owner-declared; independent originality and exclusivity not established**. This is more precise than treating the icon as an unexplained third-party asset, but it is not a legal guarantee that the output is unique, copyrightable or free of third-party similarity.
 
 Required actions:
-1. Owner confirms whether the SVG was drawn from scratch and whether any reference/template/icon pack was used.
-2. Preserve the original editable source or design file, if one exists, plus creation date and author record.
-3. If generated or adapted from a third-party source, record the tool/source, applicable terms and attribution requirements.
+1. Preserve the conversation or generation record, if available, alongside the asset and its commit history.
+2. Check the SVG visually and technically for accidental resemblance to an existing brand/icon and ensure no external source file was imported afterward.
+3. Record the applicable ChatGPT/OpenAI terms in force at generation/use and obtain legal advice if exclusivity is commercially material.
 4. Perform a complete branch and build-output asset inventory before release, including hidden files, screenshots, favicons, generated images, fonts and embedded assets.
 
 ## 5. Dependency and licence review
@@ -154,7 +154,7 @@ The commercially defensible path is prospective: keep the historical MIT grant i
 |---|---|---|---|
 | P-01 | Two Git author identities | Owner-confirmed same person; self-declaration | Resolved with caveat |
 | P-02 | All source code exclusively owned | No full contributor/provenance evidence | Blocker |
-| P-03 | SVG icon provenance | No author/source/licence record | Blocker |
+| P-03 | SVG icon provenance | Owner declares ChatGPT generated it at their request; originality/exclusivity not independently established | Partially resolved; legal review remains |
 | P-04 | Other visual/font assets | No obvious matches in indexed search; full branch/build inventory incomplete | Open |
 | P-05 | Dependency metadata inventory | 96 package/version pairs; metadata only | Partial |
 | P-06 | Actual third-party licence/NOTICE texts | Not collected into release bundle | Blocker |
@@ -171,7 +171,7 @@ The commercially defensible path is prospective: keep the historical MIT grant i
 
 The following must be completed before a commercial release:
 - [ ] Owner signs off on complete source and asset provenance, with exceptions documented.
-- [ ] SVG icon provenance is confirmed and recorded.
+- [x] Owner declaration recorded: ChatGPT generated the SVG at the owner's request; preserve the generation record if available and assess originality/exclusivity before relying on it commercially.
 - [ ] Complete branch/build asset inventory is produced.
 - [ ] Production-only dependency inventory and third-party notice bundle are completed.
 - [ ] Full contributor/PR history and external archives/distributions are reviewed; tags must be enumerated.
