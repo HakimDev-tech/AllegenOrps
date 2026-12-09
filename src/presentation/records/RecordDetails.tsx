@@ -4,6 +4,16 @@ import { ALLERGENS } from "../../domain/allergens/catalog";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
 
+function allergenStateClass(state: string) {
+  const classes: Record<string, string> = {
+    UNKNOWN: "allergen-state--unknown",
+    CONTAINS: "allergen-state--contains",
+    MAY_CONTAIN: "allergen-state--may-contain",
+    ABSENT_VERIFIED: "allergen-state--absent-verified"
+  };
+  return "allergen-state " + (classes[state] ?? "allergen-state--unknown");
+}
+
 function dateLabel(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
@@ -33,7 +43,7 @@ export function IngredientRecordDetails({ ingredient, revisions }: { ingredient:
     </div>
     <div className="record-details__section"><h4>Composition / ingredient declaration</h4><p className="record-details__prose">{item.composition || "No composition declaration recorded."}</p></div>
     <div className="record-details__section"><h4>Allergen assertions · {item.assertions.length} / 14</h4><div className="record-details__assertions">
-      {item.assertions.map(assertion => <div className="record-details__assertion" key={assertion.allergenId}><strong>{ALLERGENS.find(allergen => allergen.id === assertion.allergenId)?.label ?? assertion.allergenId}</strong><span>{assertion.state.replaceAll("_"," ")}</span><small>{assertion.sourceId ? "Evidence: " + assertion.sourceId : "No evidence source recorded"}{assertion.evidenceScope ? " · Scope: " + assertion.evidenceScope : ""}</small></div>)}
+      {item.assertions.map(assertion => <div className="record-details__assertion" key={assertion.allergenId}><strong>{ALLERGENS.find(allergen => allergen.id === assertion.allergenId)?.label ?? assertion.allergenId}</strong><span className={allergenStateClass(assertion.state)}>{assertion.state.replaceAll("_"," ")}</span><small>{assertion.sourceId ? "Evidence source: " + assertion.sourceId : "No evidence source recorded"}{assertion.evidenceScope ? " · Scope: " + assertion.evidenceScope : ""}</small></div>)}
     </div></div>
     <div className="record-details__section"><h4>Revision history · {history.length} version(s)</h4><History rows={history} selected={item.id} onSelect={setSelectedId} /></div>
     <p className="record-details__note">Select a version above to inspect its exact stored data. Historical revisions are read-only; evidence and status belong to the selected revision.</p>
