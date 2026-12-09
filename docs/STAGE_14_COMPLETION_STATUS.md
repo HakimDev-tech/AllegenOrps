@@ -6,7 +6,7 @@
 | Substage | Status | Evidence / remaining gate |
 |---|---|---|
 | 14.1 Technical release readiness | Complete locally | 113 tests at initial closure, typecheck/build/audit, browser PWA/offline/IndexedDB validation, accessibility and responsive checks. PR #13 remains open and unmerged. |
-| 14.2 Distribution | Preview complete | Static Vercel project, public preview URL, security/cache headers, install/backup/update guide. Production release and physical-device verification remain gated. |
+| 14.2 Distribution | Preview complete | Static Vercel project, public preview URL, security/cache headers, install/backup/update guide. Added a Service Worker navigation guard so /product pages cannot overwrite the cached app shell; regression test included. 114 tests now pass. Production release and physical-device verification remain gated. |
 | 14.3 Commercial presentation | Content prepared | Public product page and operator guide, factual positioning, screenshot checklist and 60-second video script. Final recorded/rendered video and approved product screenshots remain outstanding. |
 | 14.4 Offer and licensing | Decision blocked | Free synthetic-data preview defined. Lifetime terms proposed but not approved. Current MIT licence conflicts with exclusive paid licensing; choose MIT/service model or proprietary EULA before sale. No activation or checkout implemented. |
 | 14.5 Payment and legal | Research complete; onboarding blocked | Paddle is the leading Merchant of Record candidate, subject to seller eligibility/KYC and payout confirmation. Payoneer Payment Request is limited to eligible business transactions; Lemon Squeezy is winding down. Algerian legal/tax/foreign-exchange review and UK customer terms remain outstanding. |
