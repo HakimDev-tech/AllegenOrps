@@ -20,6 +20,7 @@ import { IngredientRecordDetails, RecipeRecordDetails } from "./presentation/rec
 import "./presentation/styles.css";
 import "./presentation/shell.css";
 import "./presentation/overview.css";
+import "./presentation/ingredient-register.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
 type LoadState = "loading" | "ready" | "error";
@@ -359,10 +360,36 @@ function IngredientsPage({ ingredients, allIngredients, expandedIngredientDetail
   }), [ingredients, query, status, supplier, sort]);
   const reset = () => { setQuery(""); setStatus("ALL"); setSupplier("ALL"); setSort("name-asc"); };
   const active = Boolean(query.trim()) || status !== "ALL" || supplier !== "ALL" || sort !== "name-asc";
+  const verified = ingredients.filter(item => item.status === "VERIFIED").length;
+  const reviewRequired = ingredients.filter(item => item.status === "UNVERIFIED" || item.status === "REVIEW_REQUIRED").length;
+  const rejected = ingredients.filter(item => item.status === "REJECTED").length;
+  const assertionCounts = ingredients.reduce((counts, item) => {
+    for (const assertion of item.assertions) counts[assertion.state] = (counts[assertion.state] ?? 0) + 1;
+    return counts;
+  }, {} as Record<string, number>);
+  const unknownAssertions = assertionCounts.UNKNOWN ?? 0;
+  const stateCount = (item: IngredientRevision, state: string) => item.assertions.filter(assertion => assertion.state === state).length;
 
-  return <>
-    <PageHeading eyebrow="WORKSPACE / INGREDIENTS" title="Ingredients" description="Versioned ingredient records and their current verification state." />
-    <div className="list-toolbar"><div className="list-summary">Manage current ingredient revisions</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Add ingredient</button></div>
+  return <div className="ingredient-register">
+    <PageHeading eyebrow="WORKSPACE / INGREDIENTS" title="Ingredient register" description="A controlled register of current ingredient revisions, supplier references and allergen evidence. Verification remains a separate human decision." />
+
+    <section className="ingredient-register__summary" aria-label="Ingredient register summary">
+      <div className="ingredient-register__summary-main">
+        <span className="ingredient-register__label">CURRENT INGREDIENT RECORDS</span>
+        <strong>{ingredients.length.toString().padStart(2, "0")}</strong>
+        <span>Latest revision per ingredient</span>
+      </div>
+      <div className="ingredient-register__summary-stat"><span>VERIFIED</span><strong>{verified}</strong><small>Current revisions</small></div>
+      <div className="ingredient-register__summary-stat ingredient-register__summary-stat--attention"><span>NEEDS REVIEW</span><strong>{reviewRequired}</strong><small>Unverified or review required</small></div>
+      <div className="ingredient-register__summary-stat"><span>REJECTED</span><strong>{rejected}</strong><small>Current revisions</small></div>
+      <div className="ingredient-register__summary-stat ingredient-register__summary-stat--unknown"><span>UNKNOWN ASSERTIONS</span><strong>{unknownAssertions}</strong><small>Across current records</small></div>
+    </section>
+
+    <div className="ingredient-register__toolbar">
+      <div><span className="ingredient-register__label">REGISTER CONTENTS</span><p>Search by ingredient, supplier, composition or evidence reference.</p></div>
+      <button type="button" className="button button--primary" onClick={onAdd}>＋ Add ingredient</button>
+    </div>
+
     <RegistryToolbar
       id="ingredients"
       query={query}
@@ -394,17 +421,42 @@ function IngredientsPage({ ingredients, allIngredients, expandedIngredientDetail
       onReset={reset}
       active={active}
     />
+
+    <div className="ingredient-register__legend" aria-label="Allergen assertion legend">
+      <span className="ingredient-register__label">ALLERGEN ASSERTIONS</span>
+      <span><i className="allergen-state allergen-state--contains">Contains</i></span>
+      <span><i className="allergen-state allergen-state--may-contain">May contain</i></span>
+      <span><i className="allergen-state allergen-state--unknown">Unknown</i></span>
+      <span><i className="allergen-state allergen-state--absent-verified">Verified absence</i></span>
+      <span className="ingredient-register__legend-note">Evidence state ≠ workflow status</span>
+    </div>
+
     {ingredients.length === 0
-      ? <EmptyState title="No ingredients recorded" detail="Create the first ingredient record to begin building your verified ingredient register." />
+      ? <EmptyState title="No ingredients recorded" detail="Create the first ingredient record to begin building the supplier and allergen evidence register." />
       : filteredIngredients.length === 0
         ? <div className="compact-empty" role="status">No ingredients match the current search and filters. Clear filters to see the full register.</div>
-        : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Allergen assertions</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-          {filteredIngredients.map(item => <Fragment key={item.id}>
-            <tr><td><div className="record-name">{item.name}</div>{item.brand && <div className="record-subtitle">{item.brand}</div>}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td>{item.assertions.length} / 14</td><td><StatusPill status={item.status} /></td><td><div className="recipe-row-actions"><button type="button" className="button button--quiet" onClick={() => onToggleDetails(item.id)} aria-expanded={expandedIngredientDetailsId === item.id}>{expandedIngredientDetailsId === item.id ? "Hide details" : "Details & history"}</button><button type="button" className="button button--quiet" onClick={() => onRevise(item)} disabled={item.status === "ARCHIVED"}>New revision</button></div></td></tr>
-            {expandedIngredientDetailsId === item.id && <tr className="record-details-row"><td colSpan={6}><IngredientRecordDetails ingredient={item} revisions={allIngredients} /></td></tr>}
-          </Fragment>)}</tbody></table></div>}
-  </>;
+        : <div className="ingredient-register__table-wrap"><table className="ingredient-register__table">
+          <thead><tr><th scope="col">Ingredient / supplier</th><th scope="col">Allergen profile</th><th scope="col">Revision</th><th scope="col">Workflow</th><th scope="col">Record actions</th></tr></thead>
+          <tbody>{filteredIngredients.map(item => <Fragment key={item.id}>
+            <tr className="ingredient-register__row">
+              <td><div className="ingredient-register__name">{item.name}</div>{item.brand && <div className="ingredient-register__brand">{item.brand}</div>}<div className="ingredient-register__supplier">{item.supplierName || "Supplier not specified"}{item.supplierReference ? <span> · Ref {item.supplierReference}</span> : null}</div></td>
+              <td><div className="ingredient-profile" aria-label={stateCount(item, "CONTAINS") + " contains, " + stateCount(item, "MAY_CONTAIN") + " may contain, " + stateCount(item, "UNKNOWN") + " unknown, " + stateCount(item, "ABSENT_VERIFIED") + " verified absence"}>
+                <span className="ingredient-profile__count ingredient-profile__count--contains"><b>{stateCount(item, "CONTAINS")}</b><small>CONTAINS</small></span>
+                <span className="ingredient-profile__count ingredient-profile__count--may"><b>{stateCount(item, "MAY_CONTAIN")}</b><small>MAY</small></span>
+                <span className="ingredient-profile__count ingredient-profile__count--unknown"><b>{stateCount(item, "UNKNOWN")}</b><small>UNKNOWN</small></span>
+                <span className="ingredient-profile__count ingredient-profile__count--absent"><b>{stateCount(item, "ABSENT_VERIFIED")}</b><small>ABSENT*</small></span>
+              </div><span className="ingredient-register__profile-total">{item.assertions.length} / 14 assertions recorded</span></td>
+              <td><strong className="ingredient-register__version">v{item.version}</strong><span className="ingredient-register__date">{new Date(item.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span></td>
+              <td><StatusPill status={item.status} /></td>
+              <td><div className="ingredient-register__actions"><button type="button" className="button button--quiet" onClick={() => onToggleDetails(item.id)} aria-expanded={expandedIngredientDetailsId === item.id}>{expandedIngredientDetailsId === item.id ? "Close record" : "Inspect record"}</button><button type="button" className="button button--quiet" onClick={() => onRevise(item)} disabled={item.status === "ARCHIVED"}>New revision</button></div></td>
+            </tr>
+            {expandedIngredientDetailsId === item.id && <tr className="record-details-row"><td colSpan={5}><IngredientRecordDetails ingredient={item} revisions={allIngredients} /></td></tr>}
+          </Fragment>)}</tbody>
+        </table></div>}
+    <p className="ingredient-register__footnote">* “Verified absence” is an evidence assertion, not a guarantee that the ingredient is free from cross-contact. UNKNOWN is not absence. Workflow status records the review lifecycle and is displayed separately.</p>
+  </div>;
 }
+
 function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onRevise, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, expandedRecipeDetailsId, onToggleDetails, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
   recipes: RecipeRevision[];
   allRecipes: RecipeRevision[];
