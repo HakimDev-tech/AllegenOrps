@@ -6,6 +6,7 @@ import { CrossContactRepository, IngredientRepository, RecipeRepository } from "
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
 import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";
 import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
+import { RecipeRevisionForm } from "./presentation/recipes/RecipeRevisionForm";
 import { RecipeAllergenResults } from "./presentation/recipes/RecipeAllergenResults";
 import { calculateRecipeRevision } from "./application/recipes/create-use-cases";
 import { submitRecipe } from "./application/recipes/review-use-cases";
@@ -57,6 +58,7 @@ function App({ database }: AppProps) {
   const [showIngredientForm, setShowIngredientForm] = useState(false);
   const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);
   const [showRecipeForm, setShowRecipeForm] = useState(false);
+  const [recipeRevisionTarget, setRecipeRevisionTarget] = useState<RecipeRevision | null>(null);
   const [calculatingRecipeId, setCalculatingRecipeId] = useState<string | null>(null);
   const [submittingRecipeId, setSubmittingRecipeId] = useState<string | null>(null);
   const [expandedRecipeId, setExpandedRecipeId] = useState<string | null>(null);
@@ -179,7 +181,8 @@ function App({ database }: AppProps) {
             recipes={currentRecipes}
             allRecipes={recipes}
             ingredients={ingredients}
-            onAdd={() => setShowRecipeForm(true)}
+            onAdd={() => { setRecipeRevisionTarget(null); setShowRecipeForm(true); }}
+            onRevise={recipe => { setShowRecipeForm(false); setRecipeRevisionTarget(recipe); }}
             onCalculate={handleCalculateRecipe}
             onSubmit={handleSubmitRecipe}
             submittingRecipeId={submittingRecipeId}
@@ -193,6 +196,7 @@ function App({ database }: AppProps) {
             onDismissNotice={() => setCalculationNotice(null)}
           />}
           {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setActionNotice("Recipe draft created. Allergen calculation and approval remain separate steps."); setRefreshKey(value => value + 1); }} />}
+          {page === "recipes" && recipeRevisionTarget && <RecipeRevisionForm key={recipeRevisionTarget.id} source={recipeRevisionTarget} ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setRecipeRevisionTarget(null)} onSaved={revision => { setRecipeRevisionTarget(null); setActionNotice(`Recipe revision ${revision.name} · v${revision.version} saved as DRAFT. Recalculation and human approval are still required.`); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewQueue ingredients={pendingIngredients} recipes={pendingRecipes} allIngredients={ingredients} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
           {page === "cross-contact" && <CrossContactPage records={crossContactRows} recipes={currentRecipes} repository={repositories.crossContacts} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
           {page === "exports" && <ExportCenterPage ingredients={ingredients} recipes={currentRecipes} crossContacts={crossContactRows} />}
@@ -314,11 +318,12 @@ function IngredientsPage({ ingredients, allIngredients, expandedIngredientDetail
           </Fragment>)}</tbody></table></div>}
   </>;
 }
-function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, expandedRecipeDetailsId, onToggleDetails, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
+function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onRevise, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, expandedRecipeDetailsId, onToggleDetails, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
   recipes: RecipeRevision[];
   allRecipes: RecipeRevision[];
   ingredients: IngredientRevision[];
   onAdd: () => void;
+  onRevise: (recipe: RecipeRevision) => void;
   onCalculate: (recipe: RecipeRevision) => void;
   onSubmit: (recipe: RecipeRevision) => void;
   submittingRecipeId: string | null;
@@ -415,7 +420,7 @@ function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onCalculate, onS
               <td className="record-name">{item.name}</td><td>{item.lines.length}</td><td>v{item.version}</td>
               <td>{item.calculatedAssertions.length} / 14</td><td><StatusPill status={item.status} /></td>
               <td><div className="recipe-row-actions">
-                <button type="button" className="button button--quiet" onClick={() => onToggleDetails(item.id)} aria-expanded={expandedRecipeDetailsId === item.id}>{expandedRecipeDetailsId === item.id ? "Hide details" : "Details & history"}</button><button type="button" className="button button--quiet" onClick={() => onToggleResults(item.id)} aria-expanded={expandedRecipeId === item.id}>{expandedRecipeId === item.id ? "Hide results" : "View results"}</button>
+                <button type="button" className="button button--quiet" onClick={() => onToggleDetails(item.id)} aria-expanded={expandedRecipeDetailsId === item.id}>{expandedRecipeDetailsId === item.id ? "Hide details" : "Details & history"}</button><button type="button" className="button button--quiet" onClick={() => onToggleResults(item.id)} aria-expanded={expandedRecipeId === item.id}>{expandedRecipeId === item.id ? "Hide results" : "View results"}</button>{item.status !== "REVIEW_REQUIRED" && item.status !== "SUPERSEDED" && <button type="button" className="button button--quiet" onClick={() => onRevise(item)}>New revision</button>}
                 {item.status === "DRAFT" && <><button type="button" className="button button--quiet" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null || submittingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate allergens"}</button>{item.calculatedAssertions.length === 14 && <button type="button" className="button button--primary" onClick={() => onSubmit(item)} disabled={submittingRecipeId !== null || calculatingRecipeId !== null}>{submittingRecipeId === item.id ? "Submitting…" : "Submit for review"}</button>}</>}
               </div></td>
             </tr>
