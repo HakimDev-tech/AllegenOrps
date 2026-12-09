@@ -49,7 +49,7 @@ The production build generates a same-origin service worker and precaches the ap
 - [Offer and licensing](docs/OFFER_AND_LICENSING.md)
 - [Proprietary EULA draft — legal review only](docs/PROPRIETARY_EULA_DRAFT.md)
 - [Preliminary full dependency licence inventory](docs/THIRD_PARTY_LICENSE_AUDIT.md)
-- [Production runtime third-party notices](docs/THIRD_PARTY_NOTICES.md)
+- [Production runtime third-party notices](THIRD_PARTY_NOTICES.md)
 - [V1 product completion and release-candidate record](docs/RELEASE_CANDIDATE.md)
 - [Intellectual-property chain-of-title review](docs/CHAIN_OF_TITLE_AUDIT.md)
 - [Repository provenance and third-party rights audit](docs/PROVENANCE_AUDIT.md)
