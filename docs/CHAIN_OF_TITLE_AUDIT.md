@@ -44,10 +44,20 @@ Before a paid release, determine:
 - [ ] Confirm that the named copyright holder owns all original application code and visual assets, or has written assignments/licences from all other contributors.
 - [ ] Confirm provenance and commercial-use rights for the SVG icon and every other visual/text asset.
 - [ ] Confirm no code was copied from projects with incompatible licences.
-- [ ] Review GitHub forks, releases, tags, public archives and prior customer/evaluator distributions.
+- [x] GitHub repository metadata reports zero forks and zero network forks; the releases endpoint returned an empty list on 9 December 2026.
+- [ ] Tags could not be conclusively enumerated: the Git tags/refs endpoint was unavailable during this inspection. External mirrors, archives, downloads and prior customer/evaluator distributions also remain unverified.
 - [ ] Decide whether the repository will become private before any future proprietary source is pushed. A proprietary licence notice does not hide a public repository.
 - [ ] Obtain legal advice on the effect of prior MIT distributions and the planned prospective proprietary model.
 
-## 6. Additional audit findings\n\n- The owner confirmed both Git author identities refer to the same person; this is a self-declaration, not independent proof.\n- The reviewed SVG app icon has no embedded author, source or licence record; its provenance remains unverified.\n- Search of the indexed default-branch source found no obvious bundled WOFF/TTF/PNG/WebP assets, remote font imports or embedded image data URLs. This is not a complete branch/build inventory.\n- The dependency scan remains metadata-only; actual licence and NOTICE texts and the production-only dependency tree have not been audited.\n- The proprietary notice's use of “confidential” is potentially misleading while the repository and branch are public.\n- External forks, tags, releases, archives and prior recipients were not exhaustively enumerated.\n\n## 7. Commercial release decision
+## 6. Additional audit findings
+
+- The owner confirmed both Git author identities refer to the same person; this is a self-declaration, not independent proof.
+- The reviewed SVG app icon has no embedded author, source or licence record; its provenance remains unverified.
+- Search of the indexed default-branch source found no obvious bundled WOFF/TTF/PNG/WebP assets, remote font imports or embedded image data URLs. This is not a complete branch/build inventory.
+- The dependency scan remains metadata-only; actual licence and NOTICE texts and the production-only dependency tree have not been audited.
+- The proprietary notice no longer describes the source as “confidential”; the repository and branch remain publicly accessible.
+- GitHub metadata reports zero forks and no published releases at audit time. Tags and external distributions remain unverified.
+
+## 7. Commercial release decision
 
 Do not make a claim of exclusive ownership or distribute a paid proprietary build until the outstanding chain-of-title items are confirmed and documented. Preserve historical MIT notices and all third-party rights.
