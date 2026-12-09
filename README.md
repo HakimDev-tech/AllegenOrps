@@ -5,7 +5,7 @@ Offline-first allergen operations for independent food businesses. V1 reference 
 > This is an operational recordkeeping aid, not a food-safety certificate, legal advice, cross-contact assessment or guarantee of allergen absence. Regulatory content requires specialist review before release.
 
 ## Status
-Private development preview. The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register, validated JSON workspace backup/restore, 14-category recipe matrices, ingredient/cross-contact CSV registers, browser print-to-PDF workflow and production offline app shell are implemented. Real-browser lifecycle, offline reload and IndexedDB persistence have been verified in Chromium, Firefox and WebKit. Responsive checks and automated axe WCAG 2.1 A/AA scans pass on all primary routes and record-creation forms. Regulatory specialist review and commercial validation remain outstanding. Not production-ready.
+Public technical preview: https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/ . The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register, validated JSON workspace backup/restore, 14-category recipe matrices, ingredient/cross-contact CSV registers, browser print-to-PDF workflow and production offline app shell are implemented. Real-browser lifecycle, offline reload and IndexedDB persistence have been verified in Chromium, Firefox and WebKit. Responsive checks and automated axe WCAG 2.1 A/AA scans pass on all primary routes and record-creation forms. Regulatory specialist review and commercial validation remain outstanding. This is not production-ready; do not enter real business data.
 
 ## Stack
 React 19, TypeScript strict, Vite, Zod, Vitest. Domain code is independent of React and browser persistence.
@@ -20,6 +20,11 @@ corepack pnpm@10.34.9 test
 corepack pnpm@10.34.9 run build
 ```
 
+## Preview pages
+- [Product presentation](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/product/)
+- [Operator guide](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/product/guide.html)
+- [Open application](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/)
+
 ## Offline behavior
 The production build generates a same-origin service worker and precaches the application shell and generated static assets. After the first successful online load and service-worker installation, subsequent navigations can load the app shell without a network connection. Workspace records remain in browser IndexedDB. The first visit still requires a network connection; browser storage eviction, private browsing restrictions and clearing site data can remove local data. CSV/JSON downloads and print-to-PDF remain browser-managed operations.
 
@@ -31,7 +36,15 @@ The production build generates a same-origin service worker and precaches the ap
 - [Cross-contact register](docs/CROSS_CONTACT.md)
 - [Operational exports](docs/EXPORTS.md)
 - [Development](docs/DEVELOPMENT.md)
+- [Distribution and installation](docs/DISTRIBUTION.md)
 - [Stage 14.1 technical release audit](docs/RELEASE_AUDIT_14_1.md)
+- [Stage 14 completion status](docs/STAGE_14_COMPLETION_STATUS.md)
+- [Commercial presentation assets](docs/COMMERCIAL_PRESENTATION.md)
+- [Offer and licensing](docs/OFFER_AND_LICENSING.md)
+- [Payment and legal review](docs/PAYMENT_AND_LEGAL.md)
+- [Support operations](docs/SUPPORT_OPERATIONS.md)
+- [Pilot validation plan](docs/PILOT_VALIDATION.md)
+- [Initial pilot prospects](docs/PILOT_PROSPECTS.md)
 - [Product scope](docs/PRODUCT_SCOPE.md)
 - [Operator guide](docs/USER_GUIDE.md)
 - [England regulatory review](docs/REGULATORY_REVIEW.md)

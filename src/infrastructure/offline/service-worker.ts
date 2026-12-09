@@ -37,6 +37,10 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
+    // Only the application entry points belong in the app-shell cache.
+    // Public static pages (for example /product/) must not overwrite index.html.
+    if (url.pathname !== "/" && url.pathname !== "/index.html") return;
+
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {

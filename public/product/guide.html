@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="AllergenOps technical preview installation and operator guide.">
+  <link rel="stylesheet" href="/product/site.css">
+  <title>Operator guide — AllergenOps</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="/product/"><span class="mark">A</span><span>allergen<span class="wordmark-light">ops</span></span></a>
+    <nav aria-label="Main navigation"><a href="/product/">Product</a><a href="#start">Getting started</a><a href="#records">Records</a><a href="#limits">Limitations</a></nav>
+    <a class="top-link" href="/">Open preview ↗</a>
+  </header>
+  <main class="guide">
+    <section class="guide-head"><p class="eyebrow">OPERATOR DOCUMENTATION · TECHNICAL PREVIEW</p><h1>Start with a clear<br><em>recording process.</em></h1><p class="hero-lede">This guide explains the intended workflow. The preview is for evaluation with synthetic data only, not live food-business operations.</p></section>
+    <section class="guide-section" id="start"><p class="eyebrow">01 / INSTALLATION</p><h2>Install and prepare the workspace</h2><ol><li>Open the preview URL while connected to the internet.</li><li>Wait for the application and service worker to finish loading.</li><li>Install through the browser's install command where available, or add the site to the home screen on mobile.</li><li>Reopen the app online once before testing offline use.</li><li>Create a workspace backup before testing restore behavior.</li></ol><p>Offline access is available only after the first successful online load and service-worker installation. Different browser profiles and deployment URLs have separate local workspaces.</p></section>
+    <section class="guide-section" id="records"><p class="eyebrow">02 / OPERATING MODEL</p><h2>Record, compose, review</h2><div class="guide-grid"><article><span>INGREDIENTS</span><h3>Keep evidence attached</h3><p>Create an ingredient record, record the supplier evidence and enter only allergen assertions supported by the available information. Unknown must remain unknown; do not infer absence.</p></article><article><span>RECIPES</span><h3>Review the exact revision</h3><p>Compose recipes from the intended ingredient and sub-recipe revisions. Check the calculated 14-category matrix and submit the record for human review. Changes can affect dependent recipes.</p></article><article><span>CROSS-CONTACT</span><h3>Maintain a separate register</h3><p>Record operator-assessed cross-contact controls separately from recipe composition. The application does not calculate or certify cross-contact risk.</p></article></div></section>
+    <section class="guide-section" id="backup"><p class="eyebrow">03 / DATA AND BACKUP</p><h2>Your browser holds the workspace</h2><ul><li>Records are stored locally in browser IndexedDB.</li><li>There is no account, cloud synchronisation or central recovery service.</li><li>Export a JSON backup regularly and store it separately under your own access controls.</li><li>Backups are plaintext and are not encrypted by the application.</li><li>Restore replaces the current workspace; it does not merge data.</li><li>Clearing browser data, storage eviction or device loss can permanently remove local records.</li></ul></section>
+    <section class="guide-section" id="limits"><p class="eyebrow">04 / IMPORTANT LIMITATIONS</p><h2>What this tool does not establish</h2><p>AllergenOps is not a food-safety certificate, regulatory approval, legal opinion or guarantee that a food is safe or allergen-free. It does not analyse food, verify supplier documents, inspect production, measure or predict cross-contact, generate PPDS labels, replace staff training or determine what information must be given to a consumer.</p><p>The food business operator remains responsible for supplier checks, recipe accuracy, process controls, staff training, food classification and consumer information. Escalate missing or conflicting evidence; never provide unsupported assurances.</p><p class="guide-warning">Do not use this public technical preview for real customer, supplier, employee or commercially sensitive records.</p></section>
+  </main>
+  <footer class="footer"><a class="wordmark" href="/product/"><span class="mark">A</span><span>allergen<span class="wordmark-light">ops</span></span></a><span>V1 · ENGLAND PROFILE · TECHNICAL PREVIEW</span><a href="/">Open application ↗</a></footer>
+</body>
+</html>

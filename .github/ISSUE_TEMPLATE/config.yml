@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Internal support and incident handling
+    url: https://github.com/HakimDev-tech/AllegenOrps/blob/feat/14-2-distribution-readiness/docs/SUPPORT_OPERATIONS.md
+    about: Internal repository guidance. This is not a public customer-support channel.
