@@ -2,13 +2,12 @@ AllergenOps — Proprietary Software
 
 Copyright (c) 2026 Abdelhakim K. All rights reserved.
 
-This repository version and the original AllergenOps source code are proprietary
-and confidential to the extent permitted by applicable law, except for third-party
-components identified in their respective licence notices.
-
-No permission is granted to use, reproduce, modify, distribute, sublicense,
-publish, or commercially exploit this software without a separate written
-licence from the copyright holder.
+The source code in this repository is publicly accessible. Public accessibility
+does not, by itself, grant additional licence permissions. Except for rights
+already granted under the historical MIT License and rights applicable to
+third-party components, no permission is granted to use, reproduce, modify,
+distribute, sublicense, publish, or commercially exploit this software without
+a separate written licence from the copyright holder.
 
 This notice applies prospectively to versions first distributed under this
 notice. It does not revoke or narrow permissions already granted under the MIT
