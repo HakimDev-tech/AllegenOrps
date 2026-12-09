@@ -11,7 +11,7 @@ Public technical preview: https://allergenops-git-feat-14-954663-abdelhakimkouma
 
 The intended licensing model for future commercial releases is proprietary, following the owner's decision on 9 December 2026. The current feature branch carries a prospective proprietary notice in `LICENSE` and preserves the former MIT notice in `LICENSE-MIT-LEGACY.md`.
 
-**Important:** previously distributed copies carrying the MIT licence retain the rights granted under that licence. This change is not retroactive. The repository is publicly accessible, and historical source remains available. No paid EULA has been approved; the draft in `docs/PROPRIETARY_EULA_DRAFT.md` is for legal review only. Do not accept payments, distribute a paid build or represent the product as commercially licensed until the chain-of-title, third-party licence audit, seller eligibility and final EULA are approved.
+**Important:** previously distributed copies carrying the MIT licence retain the rights granted under that licence. This change is not retroactive. The repository and its source remain publicly accessible; the proprietary notice does not make the source confidential. No paid EULA has been approved; the draft in `docs/PROPRIETARY_EULA_DRAFT.md` is for legal review only. Do not accept payments, distribute a paid build or represent the product as commercially licensed until the chain-of-title, third-party licence audit, seller eligibility and final EULA are approved.
 
 ## Stack
 React 19, TypeScript strict, Vite, Zod, Vitest. Domain code is independent of React and browser persistence.
@@ -49,7 +49,8 @@ The production build generates a same-origin service worker and precaches the ap
 - [Offer and licensing](docs/OFFER_AND_LICENSING.md)
 - [Proprietary EULA draft — legal review only](docs/PROPRIETARY_EULA_DRAFT.md)
 - [Preliminary third-party licence inventory](docs/THIRD_PARTY_LICENSE_AUDIT.md)
-- [Intellectual-property chain-of-title review](docs/CHAIN_OF_TITLE_AUDIT.md)\n- [Repository provenance and third-party rights audit](docs/PROVENANCE_AUDIT.md)
+- [Intellectual-property chain-of-title review](docs/CHAIN_OF_TITLE_AUDIT.md)
+- [Repository provenance and third-party rights audit](docs/PROVENANCE_AUDIT.md)
 - [Payment and legal review](docs/PAYMENT_AND_LEGAL.md)
 - [Support operations](docs/SUPPORT_OPERATIONS.md)
 - [Pilot validation plan](docs/PILOT_VALIDATION.md)
