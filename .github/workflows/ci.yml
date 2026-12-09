@@ -78,8 +78,11 @@ jobs:
             }
           done
 
-      - name: Verify release archive checksum
-        run: sha256sum --check allergenops-v1-candidate.tar.gz.sha256
+      - name: Verify release archive checksum and embedded manifest
+        run: |
+          sha256sum --check allergenops-v1-candidate.tar.gz.sha256
+          tar -xOf allergenops-v1-candidate.tar.gz release-manifest.txt > extracted-release-manifest.txt
+          diff -u release-manifest.txt extracted-release-manifest.txt
 
       - name: Upload release candidate and checksum
         uses: actions/upload-artifact@v4
