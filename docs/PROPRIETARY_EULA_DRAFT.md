@@ -84,7 +84,7 @@ Do not publish a blanket “as is” disclaimer or liability exclusion without j
 
 ## 9. Payment, cancellation and refunds
 
-The order page and final agreement must state the total price, currency, applicable taxes, seller/Merchant of Record, payment method, refund rules and cancellation rights.
+The marketplace listing, platform checkout and final agreement must consistently state the total price, currency, applicable taxes, contractual seller/Merchant of Record (as defined by the platform arrangement), payment method, refund rules and cancellation rights. The final EULA must identify the relevant platform and explain which party handles payment, refunds and customer support.
 
 For UK consumer digital content, the checkout must implement the legally required information, express consent to immediate supply where applicable, acknowledgement concerning loss of the cancellation right, and durable confirmation. Business-to-business and consumer transactions must not be conflated.
 
@@ -112,7 +112,7 @@ The customer must receive a durable confirmation identifying:
 
 ## Approval checklist
 
-- [ ] Seller legal identity, legal capacity and business registration confirmed.
+- [ ] Seller legal identity, legal capacity and business registration confirmed for the selected marketplace/store.
 - [ ] Seller-side tax, accounting and foreign-exchange advice obtained.
 - [ ] Target jurisdictions and B2B/B2C sales model defined.
 - [ ] Proprietary code chain of title and contributor rights audited.
@@ -121,7 +121,7 @@ The customer must receive a durable confirmation identifying:
 - [ ] Support, transfer, refund and termination rules approved.
 - [ ] UK digital-content checkout and consumer terms reviewed.
 - [ ] Algerian and target-market counsel reviewed the agreement.
-- [ ] Privacy notice and payment-provider terms aligned.
+- [ ] Marketplace/store seller terms, listing policies, payment/refund allocation and privacy/data-access terms aligned.
 - [ ] Final EULA version number and durable customer acceptance record implemented.
 
 **Until every applicable item is complete, this draft must not be used as a customer contract.**
