@@ -178,7 +178,9 @@ function App({ database }: AppProps) {
             submittingRecipeId={submittingRecipeId}
             calculatingRecipeId={calculatingRecipeId}
             expandedRecipeId={expandedRecipeId}
-            onToggleResults={id => setExpandedRecipeId(current => current === id ? null : id)}
+            expandedRecipeDetailsId={expandedRecipeDetailsId}
+            onToggleDetails={id => { setExpandedRecipeId(null); setExpandedRecipeDetailsId(current => current === id ? null : id); }}
+            onToggleResults={id => { setExpandedRecipeDetailsId(null); setExpandedRecipeId(current => current === id ? null : id); }}
             actionError={recipeActionError}
             calculationNotice={calculationNotice}
             onDismissNotice={() => setCalculationNotice(null)}
