@@ -153,6 +153,7 @@ function App({ database }: AppProps) {
   ];
 
   return <div className="app-frame">
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="sidebar">
       <a className="brand" href="#/overview" aria-label="AllergenOps overview"><span className="brand__symbol">A</span><span className="brand__wordmark">allergen<span>ops</span><small>FOOD OPERATIONS</small></span></a>
       <div className="sidebar__section-label">WORKSPACE</div>
@@ -163,7 +164,7 @@ function App({ database }: AppProps) {
       </nav>
       <div className="sidebar__footer"><div className="local-indicator"><span /> Local database connected</div><p>Offline-first workspace<br />Data stays on this device</p><span className="sidebar__version">ALLERGENOPS · PREVIEW 0.1</span></div>
     </aside>
-    <main className="main-panel">
+    <main id="main-content" className="main-panel" tabIndex={-1}>
       <header className="topbar"><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb__slash">/</span><strong>{navigation.find(item => item.id === page)?.label}</strong></div><div className="topbar__right"><span className="environment-tag">LOCAL WORKSPACE</span><span className="avatar" aria-label="Local operator">OP</span></div></header>
       <div className="page-content">
         {actionNotice && <div className="notice notice--success action-notice" role="status" aria-live="polite"><span>{actionNotice}</span><button type="button" className="button button--quiet" onClick={() => setActionNotice(null)} aria-label="Dismiss notification">Dismiss</button></div>}
