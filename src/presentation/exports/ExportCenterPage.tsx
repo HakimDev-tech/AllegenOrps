@@ -114,40 +114,49 @@ export function ExportCenterPage({ ingredients, recipes, crossContacts }: {
   }
 
   const latestContacts = latestCrossContactRecords(crossContacts);
-  return <>
-    <div className="page-heading"><div><div className="eyebrow">WORKSPACE / OPERATIONAL DOCUMENTS</div><h1>Exports &amp; allergen matrices</h1>
+  const approvedRecipes = exportableRecipes.filter(item => item.status === "APPROVED").length;
+  const currentSnapshots = exportableRecipes.filter(item => item.calculationVersion === RECIPE_CALCULATION_VERSION && item.calculatedAssertions.length === ALLERGENS.length && new Set(item.calculatedAssertions.map(assertion => assertion.allergenId)).size === ALLERGENS.length).length;
+  return <div className="export-center">
+    <div className="page-heading export-center__heading"><div><div className="eyebrow">WORKSPACE / DOCUMENT CONTROL</div><h1>Export center</h1>
       <p>Generate traceable local CSV registers and print-ready recipe matrices for operational review.</p></div></div>
-    <div className="notice notice--warning" role="note">
+    <section className="export-center__summary" aria-label="Export inventory">
+      <div className="export-center__summary-lead"><span>DOCUMENT INVENTORY</span><strong>{(exportableRecipes.length + ingredients.length + latestContacts.length).toString().padStart(2, "0")}</strong><small>records available for export</small></div>
+      <div className="export-center__metric"><span>RECIPE REVISIONS</span><strong>{exportableRecipes.length}</strong><small>{approvedRecipes} approved</small></div>
+      <div className="export-center__metric"><span>INGREDIENT REVISIONS</span><strong>{ingredients.length}</strong><small>allergen assertion records</small></div>
+      <div className="export-center__metric"><span>CROSS-CONTACT</span><strong>{latestContacts.length}</strong><small>latest record revisions</small></div>
+      <div className="export-center__metric export-center__metric--snapshot"><span>CURRENT SNAPSHOTS</span><strong>{currentSnapshots}/{exportableRecipes.length}</strong><small>recipe calculation versions</small></div>
+    </section>
+    <div className="export-center__notice notice notice--warning" role="note">
       Exports reflect the records currently loaded in this browser. They are point-in-time operational documents, not legal labels, safety certificates or proof that cross-contact is controlled.
     </div>
     {error && <div className="notice notice--error" role="alert">{error}</div>}
     {message && <div className="notice notice--success" role="status">{message}</div>}
-    <section className="export-section">
-      <div className="export-section__heading"><div><div className="eyebrow">01 / RECIPE MATRIX</div><h2>Print a recipe allergen matrix</h2>
+    <section className="export-center__section export-section">
+      <div className="export-section__heading export-center__section-heading"><div><div className="export-center__section-index">01 <span>/</span> RECIPE MATRIX</div><h2>Print a recipe allergen matrix</h2>
         <p>Includes all 14 categories, composition states, source ingredient revisions, workflow status and separate matching cross-contact declarations.</p></div></div>
       {exportableRecipes.length === 0 ? <p className="export-empty">No non-superseded recipe revisions are available to print.</p> : <>
-        <label className="field export-recipe-select"><span>Recipe revision</span><select value={selectedRecipe?.id ?? ""} onChange={event => setSelectedRecipeId(event.target.value)}>{exportableRecipes.map(recipe => <option key={recipe.id} value={recipe.id}>{recipe.name} · v{recipe.version} · {recipe.status}</option>)}</select></label>
-        {selectedRecipe && <div className="export-selection-meta"><span>Recipe ID: {selectedRecipe.recipeId}</span><span>Revision: v{selectedRecipe.version}</span><span>Status: {selectedRecipe.status}</span><span>Calculated categories: {selectedRecipe.calculatedAssertions.length}/14</span></div>}
-        <button type="button" className="button button--primary" onClick={() => selectedRecipe && runExport(() => printRecipeMatrix(selectedRecipe, ingredients, crossContacts), "Print view opened. Use your browser's Print dialog and select Save as PDF.")}>Open print / Save as PDF</button>
+        <label className="field export-recipe-select export-center__recipe-select"><span>Recipe revision</span><select value={selectedRecipe?.id ?? ""} onChange={event => setSelectedRecipeId(event.target.value)}>{exportableRecipes.map(recipe => <option key={recipe.id} value={recipe.id}>{recipe.name} · v{recipe.version} · {recipe.status}</option>)}</select></label>
+        {selectedRecipe && <div className="export-selection-meta export-center__selection-meta"><span>Recipe ID: {selectedRecipe.recipeId}</span><span>Revision: v{selectedRecipe.version}</span><span>Status: {selectedRecipe.status}</span><span>Calculated categories: {selectedRecipe.calculatedAssertions.length}/14</span></div>}
+        <div className="export-center__print-action"><span>OUTPUT · BROWSER PRINT DIALOG</span><button type="button" className="button button--primary" onClick={() => selectedRecipe && runExport(() => printRecipeMatrix(selectedRecipe, ingredients, crossContacts), "Print view opened. Use your browser's Print dialog and select Save as PDF.")}>Open print / Save as PDF <span aria-hidden="true">↗</span></button></div>
       </>}
     </section>
     <section className="export-section">
-      <div className="export-section__heading"><div><div className="eyebrow">02 / CSV REGISTERS</div><h2>Download structured data</h2><p>UTF-8 CSV with a header row, quoted fields, spreadsheet-formula neutralization and revision identifiers.</p></div></div>
-      <div className="export-action-grid">
-        <article><strong>Recipe allergen matrix</strong><p>One row per recipe revision and allergen category. Missing or incomplete calculation snapshots are flagged; missing categories remain UNKNOWN.</p><span>{exportableRecipes.length} current recipe revisions · {exportableRecipes.length * ALLERGENS.length} matrix rows</span>
+      <div className="export-section__heading"><div><div className="export-center__section-index">02 <span>/</span> CSV REGISTERS</div><h2>Download structured data</h2><p>UTF-8 CSV with a header row, quoted fields, spreadsheet-formula neutralization and revision identifiers.</p></div></div>
+      <div className="export-center__action-grid export-action-grid">
+        <article className="export-center__action export-center__action--recipe"><div className="export-center__action-top"><span>CSV / 01</span><span aria-hidden="true">↗</span></div><strong>Recipe allergen matrix</strong><p>One row per recipe revision and allergen category. Missing or incomplete calculation snapshots are flagged; missing categories remain UNKNOWN.</p><span>{exportableRecipes.length} current recipe revisions · {exportableRecipes.length * ALLERGENS.length} matrix rows</span>
           <button type="button" className="button button--quiet" disabled={exportableRecipes.length === 0} onClick={() => runExport(() => downloadCsv("allergenops-recipe-allergen-matrix.csv", buildRecipeMatrixRows(exportableRecipes, ingredients)), "Recipe allergen matrix CSV downloaded.")}>Download recipe matrix CSV</button></article>
-        <article><strong>Ingredient allergen register</strong><p>One row per ingredient revision and allergen category, including supplier and evidence provenance.</p><span>{ingredients.length} ingredient revisions · {ingredients.length * ALLERGENS.length} assertion rows</span>
+        <article className="export-center__action export-center__action--ingredient"><div className="export-center__action-top"><span>CSV / 02</span><span aria-hidden="true">↗</span></div><strong>Ingredient allergen register</strong><p>One row per ingredient revision and allergen category, including supplier and evidence provenance.</p><span>{ingredients.length} ingredient revisions · {ingredients.length * ALLERGENS.length} assertion rows</span>
           <button type="button" className="button button--quiet" disabled={ingredients.length === 0} onClick={() => runExport(() => downloadCsv("allergenops-ingredient-allergen-register.csv", buildIngredientMatrixRows(ingredients)), "Ingredient allergen register CSV downloaded.")}>Download ingredient CSV</button></article>
-        <article><strong>Cross-contact register</strong><p>Latest revision per record, with lifecycle status, scenario, declared controls, owner, review date and evidence reference.</p><span>{latestContacts.length} current cross-contact records</span>
+        <article className="export-center__action export-center__action--contact"><div className="export-center__action-top"><span>CSV / 03</span><span aria-hidden="true">↗</span></div><strong>Cross-contact register</strong><p>Latest revision per record, with lifecycle status, scenario, declared controls, owner, review date and evidence reference.</p><span>{latestContacts.length} current cross-contact records</span>
           <button type="button" className="button button--quiet" disabled={latestContacts.length === 0} onClick={() => runExport(() => downloadCsv("allergenops-cross-contact-register.csv", buildCrossContactRows(crossContacts)), "Cross-contact register CSV downloaded.")}>Download cross-contact CSV</button></article>
       </div>
     </section>
-    <section className="data-management-notes"><h2>Interpretation and limitations</h2><ul>
+    <section className="export-center__notes data-management-notes"><h2>Interpretation and limitations</h2><ul>
       <li>Recipe composition and cross-contact are exported as separate sections and separate CSV datasets. They must not be merged into a single allergen conclusion.</li>
       <li>Missing allergen assertions export as UNKNOWN. An absent calculation or outdated engine version is flagged as not current; it is not silently treated as a valid negative result.</li>
       <li>Recipe and ingredient revision IDs are retained so an export can be traced to the exact local snapshots. The export itself is not digitally signed.</li>
       <li>CSV files contain operational data in plaintext. Store and distribute them under the establishment's document-control and access procedures.</li>
       <li>The PDF workflow uses the browser print dialog. Choose “Save as PDF”; page layout and printer settings are controlled by the browser.</li>
     </ul></section>
-  </>;
+  </div>;
 }
