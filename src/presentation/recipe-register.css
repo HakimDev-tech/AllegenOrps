@@ -1,0 +1,56 @@
+/* UI-07 — recipe register: formulation ledger and explicit control separation. */
+.recipe-register{display:grid;gap:25px}
+.recipe-register__summary{display:grid;grid-template-columns:minmax(190px,1.35fr) repeat(4,minmax(105px,1fr));border:1px solid var(--ao-rule);background:var(--ao-chalk)}
+.recipe-register__summary-lead,.recipe-register__metric{min-height:112px;padding:16px 17px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.recipe-register__summary-lead{background:var(--ao-ink);color:var(--ao-chalk)}
+.recipe-register__kicker{color:var(--ao-muted);font:700 9px/1.4 var(--font-mono);letter-spacing:1.05px}
+.recipe-register__summary-lead .recipe-register__kicker{color:#c0c9c1}
+.recipe-register__summary-lead>strong{margin-top:6px;font:500 43px/.95 var(--font-sans);letter-spacing:-2.5px;font-variant-numeric:tabular-nums}
+.recipe-register__summary-lead>small{margin-top:7px;color:#c0c9c1;font-size:10px}
+.recipe-register__metric{border-left:1px solid var(--ao-rule)}
+.recipe-register__metric>span{color:var(--ao-muted);font:700 8px/1.4 var(--font-mono);letter-spacing:.9px}
+.recipe-register__metric>strong{margin-top:9px;color:var(--ao-ink);font:600 29px/1 var(--font-sans);font-variant-numeric:tabular-nums}
+.recipe-register__metric>small{margin-top:6px;color:var(--ao-muted);font-size:9px}
+.recipe-register__metric--review>strong{color:#8b5c13}.recipe-register__metric--calculated>strong{color:var(--ao-forest)}
+.recipe-register__ledger{min-width:0;border:1px solid var(--ao-rule);background:var(--ao-chalk)}
+.recipe-register__ledger-head{min-height:76px;padding:17px 19px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--ao-rule)}
+.recipe-register__ledger-head h2{margin:5px 0 0;color:var(--ao-ink);font-size:19px;font-weight:620;letter-spacing:-.55px}
+.recipe-register__ledger-meta{display:flex;align-items:center;gap:10px;color:var(--ao-muted)}
+.recipe-register__ledger-meta strong{color:var(--ao-ink);font:600 24px/1 var(--font-sans);font-variant-numeric:tabular-nums}
+.recipe-register__ledger-meta span{font-size:9px;line-height:1.45}
+.recipe-register__toolbar{padding:17px 19px 12px;display:flex;justify-content:space-between;align-items:center;gap:18px}
+.recipe-register__toolbar p{margin:5px 0 0;color:var(--ao-muted);font-size:10px;line-height:1.5}
+.recipe-register__toolbar .button{flex:0 0 auto}
+.recipe-register__legend{min-height:39px;padding:0 19px;display:flex;flex-wrap:wrap;align-items:center;gap:16px;border-top:1px solid #e6e5dc;color:var(--ao-muted);font-size:9px}
+.recipe-register__legend>span{display:inline-flex;align-items:center;gap:6px}
+.recipe-register__legend-mark{width:8px;height:8px;display:inline-block;border-radius:50%}
+.recipe-register__legend-mark--calculated{background:#47745d}.recipe-register__legend-mark--workflow{background:#b88736}
+.recipe-register__legend-note{margin-left:auto;color:#6a746d}
+.recipe-register .calculation-feedback,.recipe-register .notice--error{margin:12px 18px}
+.recipe-register__table-wrap{width:100%;overflow-x:auto;border-top:1px solid var(--ao-rule)}
+.recipe-register__table{width:100%;min-width:930px;border-collapse:collapse;text-align:left}
+.recipe-register__table thead{background:#f1f0e8}
+.recipe-register__table th{padding:10px 13px;color:#657168;border-bottom:1px solid var(--ao-rule);font:700 8px/1.4 var(--font-mono);letter-spacing:.75px;white-space:nowrap}
+.recipe-register__table td{padding:13px;border-bottom:1px solid #e8e7de;color:#4f5b53;vertical-align:middle;font-size:10px}
+.recipe-register__row:hover{background:#f7f6f0}
+.recipe-register__name{color:var(--ao-ink);font-size:12px;font-weight:680;line-height:1.35}
+.recipe-register__composition{margin-top:4px;color:#52665a;font-size:9px;font-weight:650}
+.recipe-register__components{max-width:245px;margin-top:4px;overflow:hidden;color:#778078;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.recipe-register__calculation{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.recipe-register__calculation strong{font:650 10px/1.2 var(--font-mono);font-variant-numeric:tabular-nums}
+.recipe-register__calculation span{color:#788178;font-size:9px}
+.recipe-register__calculation--complete strong{color:#245b43}.recipe-register__calculation--incomplete strong{color:#76551b}
+.recipe-register__version{display:block;color:var(--ao-ink);font:650 11px/1.2 var(--font-mono)}
+.recipe-register__date{display:block;margin-top:5px;color:#788178;font-size:9px;white-space:nowrap}
+.recipe-register__workflow{display:inline-flex;max-width:100%;padding:4px 6px;border:1px solid transparent;font:650 8px/1.35 var(--font-mono);letter-spacing:.25px;white-space:nowrap}
+.recipe-register__workflow--draft{color:#46515b;background:#e9edf0}.recipe-register__workflow--review{color:#754b0b;background:#fff1d5}.recipe-register__workflow--approved{color:#155844;background:#e3f1ea}.recipe-register__workflow--rejected{color:#922d27;background:#fbe9e6}.recipe-register__workflow--superseded{color:#5e625f;background:#eceDE9}
+.recipe-register__actions{display:flex;flex-wrap:wrap;align-items:center;gap:3px;min-width:250px}
+.recipe-register__actions .button{min-height:28px;padding:4px 7px;font-size:9px}
+.recipe-register__actions .button--primary{padding-inline:9px}.recipe-register__action-calculate{color:var(--ao-forest)}
+.recipe-register__footnote{margin:0;padding:12px 18px 14px;border-top:1px solid #e6e5dc;color:#6b756d;font-size:9px;line-height:1.6}
+.recipe-register .record-details-row>td,.recipe-register .recipe-results-row>td{padding:0;background:#f5f4ed}
+.recipe-register .record-details{margin:14px}
+@media(max-width:1050px){.recipe-register__summary{grid-template-columns:repeat(4,minmax(0,1fr))}.recipe-register__summary-lead{grid-column:1/-1;min-height:88px}.recipe-register__metric{min-height:92px}.recipe-register__metric:nth-child(2){border-left:0}}
+@media(max-width:700px){.recipe-register{gap:19px}.recipe-register__summary{grid-template-columns:repeat(2,minmax(0,1fr))}.recipe-register__summary-lead{grid-column:1/-1;min-height:82px}.recipe-register__metric{min-height:82px;padding:12px;border-top:1px solid var(--ao-rule)}.recipe-register__metric:nth-child(2),.recipe-register__metric:nth-child(4){border-left:0}.recipe-register__metric>strong{margin-top:6px;font-size:25px}.recipe-register__ledger-head{padding:14px}.recipe-register__ledger-head h2{font-size:17px}.recipe-register__ledger-meta{gap:7px}.recipe-register__ledger-meta strong{font-size:20px}.recipe-register__ledger-meta span{font-size:8px}.recipe-register__toolbar{align-items:flex-start;padding:14px}.recipe-register__toolbar p{max-width:210px}.recipe-register__toolbar .button{padding:8px 9px;font-size:9px;white-space:nowrap}.recipe-register__legend{padding:9px 14px;gap:9px 13px}.recipe-register__legend-note{width:100%;margin-left:0}.recipe-register .calculation-feedback,.recipe-register .notice--error{margin:10px}.recipe-register__footnote{padding-inline:13px}}
+@media(prefers-reduced-motion:reduce){.recipe-register__row{transition:none}}
+@media(forced-colors:active){.recipe-register__summary,.recipe-register__ledger{border:1px solid CanvasText}.recipe-register__summary-lead{border:1px solid CanvasText}.recipe-register__workflow{border:1px solid currentColor}.recipe-register__table th,.recipe-register__table td{border-color:CanvasText}}
