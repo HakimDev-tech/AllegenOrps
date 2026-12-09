@@ -1,14 +1,16 @@
 # UI-15 — Calculation snapshot accuracy
 
 ## Finding
-The recipe register previously treated any snapshot with 14 entries as complete. That did not prove the entries represented 14 distinct regulated allergen categories or that the snapshot used the current calculation engine version. The application review use case already independently rejected stale or mismatched snapshots, but the UI could still display them as complete and expose the submit action.
+The recipe register previously treated any snapshot with 14 entries as complete. That did not prove the entries represented 14 distinct regulated allergen categories or that the snapshot used the current calculation engine version. The same weaker readiness checks also remained in the review queue and export center, creating inconsistent status across the operational workflow.
 
 ## Implementation
-- Added `isCurrentCalculationSnapshot` as a presentation helper.
-- A current snapshot now requires the current calculation engine version, exactly 14 entries, 14 distinct allergen IDs and coverage of every catalog category.
+- Added `isCurrentCalculationSnapshot` as the shared presentation readiness helper.
+- A current snapshot requires the current calculation engine version, exactly 14 entries, 14 distinct allergen IDs and coverage of every catalog category.
 - Recipe summary counts only current complete snapshots.
-- The recipe row distinguishes a current snapshot, a snapshot requiring refresh and a missing calculation.
-- The submit-for-review action is exposed only when the UI readiness criteria are met. The application use case remains the authoritative check and recomputes against the current dependency graph.
+- The recipe register distinguishes current, stale/incomplete and missing calculations; submit-for-review is available only for a current snapshot.
+- The review queue uses the same criterion, labels stale or incomplete snapshots accurately and disables recipe approval until recalculation. The application use case remains the authoritative check and independently recomputes against the current dependency graph.
+- Export inventory and print/PDF warning logic use the same criterion, preventing duplicate or extra category IDs from being presented as a complete calculation.
+- CSV generation already checked exact count, distinct IDs and full catalogue coverage; it remains aligned with the shared rule.
 
 ## Tests
 - Current engine + 14 distinct categories.
@@ -18,7 +20,7 @@ The recipe register previously treated any snapshot with 14 entries as complete.
 - Extra assertion entry.
 
 ## Regression boundary
-Presentation readiness only. No domain calculations, persisted values, review decisions, recipe revisions, audit events, or export formats changed.
+Presentation readiness and export warning accuracy only. No domain calculations, persisted values, review decisions, recipe revisions, audit events, or export data schemas changed.
 
 ## Validation
-Automated CI pending. Browser verification remains required.
+The first CI attempt exposed a missing closing parenthesis in a new unit test. That syntax defect was corrected. A subsequent run passed typecheck, unit tests, production build and archive verification before its final artifact-upload step was cancelled by a newer branch update. CI is running again against the latest branch head. Browser verification remains required.
