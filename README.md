@@ -32,6 +32,8 @@ The production build generates a same-origin service worker and precaches the ap
 - [Operational exports](docs/EXPORTS.md)
 - [Development](docs/DEVELOPMENT.md)
 - [Product scope](docs/PRODUCT_SCOPE.md)
+- [Operator guide](docs/USER_GUIDE.md)
+- [England regulatory review](docs/REGULATORY_REVIEW.md)
 
 ## Invariants
 Unknown is never absence; MAY_CONTAIN remains distinct from CONTAINS; recipe calculations use exact revisions; approved snapshots are never silently rewritten; cross-contact remains separate; exports disclose uncertainty.
