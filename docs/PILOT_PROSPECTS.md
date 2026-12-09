@@ -8,7 +8,7 @@
 - Location: 3 Lansdowne House, Christchurch Road, Boscombe, Bournemouth BH1 3JP, England.
 - Fit hypothesis: long-established family-run bakery with daily baked goods and wholesale/delivery activity; supplier and recipe changes may be relevant.
 - Companies House: company 13550955, active private limited company.
-- Public business contact: tom@idahstheartisanbakery.co.uk; +44 1202 552338.
+- Public contact route: official website contact page (use the published contact form/details; named mailbox intentionally omitted here).
 - Official site: https://idahstheartisanbakery.co.uk/contact-us/
 - Legal entity: https://find-and-update.company-information.service.gov.uk/company/13550955
 
