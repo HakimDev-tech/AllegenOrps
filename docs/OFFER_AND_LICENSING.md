@@ -1,50 +1,72 @@
 # Offer and licensing decision — V1
 
-## Current public offer
+**Owner decision (9 December 2026):** Option 2 selected — AllergenOps is intended to become proprietary commercial software with a future Lifetime offer.
+
+## Current offer status
 
 **Free technical preview:** available for evaluation with synthetic data only. No operational suitability, support SLA, regulatory approval or commercial warranty is promised.
 
-**Paid Lifetime offer:** not published and not purchasable yet. No price, site count, device allowance, update entitlement, support period or refund policy has been approved. Do not publish a checkout or accept payment until these terms are fixed.
+**Paid Lifetime offer:** not published and not purchasable. No price, site count, device allowance, update entitlement, support period or refund policy has been approved. Do not publish a checkout or accept payment until these terms are fixed.
 
-## Critical licensing conflict
+## Licensing transition
 
-The repository currently contains an MIT licence. MIT grants recipients broad rights to use, copy, modify, distribute, sublicense and sell the software, subject to its notice and warranty terms. A paid key cannot impose exclusive use restrictions on code that has already been distributed under MIT.
+The repository's former MIT notice granted broad rights to copies distributed with that licence, including use, modification, redistribution, sublicensing and sale. Those permissions cannot be revoked retroactively.
 
-Two coherent paths exist:
+The current branch now contains:
+- `LICENSE`: a prospective proprietary notice for versions first distributed under that notice;
+- `LICENSE-MIT-LEGACY.md`: an archival copy of the exact previous MIT notice and an explanation of its historical scope.
 
-1. **Keep MIT:** retain free/open-source rights. Monetise optional onboarding, training, support or implementation services, not exclusive access to the code.
-2. **Proprietary distribution:** replace the MIT licence before the first source-code distribution, define a separate EULA and obtain legal review. Existing recipients of an MIT-licensed release retain the rights granted to them.
+The change does not cancel MIT rights attached to previously distributed copies or immutable historical commits. A public repository also means historical source remains accessible. This transition does not make already-published MIT code exclusive.
 
-Recommendation: if the intended product is a closed-source paid Lifetime application, settle the proprietary route before the first customer distribution. Do not silently remove or replace LICENSE as part of this technical stage; that is a material legal/business decision.
+Before a commercial binary is distributed, audit the complete Git history, contributors, pull requests, copied snippets, generated assets, fonts, icons and all dependencies. Confirm that the seller owns or has permission to commercially license every non-third-party component. The current copyright line names one owner, but that alone is not proof of complete chain of title.
 
-## Proposed offer structure — not yet approved
+## Proprietary distribution requirements
+
+- Keep application source code closed for future proprietary releases; do not publish future proprietary source archives.
+- Distribute only the compiled application and required third-party notices, unless a deliberate source-licence grant is made.
+- Provide an end-user licence agreement (EULA) before purchase and installation.
+- Clearly separate AllergenOps-owned code from third-party open-source components.
+- Do not claim that the proprietary notice overrides third-party licences.
+- Preserve the rights of recipients of historical MIT-licensed versions.
+
+The repository itself is currently publicly accessible. A proprietary licence notice does not hide source code. Repository visibility must be reviewed before proprietary source is pushed to a public default branch. This work is on a feature branch and is not merged.
+
+## Proposed offer structure — decision draft, not approved terms
 
 - **Evaluation:** free, time-unlimited technical preview using synthetic data only.
-- **Lifetime:** one-time licence for a precisely defined legal entity / establishment and a defined major version. Whether updates, multiple devices, transfers and support are included must be stated explicitly before sale.
+- **Lifetime:** recommended meaning is a perpetual, non-exclusive licence to use the purchased major version for the lifetime of the licensed legal entity / establishment, not lifetime access to every future product version.
+- **Updates:** recommended baseline is maintenance updates within the purchased major version; future major versions require a separate upgrade entitlement unless explicitly included.
+- **Support:** not included by default; any support period and channel must be separately stated.
+- **Devices / seats / establishments:** not yet decided. These must be defined in the EULA before checkout.
+- **Transfer, refund, lost-device and business-closure rules:** not yet decided.
 - **No subscription in V1:** no recurring billing or cloud account is part of the current product scope.
 
-The word “Lifetime” must mean a defined entitlement, not an undefined promise of perpetual updates or support.
+The Lifetime wording must be visible before payment and reflected consistently in checkout, receipt, licence artefact and EULA. Do not use vague wording such as “lifetime updates” unless that is genuinely the intended obligation.
 
 ## Activation and verification architecture
 
 No online activation server, account system, telemetry, device fingerprinting or cloud dependency should be added to V1.
 
-If a proprietary offline licence is approved, the technically compatible option is a signed licence file:
+If an offline licence is approved, the technically compatible option is a signed licence file:
 - seller issues a licence payload after payment and manual order verification;
 - the application verifies the digital signature locally with an embedded public key;
-- the payload identifies the entitlement and version range;
+- the payload identifies the entitlement, licence holder and permitted version range;
 - no private signing key is ever shipped in the application;
-- no personal or device identifiers are required.
+- no personal or device identifiers are required unless a separately reviewed business requirement justifies them.
 
-This is deterrence against casual misuse, not strong DRM: a user who can modify client-side code can bypass client-side checks. Do not market it as tamper-proof. Do not implement this until the licence model, scope and key-management process are approved.
+This is deterrence against casual misuse, not strong DRM: a user who can modify client-side code can bypass client-side checks. Do not market it as tamper-proof. Do not implement it until the EULA, entitlement model and key-management process are approved.
 
-## Decisions required before paid launch
+## Decisions still required before paid launch
 
-- MIT/open-source versus proprietary EULA.
-- Definition of Lifetime: licence holder, establishment count, devices, major-version coverage and update entitlement.
-- Transfer, refund, lost-device and business-closure rules.
-- Whether support is included and for how long.
-- Legal seller identity and governing law.
-- Payment provider approval and customer receipt/confirmation process.
+1. Exact licensed party: individual, legal entity or establishment.
+2. Establishment/site count and device/user allowance.
+3. Lifetime definition and supported major-version range.
+4. Updates and upgrade entitlement.
+5. Transfer, refund, lost-device and business-closure rules.
+6. Support channel, period and response target.
+7. Governing law, seller identity and jurisdiction-specific consumer terms.
+8. Repository visibility and source-distribution policy.
+9. Chain-of-title and third-party licence audit.
+10. Payment provider approval and customer receipt/confirmation process.
 
-Until these decisions are resolved, the preview remains free and no activation UI or payment flow is enabled.
+Until these are resolved, the preview remains free, no activation UI or payment flow is enabled, and this branch must not be treated as a production release.
