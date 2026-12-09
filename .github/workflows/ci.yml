@@ -16,7 +16,7 @@ jobs:
   verify:
     name: Typecheck, tests and production build
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -48,25 +48,64 @@ jobs:
       - name: Production build
         run: pnpm run build
 
-      - name: Assemble release candidate archive
+      - name: Set up Python for browser regression
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned Playwright and Chromium
         run: |
+          python -m pip install --disable-pip-version-check playwright==1.58.0
+          python -m playwright install --with-deps chromium
+
+      - name: Start production preview
+        run: |
+          pnpm preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/allergenops-preview.log 2>&1 &
+          echo $! > /tmp/allergenops-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/allergenops-preview.log
+          exit 1
+
+      - name: Chromium browser smoke regression
+        run: python tests/browser/smoke_test.py
+
+      - name: Stop production preview
+        if: always()
+        run: |
+          if [ -f /tmp/allergenops-preview.pid ]; then
+            kill "$(cat /tmp/allergenops-preview.pid)" || true
+          fi
+
+      - name: Create release manifest and assemble archive
+        if: github.event_name != 'pull_request'
+        run: |
+          printf 'product=AllergenOps\nversion=0.1.0\ncommit=%s\n' "$GITHUB_SHA" > release-manifest.txt
           tar -czf allergenops-v1-candidate.tar.gz \
-            dist README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
+            dist release-manifest.txt README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md vercel.json \
             docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
             docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \
             docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md CHANGELOG.md
+          sha256sum allergenops-v1-candidate.tar.gz > allergenops-v1-candidate.tar.gz.sha256
+          sha256sum --check allergenops-v1-candidate.tar.gz.sha256
 
       - name: Verify release archive contents
+        if: github.event_name != 'pull_request'
         run: |
           tar -tzf allergenops-v1-candidate.tar.gz > archive-files.txt
           for required in \
+            release-manifest.txt \
             dist/index.html \
             dist/sw.js \
             dist/manifest.webmanifest \
             dist/product/index.html \
             dist/product/guide.html \
             README.md LICENSE LICENSE-MIT-LEGACY.md \
-            THIRD_PARTY_NOTICES.md CHANGELOG.md \
+            THIRD_PARTY_NOTICES.md CHANGELOG.md vercel.json \
             docs/USER_GUIDE.md docs/RELEASE_CANDIDATE.md; do
             grep -Fx "$required" archive-files.txt >/dev/null || {
               echo "Missing release file: $required"
@@ -74,10 +113,20 @@ jobs:
             }
           done
 
-      - name: Upload release candidate
+      - name: Verify release archive checksum and embedded manifest
+        if: github.event_name != 'pull_request'
+        run: |
+          sha256sum --check allergenops-v1-candidate.tar.gz.sha256
+          tar -xOf allergenops-v1-candidate.tar.gz release-manifest.txt > extracted-release-manifest.txt
+          diff -u release-manifest.txt extracted-release-manifest.txt
+
+      - name: Upload release candidate and checksum
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: allergenops-v1-candidate
-          path: allergenops-v1-candidate.tar.gz
+          path: |
+            allergenops-v1-candidate.tar.gz
+            allergenops-v1-candidate.tar.gz.sha256
           if-no-files-found: error
           retention-days: 30

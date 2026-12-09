@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
+import { isCurrentCalculationSnapshot } from "./presentation/recipes/calculation-snapshot";
 import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
 import { CrossContactRepository, IngredientRepository, RecipeRepository } from "./infrastructure/persistence";
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
@@ -505,7 +506,7 @@ function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onRevise, onCalc
   const approved = recipes.filter(item => item.status === "APPROVED").length;
   const inReview = recipes.filter(item => item.status === "REVIEW_REQUIRED").length;
   const drafts = recipes.filter(item => item.status === "DRAFT").length;
-  const calculated = recipes.filter(item => item.calculatedAssertions.length === 14).length;
+  const calculated = recipes.filter(isCurrentCalculationSnapshot).length;
   const componentCount = recipes.reduce((total, item) => total + item.lines.length, 0);
   const compositionLabel = (item: RecipeRevision) => {
     const ingredientCount = item.lines.filter(line => line.kind === "INGREDIENT").length;
@@ -523,7 +524,7 @@ function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onRevise, onCalc
       <div className="recipe-register__metric"><span>APPROVED</span><strong>{approved}</strong><small>Human-reviewed</small></div>
       <div className="recipe-register__metric recipe-register__metric--review"><span>IN REVIEW</span><strong>{inReview}</strong><small>Awaiting decision</small></div>
       <div className="recipe-register__metric"><span>DRAFTS</span><strong>{drafts}</strong><small>Not approved</small></div>
-      <div className="recipe-register__metric recipe-register__metric--calculated"><span>CALCULATED</span><strong>{calculated}</strong><small>14 assertions recorded</small></div>
+      <div className="recipe-register__metric recipe-register__metric--calculated"><span>CALCULATED</span><strong>{calculated}</strong><small>Current engine · 14 unique categories</small></div>
     </section>
     <section className="recipe-register__ledger" aria-label="Recipe register overview">
       <div className="recipe-register__ledger-head"><div><span className="recipe-register__kicker">FORMULATION LEDGER</span><h2>Current revisions</h2></div><div className="recipe-register__ledger-meta"><strong>{componentCount}</strong><span>component references<br />across current recipes</span></div></div>
@@ -546,18 +547,20 @@ function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onRevise, onCalc
           <thead><tr><th scope="col">Recipe / composition</th><th scope="col">Calculation snapshot</th><th scope="col">Revision</th><th scope="col">Human workflow</th><th scope="col">Record controls</th></tr></thead>
           <tbody>{filteredRecipes.map(item => {
             const preview = item.lines.slice(0, 2).map(line => line.kind === "INGREDIENT" ? ingredientNames.get(line.ingredientRevisionId) ?? "Unresolved ingredient" : recipeNames.get(line.recipeRevisionId) ?? "Unresolved sub-recipe");
-            const isCalculated = item.calculatedAssertions.length === 14;
+            const isCalculated = isCurrentCalculationSnapshot(item);
+            const recordedCategories = new Set(item.calculatedAssertions.map(assertion => assertion.allergenId)).size;
+            const hasSnapshot = item.calculatedAssertions.length > 0;
             return <Fragment key={item.id}>
               <tr className="recipe-register__row">
                 <td><div className="recipe-register__name">{item.name}</div><div className="recipe-register__composition">{compositionLabel(item)}</div><div className="recipe-register__components">{preview.length ? preview.join(" · ") + (item.lines.length > 2 ? " · +" + (item.lines.length - 2) + " more" : "") : "Composition not yet defined"}</div></td>
-                <td><div className={isCalculated ? "recipe-register__calculation recipe-register__calculation--complete" : "recipe-register__calculation recipe-register__calculation--incomplete"}><strong>{item.calculatedAssertions.length} / 14 assertions</strong><span>{isCalculated ? "Snapshot present" : "Calculation required"}</span></div></td>
+                <td><div className={isCalculated ? "recipe-register__calculation recipe-register__calculation--complete" : "recipe-register__calculation recipe-register__calculation--incomplete"}><strong>{recordedCategories} / 14 distinct categories</strong><span>{isCalculated ? "Current snapshot" : hasSnapshot ? "Refresh required" : "Calculation required"}</span></div></td>
                 <td><strong className="recipe-register__version">v{item.version}</strong><span className="recipe-register__date">{new Date(item.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</span></td>
                 <td><span className={statusClass(item.status)}>{item.status.replaceAll("_", " ")}</span></td>
                 <td><div className="recipe-register__actions">
                   <button type="button" className="button button--quiet" onClick={() => onToggleDetails(item.id)} aria-expanded={expandedRecipeDetailsId === item.id}>{expandedRecipeDetailsId === item.id ? "Close history" : "Inspect"}</button>
                   <button type="button" className="button button--quiet" onClick={() => onToggleResults(item.id)} aria-expanded={expandedRecipeId === item.id}>{expandedRecipeId === item.id ? "Hide profile" : "Profile"}</button>
                   {item.status !== "REVIEW_REQUIRED" && item.status !== "SUPERSEDED" && <button type="button" className="button button--quiet" onClick={() => onRevise(item)}>New revision</button>}
-                  {item.status === "DRAFT" && <><button type="button" className="button button--quiet recipe-register__action-calculate" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null || submittingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate"}</button>{item.calculatedAssertions.length === 14 && <button type="button" className="button button--primary" onClick={() => onSubmit(item)} disabled={submittingRecipeId !== null || calculatingRecipeId !== null}>{submittingRecipeId === item.id ? "Submitting…" : "Submit for review"}</button>}</>}
+                  {item.status === "DRAFT" && <><button type="button" className="button button--quiet recipe-register__action-calculate" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null || submittingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate"}</button>{isCalculated && <button type="button" className="button button--primary" onClick={() => onSubmit(item)} disabled={submittingRecipeId !== null || calculatingRecipeId !== null}>{submittingRecipeId === item.id ? "Submitting…" : "Submit for review"}</button>}</>}
                 </div></td>
               </tr>
               {expandedRecipeDetailsId === item.id && <tr className="record-details-row"><td colSpan={5}><RecipeRecordDetails recipe={item} revisions={allRecipes} ingredients={ingredients} /></td></tr>}

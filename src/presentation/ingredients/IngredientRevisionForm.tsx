@@ -105,7 +105,7 @@ export function IngredientRevisionForm({ ingredient, recipeRevisions, ingredient
           <input aria-label={allergen.label + " evidence scope"} maxLength={500} value={assertions[allergen.id].evidenceScope ?? ""} onChange={e => updateAssertion(allergen.id, { evidenceScope: e.target.value })} />
         </div>)}
       </div>
-      <div className="notice notice--warning"><strong>Downstream impact</strong><span>Every current recipe depending directly or indirectly on this ingredient receives a new REVIEW_REQUIRED revision. Existing approved revisions are preserved.</span></div>
+      <div className="notice notice--warning"><strong>Downstream impact</strong><span>Every current recipe depending directly or indirectly on this ingredient receives a new uncalculated DRAFT revision. Recalculate it against the updated dependency graph, then submit it for a new human review. Existing approved revisions are preserved.</span></div>
       {error && <div className="notice notice--error" role="alert">{error}</div>}
       <div className="form-actions"><button type="button" className="button button--quiet" onClick={onCancel} disabled={saving}>Cancel</button><button type="submit" className="button button--primary" disabled={saving}>{saving ? "Applying change…" : "Create revision & propagate"}</button></div>
     </form>
