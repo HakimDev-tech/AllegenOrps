@@ -11,6 +11,8 @@ Paddle's current supplier-country policy says it supports software businesses ex
 
 Paddle's help centre states that sellers can receive payouts by wire transfer or Payoneer. Payouts are monthly; the stated minimum payout threshold is USD 100 (or the equivalent threshold for GBP/EUR balances). Payoneer fees may apply. Confirm the exact account type, payout details, currency, identity-name match and eligibility directly in the seller dashboard before relying on this route.
 
+Paddle's go-live checklist also requires a verified live account and an approved domain. Its website review expects publicly accessible terms of service, privacy policy and refund policy, plus a reachable contact email or form. The current Vercel preview is not yet a production/custom domain and those legal/contact pages are not published; the site is therefore not ready for Paddle approval.
+
 Why it is the leading candidate: a Merchant of Record can handle buyer checkout, payment processing and transaction taxes for transactions it resells. Paddle's developer documentation describes automatic tax calculation and remittance for supported transactions. This reduces checkout and international VAT implementation work, but does not remove the seller's own Algerian tax, accounting, business-registration or foreign-exchange obligations.
 
 ### Payoneer Payment Request — limited use
@@ -71,11 +73,9 @@ No API keys, customer payment data, webhook endpoint, payment backend or checkou
 - Algerian Commercial Code, Articles 5–6: https://droit.mjustice.gov.dz/sites/default/files/Code_de_Commerce_2007.pdf
 - Algerian Ministry of Justice — authorisation for a minor to engage in trade: https://www.mjustice.gov.dz/en/at-the-level-of-the-courts/
 - Paddle supported seller countries: https://www.paddle.com/help/start/intro-to-paddle/which-countries-are-supported
-- Paddle seller verification: https://developer.paddle.com/build/go-live-checklist/
-- Paddle payout timing and methods: https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid
-- Paddle Payoneer fees: https://www.paddle.com/help/manage/get-paid/is-there-a-fee-taken-for-payouts
-- Payoneer Payment Request: https://www.payoneer.com/payment-request/
-- Payoneer terms: https://pubs.payoneer.com/legal/PayoneerTermsAndConditionsEU_Aug2025.htm
+- Paddle go-live checklist, verification and approved domains: https://developer.paddle.com/build/go-live-checklist/
+- Paddle payout timing, methods and minimum threshold: https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid
+- Payoneer Payment Request terms: https://pubs.payoneer.com/legal/PayoneerTermsAndConditionsEU_Aug2025.htm
 - Lemon Squeezy wind-down: https://www.lemonsqueezy.com/blog/saying-goodbye-to-lemon-squeezy
 - HMRC digital services VAT: https://www.gov.uk/guidance/the-vat-rules-if-you-supply-digital-services-to-private-consumers
 - UK Consumer Contracts Regulations 2013, regulation 37: https://www.legislation.gov.uk/uksi/2013/3134/regulation/37
