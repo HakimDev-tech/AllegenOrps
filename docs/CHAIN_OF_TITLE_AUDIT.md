@@ -12,7 +12,7 @@ The inspected Git history contains two distinct author identity strings:
 | Abdelhakim K. | 217803801+HakimDev-tech@users.noreply.github.com | 460 |
 | Hakim | abdelhakimkoumad@gmail.com | 2 |
 
-The first identity uses the repository owner's GitHub noreply address. The second identity is a separate email address and name in Git metadata. Both may belong to the same natural person, but that cannot be established from the repository alone. The two commits under the second identity change package metadata and the dependency lockfile; nevertheless, the author identity should be reconciled before a commercial chain-of-title declaration is made.
+The first identity uses the repository owner's GitHub noreply address. The second identity is a separate email address and name in Git metadata. **Owner confirmation received on 9 December 2026:** the repository owner states that both identities belong to the same person. The two commits under the second identity change package metadata and the dependency lockfile. This resolves the identity discrepancy as an owner self-declaration; Git metadata and this confirmation are not independent legal proof of ownership or authorship. The underlying code, asset provenance and third-party rights still require review.
 
 The current copyright notice says “Abdelhakim K.” This is not a complete legal seller identity. Use the correct legal name and legal form in the final EULA and notices after confirming them with counsel.
 
@@ -40,7 +40,7 @@ Before a paid release, determine:
 
 ## 5. Required owner confirmations
 
-- [ ] Confirm whether both Git author identities above belong to the same person.
+- [x] Owner confirmed on 9 December 2026 that both Git author identities above belong to the same person (self-declaration; not independent legal proof).
 - [ ] Confirm that the named copyright holder owns all original application code and visual assets, or has written assignments/licences from all other contributors.
 - [ ] Confirm provenance and commercial-use rights for the SVG icon and every other visual/text asset.
 - [ ] Confirm no code was copied from projects with incompatible licences.
