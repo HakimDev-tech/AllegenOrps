@@ -49,6 +49,7 @@ The production build generates a same-origin service worker and precaches the ap
 - [Offer and licensing](docs/OFFER_AND_LICENSING.md)
 - [Proprietary EULA draft — legal review only](docs/PROPRIETARY_EULA_DRAFT.md)
 - [Preliminary third-party licence inventory](docs/THIRD_PARTY_LICENSE_AUDIT.md)
+- [Preliminary intellectual-property audit](docs/CHAIN_OF_TITLE_AUDIT.md)
 - [Payment and legal review](docs/PAYMENT_AND_LEGAL.md)
 - [Support operations](docs/SUPPORT_OPERATIONS.md)
 - [Pilot validation plan](docs/PILOT_VALIDATION.md)
