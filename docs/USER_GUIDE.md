@@ -16,7 +16,7 @@ It helps an establishment keep its own records consistent and trace changes. It 
 
 | State | Meaning | Operator action |
 |---|---|---|
-| CONTAINS | The allergen is intentionally present, supported by the recorded information | Check the full source declaration and keep the source reference |
+| CONTAINS | The recorded source information confirms the allergen is present | Check the full source declaration and keep the source reference |
 | MAY CONTAIN | The source carries a precautionary warning or a documented potential presence | Preserve the warning; do not convert it to CONTAINS or ABSENT_VERIFIED |
 | ABSENT VERIFIED | A reviewer recorded absence within a stated evidence scope | Confirm the source actually covers the ingredient and allergen; this is not a guarantee of zero risk |
 | UNKNOWN | Information is missing, unclear, stale or insufficient | Investigate; never treat UNKNOWN as absence |
@@ -36,7 +36,7 @@ The application records the reviewer attribution and timestamp. It does not retr
 
 ### Evidence discipline
 
-- Use current supplier specifications and labels, not memory or assumptions.
+- Use current supplier specifications and labels, not memory or assumptions. Check relevant ingredient declarations and processing aids where the supplier information identifies them.
 - Record the exact product/brand and supplier context. Similar-looking products may have different formulations.
 - Preserve specific cereal and nut types in the full composition and source records. The current application does not have dedicated structured subtype fields.
 - Do not infer a legal exemption from an ingredient name.
