@@ -1,7 +1,7 @@
 # Regulatory review — England V1 profile
 
-**Review date:** 9 December 2026  
-**Product profile:** `GB-ENG-FSA-14`, version 1  
+**Review date:** 9 December 2026
+**Product profile:** `GB-ENG-FSA-14`, version 1
 **Review status:** desk review against published FSA and legislation sources; **not legal approval**.
 
 ## 1. Executive conclusion
