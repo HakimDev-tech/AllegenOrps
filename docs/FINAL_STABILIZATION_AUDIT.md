@@ -96,4 +96,4 @@ Until these are resolved, do not accept paid orders or describe the product as c
 **Engineering status:** current UI-15 head passes automated CI and has a release-candidate archive artifact.  
 **Browser status:** historical core browser evidence exists; post-UI-15 manual regression remains open.  
 **Commercial status:** not cleared for paid distribution.  
-**Repository actions:** no PR merge and no deployment were performed as part of this audit.
+**Repository actions:** no PR merge and no manual production deployment were performed. The linked Vercel Git integration automatically created a READY preview deployment for the audited commit (unique preview alias; no production target/domain was assigned). After detecting this automatic behavior, the project's preview-deployment setting was changed to disabled to prevent future preview builds from branch pushes. The existing preview deployment was not deleted; it remains a Vercel-side artifact until removed from the Vercel dashboard.
