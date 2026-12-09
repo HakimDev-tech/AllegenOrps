@@ -23,9 +23,9 @@ Do not treat a public source repository, an old technical preview or a developme
 
 The first visit requires a network connection. Offline app-shell support starts only after the service worker has successfully installed and cached the application shell.
 
-### Building from source
+### Building from source (maintainer workflow)
 
-The source build uses the package-manager version recorded in `package.json` and the committed lockfile:
+This procedure applies to a clone of the source repository, not the compiled customer archive. The source repository contains `package.json` and `pnpm-lock.yaml`:
 
 ```sh
 pnpm install --frozen-lockfile
