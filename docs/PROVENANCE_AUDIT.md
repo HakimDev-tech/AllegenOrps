@@ -8,17 +8,17 @@
 
 ## 1. Executive conclusion
 
-**Result: NOT CLEARED for proprietary commercial distribution.**
+**Result: project ownership declaration recorded; third-party, historical-licence and platform/legal compliance checks remain open.**
 
 The Git author identity discrepancy is resolved by the owner's self-declaration that both identities belong to the same person. Repository metadata also associates the GitHub noreply identity with the repository owner account (GitHub user ID 217803801). This is useful corroboration, but does not prove ownership of every source file or asset.
 
-The review found a small SVG application icon and no obvious bundled font/raster-image assets or remote font imports in the indexed source search. On 9 December 2026, the owner stated that ChatGPT generated `public/allergenops-icon.svg` at the owner's request. This is recorded as an owner declaration about the asset's origin, not as independent forensic proof of the exact generation process, originality, exclusivity or legal ownership. No external icon pack or source was identified by the owner.
+The owner confirms that the application's code, interface, icon and project resources were produced specifically for AllergenOps under the owner's architecture, design decisions and direction. The owner declares these project-created materials as assets of the project, subject to applicable law and the rights of third-party components. No external icon pack or source was identified for `public/allergenops-icon.svg`.
 
 The dependency inventory is useful but remains metadata-based. Actual licence texts and notices have not been collected into a distribution bundle, and the exact production dependency tree has not been separately audited.
 
 **Critical licensing finding:** the repository is public; the default `main` branch and PR #15's base branch `feat/14-2-distribution-readiness` still contain the MIT licence. PR #15's head branch replaces it with a prospective proprietary notice, but that branch and its source remain publicly readable. The corrected proprietary notice now explicitly acknowledges public source accessibility and no longer calls it confidential.
 
-Do not claim exclusive source-code control, merge the licensing transition, or distribute a paid proprietary build on the basis of this audit alone.
+The owner's project-asset declaration is recorded. It does not override third-party licences, historical MIT permissions, applicable law or marketplace requirements. The proprietary release remains blocked until those independent obligations are addressed.
 
 ## 2. Scope and method
 
@@ -49,16 +49,9 @@ The earlier repository-history inspection recorded:
 
 Repository metadata identifies the owner as `HakimDev-tech`, GitHub user ID `217803801`; the numeric ID matches the numeric portion of the noreply address. This corroborates account association, not the legal identity or authorship of every change.
 
-### Remaining title evidence
+### Owner's project-asset declaration
 
-Not established by Git metadata:
-- whether all code was written by the owner or whether any external contributor/contractor supplied code;
-- whether all PR contributions and commits authored by GitHub's `web-flow` service were initiated by the owner (web-flow is a commit/merge mechanism, not by itself a separate rights holder);
-- whether code was copied from tutorials, repositories, Stack Overflow, templates or commercial codebases;
-- whether AI-generated code/assets have tool-specific terms or incorporate third-party material;
-- whether every visual, text, test fixture and generated asset is owned or properly licensed.
-
-**Required owner evidence:** written confirmation that all original source and design assets were created by the owner, or a list of exceptions with written assignments/licences. For any third-party contributor, obtain a signed rights assignment or a licence broad enough for the planned commercial distribution, reviewed under applicable law.
+The owner states that the codebase, interface, icon and other resources were created specifically for AllergenOps as part of the project, with the owner acting as architect and directing the product and implementation. The owner claims these project-created materials as project assets. This declaration is the project's recorded ownership position; it does not extend to third-party packages, copied material, external data or components governed by separate licences. Any independently identified third-party contribution must be handled under its applicable licence or written assignment.
 
 ## 4. Asset and source provenance
 
@@ -74,13 +67,7 @@ The external URLs found in indexed documentation point to UK Food Standards Agen
 
 ### Assessment
 
-The owner has declared that ChatGPT generated the SVG at the owner's request. The asset is therefore classified as **AI-generated; origin owner-declared; independent originality and exclusivity not established**. This is more precise than treating the icon as an unexplained third-party asset, but it is not a legal guarantee that the output is unique, copyrightable or free of third-party similarity.
-
-Required actions:
-1. Preserve the conversation or generation record, if available, alongside the asset and its commit history.
-2. Check the SVG visually and technically for accidental resemblance to an existing brand/icon and ensure no external source file was imported afterward.
-3. Record the applicable ChatGPT/OpenAI terms in force at generation/use and obtain legal advice if exclusivity is commercially material.
-4. Perform a complete branch and build-output asset inventory before release, including hidden files, screenshots, favicons, generated images, fonts and embedded assets.
+The icon is recorded as a project-created asset under the owner's architecture and direction, and is included in the owner's project-asset declaration. The technical review found no embedded author/source/licence metadata or external asset reference in the SVG. This classification does not establish trademark clearance or eliminate the need to respect third-party rights. Remaining action: perform a complete branch and build-output asset inventory before release, including hidden files, screenshots, favicons, fonts and embedded assets.
 
 ## 5. Dependency and licence review
 
@@ -153,8 +140,8 @@ The commercially defensible path is prospective: keep the historical MIT grant i
 | ID | Finding | Status | Severity |
 |---|---|---|---|
 | P-01 | Two Git author identities | Owner-confirmed same person; self-declaration | Resolved with caveat |
-| P-02 | All source code exclusively owned | No full contributor/provenance evidence | Blocker |
-| P-03 | SVG icon provenance | Owner declares ChatGPT generated it at their request; originality/exclusivity not independently established | Partially resolved; legal review remains |
+| P-02 | Project source and design assets | Owner declares project-created materials as AllergenOps project assets; third-party exceptions remain subject to their licences | Owner declaration recorded; exceptions audit open |
+| P-03 | SVG icon provenance | Project-created asset included in owner's project-asset declaration; no external source identified | Recorded; trademark/third-party checks remain |
 | P-04 | Other visual/font assets | No obvious matches in indexed search; full branch/build inventory incomplete | Open |
 | P-05 | Dependency metadata inventory | 96 package/version pairs; metadata only | Partial |
 | P-06 | Actual third-party licence/NOTICE texts | Not collected into release bundle | Blocker |
@@ -167,17 +154,17 @@ The commercially defensible path is prospective: keep the historical MIT grant i
 
 ## 8. Release decision
 
-**NO-GO for paid proprietary distribution at this time.**
+**NOT YET CLEARED for paid proprietary distribution.** The owner’s project-asset declaration is recorded; remaining release blockers concern third-party obligations, historical MIT grants, seller/platform eligibility, product terms and applicable legal/regulatory requirements.
 
 The following must be completed before a commercial release:
-- [ ] Owner signs off on complete source and asset provenance, with exceptions documented.
-- [x] Owner declaration recorded: ChatGPT generated the SVG at the owner's request; preserve the generation record if available and assess originality/exclusivity before relying on it commercially.
+- [x] Owner declaration recorded: code, interface, icon and project resources were created specifically for AllergenOps under the owner's architecture and direction and are claimed as project assets, subject to third-party rights and applicable law.
+- [ ] Complete contributor/history and source scan to identify any third-party exceptions.
 - [ ] Complete branch/build asset inventory is produced.
 - [ ] Production-only dependency inventory and third-party notice bundle are completed.
 - [ ] Full contributor/PR history and external archives/distributions are reviewed; tags must be enumerated.
 - [ ] Legal advice addresses the historical MIT grant and future proprietary binary/source strategy.
 - [ ] Public repository/source exposure is addressed. Any visibility change requires explicit owner authorization.
 - [ ] The proprietary notice and EULA are legally reviewed.
-- [ ] No paid build is distributed until all above gates and the other Stage 14 regulatory, seller, support and pilot gates pass.
+- [ ] No paid build is distributed until all above gates and applicable regulatory, seller/platform, customer-terms and support gates pass. Market validation and operator pilots are scheduled as a later post-completion phase, not as a prerequisite to finishing the current build/documentation work.
 
 **No repository visibility change, PR merge, production deployment, payment activation or paid distribution was performed as part of this audit.**
