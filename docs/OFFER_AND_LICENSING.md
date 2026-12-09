@@ -6,7 +6,7 @@
 
 **Free technical preview:** available for evaluation with synthetic data only. No operational suitability, support SLA, regulatory approval or commercial warranty is promised.
 
-**Paid Lifetime offer:** not published and not purchasable. No price, site count, device allowance, update entitlement, support period or refund policy has been approved. Do not publish a checkout or accept payment until these terms are fixed.
+**Paid Lifetime offer:** intended for distribution through selected international marketplaces and software stores. It is not yet published or purchasable. No price, site count, device allowance, update entitlement, support period or refund policy has been approved. No checkout will be built into the project website or application for V1.
 
 ## Licensing transition
 
@@ -18,7 +18,7 @@ The current branch now contains:
 
 The change does not cancel MIT rights attached to previously distributed copies or immutable historical commits. A public repository also means historical source remains accessible. This transition does not make already-published MIT code exclusive.
 
-Before a commercial binary is distributed, audit the complete Git history, contributors, pull requests, copied snippets, generated assets, fonts, icons and all dependencies. Confirm that the seller owns or has permission to commercially license every non-third-party component. The current copyright line names one owner, but that alone is not proof of complete chain of title.
+The owner declares the project-created code, interface, icon and resources as AllergenOps assets, created under the owner's architecture and direction. Complete the technical history and third-party audit, preserve all third-party licence obligations, and confirm the marketplace's required evidence of ownership and distribution rights. The copyright line alone is not proof of complete chain of title.
 
 ## Proprietary distribution requirements
 
@@ -42,6 +42,12 @@ The repository itself is currently publicly accessible. A proprietary licence no
 - **No subscription in V1:** no recurring billing or cloud account is part of the current product scope.
 
 The Lifetime wording must be visible before payment and reflected consistently in checkout, receipt, licence artefact and EULA. Do not use vague wording such as “lifetime updates” unless that is genuinely the intended obligation.
+
+## Marketplace-first distribution architecture
+
+V1 sales are intended to occur through established international marketplaces or software stores, not through a checkout on the AllergenOps website. The chosen platform must explicitly support the product category, the seller's country and legal status, the intended downloadable/offline software format, the payout route and the planned licence model. Do not assume that a platform's buyer checkout or tax handling automatically resolves the seller's Algerian legal, tax, accounting or foreign-exchange obligations.
+
+For each candidate platform, document: seller eligibility and KYC; supported countries and payout methods; fees and payout thresholds; who is the contractual seller/Merchant of Record; VAT/sales-tax collection and remittance; refund/chargeback handling; customer data access; licence-key or file delivery support; prohibited product categories; listing review and update rules; and whether lifetime/perpetual licences are permitted. Use platform-native checkout and order delivery where available. No website checkout, payment SDK or payment backend is planned for V1.
 
 ## Activation and verification architecture
 
@@ -67,6 +73,6 @@ This is deterrence against casual misuse, not strong DRM: a user who can modify 
 7. Governing law, seller identity and jurisdiction-specific consumer terms.
 8. Repository visibility and source-distribution policy.
 9. Chain-of-title and third-party licence audit.
-10. Payment provider approval and customer receipt/confirmation process.
+10. Marketplace/store selection, seller approval, payout eligibility and platform-specific customer receipt/confirmation process.
 
-Until these are resolved, the preview remains free, no activation UI or payment flow is enabled, and this branch must not be treated as a production release.
+Until these are resolved, the preview remains free, no activation UI or payment flow is enabled, and this branch must not be treated as a production release. Market validation and operator pilots are planned as a separate phase after the product and release package are complete.
