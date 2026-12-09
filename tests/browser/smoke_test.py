@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import re
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 BASE_URL = os.environ.get("ALLERGENOPS_BASE_URL", "http://127.0.0.1:4173")
 EXPECTED_STORES = {
@@ -62,9 +62,7 @@ def main() -> None:
             page.wait_for_url(re.compile(re.escape(route["href"]) + r"$"))
             wait_for_application(page)
             active = page.locator(f'nav[aria-label="Main navigation"] a[href="{route["href"]}"]')
-            assert active.get_attribute("aria-current") == "page", (
-                f"Navigation state did not update for {route['label']}."
-            )
+            expect(active).to_have_attribute("aria-current", "page", timeout=5_000)
             assert page.locator("main#main-content h1").count() >= 1, (
                 f"Route {route['label']} did not render a page heading."
             )
