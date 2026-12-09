@@ -19,6 +19,7 @@ import { filterRegistryRecords, type RegistrySort } from "./presentation/registr
 import { IngredientRecordDetails, RecipeRecordDetails } from "./presentation/records/RecordDetails";
 import "./presentation/styles.css";
 import "./presentation/shell.css";
+import "./presentation/overview.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
 type LoadState = "loading" | "ready" | "error";
@@ -222,43 +223,114 @@ function App({ database }: AppProps) {
     </main>
   </div>;
 }
-function Metric({ label, value, detail, accent }: { label: string; value: number; detail: string; accent?: "amber" | "blue" }) {
-  return <article className="metric-card"><div className="metric-card__top"><span>{label}</span><span className={accent ? "metric-dot metric-dot--" + accent : "metric-dot"} /></div><strong>{value}</strong><p>{detail}</p></article>;
-}
 function OverviewPage({ ingredients, recipes, crossContacts, pendingIngredients, pendingRecipes, pendingCrossContacts }: { ingredients: IngredientRevision[]; recipes: RecipeRevision[]; crossContacts: CrossContactRevision[]; pendingIngredients: number; pendingRecipes: number; pendingCrossContacts: number }) {
   const approvedRecipes = recipes.filter(item => item.status === "APPROVED").length;
   const verifiedIngredients = ingredients.filter(item => item.status === "VERIFIED").length;
   const activeCrossContacts = crossContacts.filter(item => item.status === "ACTIVE").length;
+  const pendingTotal = pendingIngredients + pendingRecipes + pendingCrossContacts;
   const records = [
     ...ingredients.map(item => ({ id: item.id, name: item.name, type: "Ingredient", page: "ingredients" as const, version: item.version, status: item.status, date: item.createdAt })),
     ...recipes.map(item => ({ id: item.id, name: item.name, type: "Recipe", page: "recipes" as const, version: item.version, status: item.status, date: item.createdAt })),
     ...crossContacts.map(item => ({ id: item.id, name: item.title, type: "Cross-contact", page: "cross-contact" as const, version: item.version, status: item.status, date: item.createdAt }))
-  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-  return <>
-    <PageHeading eyebrow="WORKSPACE / OVERVIEW" title="Operational overview" description="A current view of ingredient, recipe and cross-contact records, including outstanding human reviews." />
-    <section className="metric-grid" aria-label="Workspace metrics">
-      <Metric label="Ingredient records" value={ingredients.length} detail={verifiedIngredients + " verified records"} />
-      <Metric label="Current recipes" value={recipes.length} detail={approvedRecipes + " approved recipes"} />
-      <Metric label="Ingredient checks" value={pendingIngredients} detail="Awaiting verification" accent="amber" />
-      <Metric label="Recipe reviews" value={pendingRecipes} detail="Awaiting human review" accent="blue" />
-      <Metric label="Cross-contact records" value={crossContacts.length} detail={activeCrossContacts + " active declarations"} />
+  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  const totalRecords = ingredients.length + recipes.length + crossContacts.length;
+
+  return <div className="overview">
+    <PageHeading eyebrow="WORKSPACE / CONTROL ROOM" title="Operational overview" description="A consolidated view of record integrity, outstanding decisions and recent workspace activity." />
+
+    <section className="overview-lead" aria-label="Workspace status">
+      <div className="overview-lead__copy">
+        <span className="overview-kicker">LOCAL WORKSPACE STATUS</span>
+        <h2>{pendingTotal === 0 ? "No reviews currently outstanding" : pendingTotal + " items need human attention"}</h2>
+        <p>{pendingTotal === 0
+          ? "There are no ingredient, recipe or cross-contact items currently flagged for review."
+          : "Unverified ingredients, recipe approvals and cross-contact declarations remain separate review responsibilities."}</p>
+        <a className="overview-lead__link" href="#/reviews">Go to review queue <span aria-hidden="true">↗</span></a>
+      </div>
+      <div className="overview-lead__figure" aria-label={pendingTotal + " items requiring attention"}>
+        <strong>{pendingTotal}</strong>
+        <span>OPEN<br />REVIEWS</span>
+      </div>
+      <div className="overview-lead__foot"><span>RECORDS IN WORKSPACE</span><strong>{totalRecords}</strong><span className="overview-lead__foot-rule" /><span>DATA STORED ON THIS DEVICE</span></div>
     </section>
-    <section className="content-section"><div className="section-heading"><div><div className="eyebrow">ATTENTION REQUIRED</div><h2>Review workload</h2></div><a href="#/reviews" className="text-link">Open review queue <span aria-hidden="true">→</span></a></div>
-      <div className="workload-panel">
-        <div className="workload-item"><div className="workload-icon workload-icon--ingredient">I</div><div><strong>Ingredient verification</strong><p>Check supplier evidence and record all 14 regulated allergens.</p></div><span className="workload-value">{pendingIngredients}</span></div>
-        <div className="workload-divider" />
-        <div className="workload-item"><div className="workload-icon workload-icon--recipe">R</div><div><strong>Recipe approval</strong><p>Review the calculated allergen profile and dependency status.</p></div><span className="workload-value">{pendingRecipes}</span></div>
-        <div className="workload-divider" />
-        <div className="workload-item"><div className="workload-icon workload-icon--cross-contact">C</div><div><strong>Cross-contact review</strong><p>Review draft declarations and records requiring a new human review.</p></div><span className="workload-value">{pendingCrossContacts}</span></div>
+
+    <section className="overview-section" aria-labelledby="overview-registers-title">
+      <div className="overview-section__heading">
+        <div><span className="overview-kicker">REGISTER SNAPSHOT</span><h2 id="overview-registers-title">Current records</h2></div>
+        <span className="overview-section__note">LATEST REVISION PER RECORD</span>
+      </div>
+      <div className="overview-register-grid">
+        <a className="overview-register" href="#/ingredients">
+          <span className="overview-register__index">01 / INGREDIENTS</span>
+          <strong>{ingredients.length}</strong>
+          <span className="overview-register__label">Current ingredient records</span>
+          <span className="overview-register__detail"><b>{verifiedIngredients}</b> verified <i>·</i> <b>{pendingIngredients}</b> need attention</span>
+          <span className="overview-register__arrow" aria-hidden="true">↗</span>
+        </a>
+        <a className="overview-register" href="#/recipes">
+          <span className="overview-register__index">02 / RECIPES</span>
+          <strong>{recipes.length}</strong>
+          <span className="overview-register__label">Current recipe revisions</span>
+          <span className="overview-register__detail"><b>{approvedRecipes}</b> approved <i>·</i> <b>{pendingRecipes}</b> in review</span>
+          <span className="overview-register__arrow" aria-hidden="true">↗</span>
+        </a>
+        <a className="overview-register" href="#/cross-contact">
+          <span className="overview-register__index">03 / CROSS-CONTACT</span>
+          <strong>{crossContacts.length}</strong>
+          <span className="overview-register__label">Current declarations</span>
+          <span className="overview-register__detail"><b>{activeCrossContacts}</b> active <i>·</i> <b>{pendingCrossContacts}</b> need attention</span>
+          <span className="overview-register__arrow" aria-hidden="true">↗</span>
+        </a>
       </div>
     </section>
-    <section className="content-section"><div className="section-heading"><div><div className="eyebrow">LATEST RECORDS</div><h2>Recently added</h2></div></div>
-      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Record</th><th>Type</th><th>Version</th><th>Status</th><th>Created</th></tr></thead><tbody>
-        {records.map(item => <tr key={item.id}><td><a className="record-name record-link" href={"#/" + item.page}>{item.name}</a></td><td>{item.type}</td><td>v{item.version}</td><td><StatusPill status={item.status} /></td><td>{new Date(item.date).toLocaleDateString()}</td></tr>)}
-        {records.length === 0 && <tr><td colSpan={5}><EmptyState title="No records yet" detail="Your ingredient, recipe and cross-contact records will appear here once created." /></td></tr>}
-      </tbody></table></div>
+
+    <section className="overview-section" aria-labelledby="overview-workload-title">
+      <div className="overview-section__heading">
+        <div><span className="overview-kicker">HUMAN CONTROL POINTS</span><h2 id="overview-workload-title">Review workload</h2></div>
+        <a className="overview-inline-link" href="#/reviews">Open review queue <span aria-hidden="true">→</span></a>
+      </div>
+      <div className="overview-workload">
+        <a className="overview-workload__row" href="#/ingredients">
+          <span className="overview-workload__number">A</span>
+          <span className="overview-workload__body"><strong>Ingredient verification</strong><small>Check supplier evidence and the 14 regulated allergen assertions.</small></span>
+          <span className="overview-workload__count">{pendingIngredients}</span>
+          <span className="overview-workload__state">{pendingIngredients === 0 ? "CLEAR" : "REQUIRES REVIEW"}</span>
+          <span className="overview-workload__arrow" aria-hidden="true">↗</span>
+        </a>
+        <a className="overview-workload__row" href="#/reviews">
+          <span className="overview-workload__number">B</span>
+          <span className="overview-workload__body"><strong>Recipe approval</strong><small>Review calculated profiles, source revisions and unresolved dependencies.</small></span>
+          <span className="overview-workload__count">{pendingRecipes}</span>
+          <span className="overview-workload__state">{pendingRecipes === 0 ? "CLEAR" : "REQUIRES REVIEW"}</span>
+          <span className="overview-workload__arrow" aria-hidden="true">↗</span>
+        </a>
+        <a className="overview-workload__row" href="#/cross-contact">
+          <span className="overview-workload__number">C</span>
+          <span className="overview-workload__body"><strong>Cross-contact review</strong><small>Review draft declarations and records requiring renewed human review.</small></span>
+          <span className="overview-workload__count">{pendingCrossContacts}</span>
+          <span className="overview-workload__state">{pendingCrossContacts === 0 ? "CLEAR" : "REQUIRES REVIEW"}</span>
+          <span className="overview-workload__arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
     </section>
-  </>;
+
+    <section className="overview-section overview-section--activity" aria-labelledby="overview-activity-title">
+      <div className="overview-section__heading">
+        <div><span className="overview-kicker">WORKSPACE HISTORY</span><h2 id="overview-activity-title">Recently recorded</h2></div>
+        <span className="overview-section__note">UP TO 6 CURRENT RECORDS</span>
+      </div>
+      <div className="overview-activity">
+        {records.length === 0
+          ? <div className="overview-activity__empty"><span>—</span><strong>No records in this workspace</strong><p>New ingredient, recipe and cross-contact records will appear here.</p></div>
+          : <div className="overview-activity__table-wrap"><table className="overview-activity__table">
+            <thead><tr><th scope="col">RECORD</th><th scope="col">REGISTER</th><th scope="col">REVISION</th><th scope="col">WORKFLOW STATE</th><th scope="col">CREATED</th></tr></thead>
+            <tbody>{records.map(item => <tr key={item.id}>
+              <td><a href={"#/" + item.page}>{item.name}</a></td><td>{item.type}</td><td>v{item.version}</td><td><StatusPill status={item.status} /></td><td><time dateTime={item.date}>{new Date(item.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</time></td>
+            </tr>)}</tbody>
+          </table></div>}
+      </div>
+    </section>
+  </div>;
 }
 function IngredientsPage({ ingredients, allIngredients, expandedIngredientDetailsId, onToggleDetails, onAdd, onRevise }: { ingredients: IngredientRevision[]; allIngredients: IngredientRevision[]; expandedIngredientDetailsId: string | null; onToggleDetails: (id: string) => void; onAdd: () => void; onRevise: (ingredient: IngredientRevision) => void }) {
   const [query, setQuery] = useState("");
