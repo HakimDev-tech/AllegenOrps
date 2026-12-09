@@ -84,11 +84,11 @@ jobs:
       - name: Create release manifest and assemble archive
         if: github.event_name != 'pull_request'
         run: |
-          printf 'product=AllergenOps\\nversion=0.1.0\\ncommit=%s\\n' "$GITHUB_SHA" > release-manifest.txt
-          tar -czf allergenops-v1-candidate.tar.gz \\
-            dist release-manifest.txt README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md vercel.json \\
-            docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \\
-            docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \\
+          printf 'product=AllergenOps\nversion=0.1.0\ncommit=%s\n' "$GITHUB_SHA" > release-manifest.txt
+          tar -czf allergenops-v1-candidate.tar.gz \
+            dist release-manifest.txt README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md vercel.json \
+            docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
+            docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \
             docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md CHANGELOG.md
           sha256sum allergenops-v1-candidate.tar.gz > allergenops-v1-candidate.tar.gz.sha256
           sha256sum --check allergenops-v1-candidate.tar.gz.sha256
@@ -97,15 +97,15 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           tar -tzf allergenops-v1-candidate.tar.gz > archive-files.txt
-          for required in \\
-            release-manifest.txt \\
-            dist/index.html \\
-            dist/sw.js \\
-            dist/manifest.webmanifest \\
-            dist/product/index.html \\
-            dist/product/guide.html \\
-            README.md LICENSE LICENSE-MIT-LEGACY.md \\
-            THIRD_PARTY_NOTICES.md CHANGELOG.md vercel.json \\
+          for required in \
+            release-manifest.txt \
+            dist/index.html \
+            dist/sw.js \
+            dist/manifest.webmanifest \
+            dist/product/index.html \
+            dist/product/guide.html \
+            README.md LICENSE LICENSE-MIT-LEGACY.md \
+            THIRD_PARTY_NOTICES.md CHANGELOG.md vercel.json \
             docs/USER_GUIDE.md docs/RELEASE_CANDIDATE.md; do
             grep -Fx "$required" archive-files.txt >/dev/null || {
               echo "Missing release file: $required"
