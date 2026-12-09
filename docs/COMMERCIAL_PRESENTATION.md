@@ -1,12 +1,12 @@
 # Commercial presentation assets — V1
 
-## Public presentation
+## Included presentation pages
 
-- Product page: /product/
-- Operator guide: /product/guide.html
-- Application preview: /
+- Product page: `/product/`
+- Operator guide: `/product/guide.html`
+- Application entrypoint: `/` on the operator's configured host
 
-The public pages are marked noindex during evaluation. They describe only implemented behavior and state the product's boundaries. The preview is not a production release and must not be used for live food-business records.
+The pages are included in the compiled distribution but are not currently hosted by the project. They remain noindex until a commercial launch is authorised. Any host used by an operator must be controlled by that operator; a local build or old technical preview is not regulatory or commercial approval.
 
 ## Approved positioning
 
@@ -74,4 +74,4 @@ Before publishing screenshots, inspect every visible field for real names, suppl
 
 ## Sales-page status
 
-The public product page is an evaluation page, not a checkout page. No price, paid plan, Lifetime entitlement, support SLA, activation mechanism or refund promise is published. These depend on the licensing and payment decisions in Stages 14.4 and 14.5.
+The product page is a pre-release presentation page, not a checkout page. No price, paid plan, Lifetime entitlement, support SLA, activation mechanism or refund promise is published. These depend on the licensing and payment decisions in Stages 14.4 and 14.5.
