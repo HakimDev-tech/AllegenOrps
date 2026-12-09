@@ -101,3 +101,14 @@
 .export-action-grid .button{margin-top:3px}
 @media(max-width:900px){.export-action-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.export-section{padding:14px}.export-action-grid{grid-template-columns:1fr}.export-selection-meta{display:grid;gap:5px}}
+
+.registry-toolbar{margin:0 0 15px;padding:12px 13px;background:#fff;border:1px solid var(--line);border-radius:5px}
+.registry-toolbar__controls{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}
+.registry-control{display:grid;gap:5px;min-width:145px;flex:0 1 175px;color:#68736a;font-size:9px;font-weight:600}
+.registry-control--search{flex:1 1 235px;min-width:190px}
+.registry-control input,.registry-control select{width:100%;min-width:0;height:34px;padding:7px 9px;border:1px solid #dfe5de;border-radius:3px;background:#fff;color:#303a32;font:inherit;font-size:10px;font-weight:400}
+.registry-control input:focus-visible,.registry-control select:focus-visible{outline:2px solid #6b9275;outline-offset:2px}
+.registry-toolbar__summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-top:9px;border-top:1px solid #edf0ec;color:#818a82;font-size:9px}
+.registry-toolbar__summary strong{font-family:"DM Mono",monospace;color:#455247;font-weight:600}
+@media(max-width:700px){.registry-toolbar{padding:10px}.registry-toolbar__controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.registry-control,.registry-control--search{min-width:0;width:100%;grid-column:span 1}.registry-control--search{grid-column:1/-1}.registry-toolbar__summary{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:380px){.registry-toolbar__controls{grid-template-columns:1fr}.registry-control,.registry-control--search{grid-column:1}}
