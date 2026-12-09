@@ -38,6 +38,7 @@ The production build generates a same-origin service worker and precaches the ap
 - [Development](docs/DEVELOPMENT.md)
 - [Distribution and installation](docs/DISTRIBUTION.md)
 - [Stage 14.1 technical release audit](docs/RELEASE_AUDIT_14_1.md)
+- [Stage 14 completion status](docs/STAGE_14_COMPLETION_STATUS.md)
 - [Commercial presentation assets](docs/COMMERCIAL_PRESENTATION.md)
 - [Offer and licensing](docs/OFFER_AND_LICENSING.md)
 - [Payment and legal review](docs/PAYMENT_AND_LEGAL.md)
