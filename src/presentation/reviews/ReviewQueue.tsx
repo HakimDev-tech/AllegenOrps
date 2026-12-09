@@ -5,6 +5,7 @@ import { ALLERGENS } from "../../domain/allergens/catalog";
 import { verifyIngredient, rejectIngredient } from "../../application/ingredients/review-use-cases";
 import { approveRecipe, rejectRecipe } from "../../application/recipes/review-use-cases";
 import { RecipeAllergenResults } from "../recipes/RecipeAllergenResults";
+import { isCurrentCalculationSnapshot } from "../recipes/calculation-snapshot";
 import type { IngredientRepository, RecipeRepository } from "../../infrastructure/persistence";
 import "./review-queue.css";
 
@@ -149,13 +150,14 @@ export function ReviewQueue({ ingredients, recipes, allIngredients, ingredientRe
               const expanded = expandedRecipeId === item.id;
               const ingredientsInRecipe = item.lines.filter(line => line.kind === "INGREDIENT").length;
               const subRecipesInRecipe = item.lines.length - ingredientsInRecipe;
-              const calculated = item.calculatedAssertions.length === 14;
+              const calculated = isCurrentCalculationSnapshot(item);
               return <article className="review-card review-card--recipe" key={item.id}>
                 <div className="review-card__topline"><span>RECIPE REVISION</span><span className="review-card__reference">REVISION {item.version}</span></div>
                 <div className="review-card__header"><div><h4 className="review-card__name">{item.name}</h4><p className="review-card__subtitle">{ingredientsInRecipe} ingredients · {subRecipesInRecipe} sub-recipes · {item.lines.length} components</p></div><span className="review-card__status">REVIEW REQUIRED</span></div>
-                <div className="review-card__facts"><div><span>CALCULATION SNAPSHOT</span><strong className={calculated ? "is-ready" : "is-incomplete"}>{item.calculatedAssertions.length} / 14 assertions</strong></div><div><span>COMPOSITION</span><strong>{item.lines.length ? "Recorded" : "Empty"}</strong></div><div><span>HUMAN DECISION</span><strong className="is-pending">Pending</strong></div></div>
-                <div className="review-card__actions"><button type="button" className="button button--quiet" onClick={() => setExpandedRecipeId(expanded ? null : item.id)} aria-expanded={expanded}>{expanded ? "Close calculation" : "Inspect calculation"}</button><button type="button" className="button button--primary" onClick={() => void runAction("recipe", item.id, "approve")} disabled={busyTarget !== null}>{busyTarget === key ? "Approving…" : "Approve recipe"}</button><button type="button" className="button button--quiet review-card__reject" onClick={() => setReasonTarget({ kind: "recipe", id: item.id })} disabled={busyTarget !== null}>Reject</button></div>
-                {expanded && <div className="review-evidence"><div className="review-evidence__heading"><strong>Calculated allergen profile</strong><span>{calculated ? "14 assertions recorded" : "Incomplete snapshot"}</span></div><RecipeAllergenResults recipe={item} ingredients={allIngredients} /><p className="form-hint">Approval is refused if an ingredient is not VERIFIED, a sub-recipe is not APPROVED, the calculation is stale, or any allergen state remains UNKNOWN. A complete snapshot is not itself an approval.</p></div>}
+                <div className="review-card__facts"><div><span>CALCULATION SNAPSHOT</span><strong className={calculated ? "is-ready" : "is-incomplete"}>{calculated ? "Current · 14 / 14" : "Refresh required"}</strong></div><div><span>COMPOSITION</span><strong>{item.lines.length ? "Recorded" : "Empty"}</strong></div><div><span>HUMAN DECISION</span><strong className="is-pending">Pending</strong></div></div>
+                <div className="review-card__actions"><button type="button" className="button button--quiet" onClick={() => setExpandedRecipeId(expanded ? null : item.id)} aria-expanded={expanded}>{expanded ? "Close calculation" : "Inspect calculation"}</button><button type="button" className="button button--primary" onClick={() => void runAction("recipe", item.id, "approve")} disabled={busyTarget !== null || !calculated}>{busyTarget === key ? "Approving…" : "Approve recipe"}</button><button type="button" className="button button--quiet review-card__reject" onClick={() => setReasonTarget({ kind: "recipe", id: item.id })} disabled={busyTarget !== null}>Reject</button></div>
+                {!calculated && <p className="review-card__constraint">Approval unavailable: recalculate this recipe using the current engine and all 14 distinct allergen categories.</p>}
+                {expanded && <div className="review-evidence"><div className="review-evidence__heading"><strong>Calculated allergen profile</strong><span>{calculated ? "Current 14-category snapshot" : "Stale or incomplete snapshot"}</span></div><RecipeAllergenResults recipe={item} ingredients={allIngredients} /><p className="form-hint">Approval is refused if an ingredient is not VERIFIED, a sub-recipe is not APPROVED, the calculation is stale, or any allergen state remains UNKNOWN. A complete snapshot is not itself an approval.</p></div>}
                 {reasonForm("recipe", item.id)}
               </article>;
             })}</div>}
