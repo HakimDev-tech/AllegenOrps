@@ -1,9 +1,25 @@
 # Payment and legal distribution review — V1
 
 **Review date:** 9 December 2026  
-**Status:** research and decision brief only; no seller account, checkout or legal terms have been activated.
+**Status:** research and decision brief only; no seller account, checkout or legal terms have been activated. The current sales-channel decision is marketplace/store-first; no independent website checkout is planned.
 
-## 1. Payment-provider assessment
+## 1. International marketplace and software-store strategy
+
+The intended sales channel is an established international marketplace or software store that supports downloadable software and accepts sellers resident in Algeria. The platform's country eligibility, product-category rules, KYC, payout route and contract model must be verified directly before selecting it. A platform's availability to buyers does not establish seller eligibility.
+
+For each candidate platform, verify and record:
+- Algeria seller onboarding and accepted legal forms/age/capacity requirements;
+- identity/business verification and required documents;
+- payout methods available to Algerian sellers, currencies, fees, minimum thresholds and withdrawal timing;
+- whether the platform is the seller/Merchant of Record, a marketplace facilitator, or merely a payment processor;
+- responsibility for VAT, sales tax, invoicing, refunds, chargebacks and consumer-law notices;
+- whether offline desktop/PWA software, lifetime licences and licence-key/file delivery are allowed;
+- platform fees, listing rules, review process, update policy and customer-support obligations;
+- whether customer details and order records are available to the developer for licence fulfilment and support.
+
+Do not choose a platform until these checks are documented from current official seller documentation and, where needed, confirmed by platform support.
+
+## 2. Payment-provider assessment (fallback/reference only)
 
 ### First candidate: Paddle (Merchant of Record)
 
@@ -23,7 +39,7 @@ Payoneer offers payment requests for business clients. Its terms state that Paym
 
 Lemon Squeezy stopped accepting new store sign-ups on 16 November 2026 and says it will stop processing transactions on 31 March 2027. Despite listing Algeria among supported bank-payout countries, it is not a viable new long-term integration choice.
 
-## 2. UK digital-content obligations to review
+## 3. UK digital-content obligations to review
 
 HMRC guidance says digital services supplied to UK consumers by a business based outside the UK can be subject to UK VAT, and a non-UK supplier making taxable supplies to UK consumers may need to register. Where a third-party platform or marketplace is responsible for the supply, that platform accounts for VAT instead of the seller. Confirm that the chosen Merchant of Record is contractually the seller for the exact transaction model.
 
@@ -31,7 +47,7 @@ UK consumer distance-selling rules include a 14-day cancellation period for digi
 
 The buyer's status and the exact contract matter. Do not assume that every small food business purchase is automatically outside consumer law.
 
-## 3. Seller-side legal and tax checks
+## 4. Seller-side legal and tax checks
 
 ### Algerian capacity to trade — priority gate
 
@@ -48,7 +64,7 @@ Also obtain qualified advice on:
 
 This document is not legal or tax advice and does not establish Algerian regulatory compliance.
 
-## 4. Required customer-facing documents
+## 5. Required customer-facing documents
 
 Before accepting money, prepare and review:
 - seller identity and contact details;
@@ -60,9 +76,9 @@ Before accepting money, prepare and review:
 - support channel and realistic response expectations;
 - order confirmation and a durable copy of the contract/licence.
 
-## 5. V1 implementation decision
+## 6. V1 implementation decision
 
-Do not integrate a payment SDK or publish a checkout button yet. First seek Paddle's written/on-dashboard eligibility decision for the seller's actual legal and payout situation. If approved, use Paddle-hosted checkout / Merchant of Record rather than collecting card data in AllergenOps. Keep payment processing outside the offline-first application; the app should receive only the resulting licence artefact after a purchase has been verified.
+Do not integrate a payment SDK or publish a checkout button on the project website. Select a marketplace/store only after verifying Algerian seller eligibility, product-category acceptance, payout, tax allocation and fulfilment support. Prefer platform-native checkout, receipts, refunds and file/key delivery. Keep payment processing outside the offline-first application; the app should receive only the resulting licence artefact after a purchase has been verified. Paddle may be evaluated only if the chosen marketplace strategy requires a separate Merchant of Record; it is not the default channel decision.
 
 No API keys, customer payment data, webhook endpoint, payment backend or checkout code belongs in the current no-backend V1 scope.
 
@@ -72,9 +88,7 @@ No API keys, customer payment data, webhook endpoint, payment backend or checkou
 - Algerian Ministry of Commerce — conditions for commercial activity: https://www.commerce.gov.dz/fr/les-criteres-d-exercice-des-activites-commerciales
 - Algerian Commercial Code, Articles 5–6: https://droit.mjustice.gov.dz/sites/default/files/Code_de_Commerce_2007.pdf
 - Algerian Ministry of Justice — authorisation for a minor to engage in trade: https://www.mjustice.gov.dz/en/at-the-level-of-the-courts/
-- Paddle supported seller countries: https://www.paddle.com/help/start/intro-to-paddle/which-countries-are-supported
-- Paddle go-live checklist, verification and approved domains: https://developer.paddle.com/build/go-live-checklist/
-- Paddle payout timing, methods and minimum threshold: https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid
+- Paddle documentation is retained only as a fallback/reference if a marketplace does not provide the required merchant-of-record service; recheck current seller-country and payout terms before any use.
 - Payoneer Payment Request terms: https://pubs.payoneer.com/legal/PayoneerTermsAndConditionsEU_Aug2025.htm
 - Lemon Squeezy wind-down: https://www.lemonsqueezy.com/blog/saying-goodbye-to-lemon-squeezy
 - HMRC digital services VAT: https://www.gov.uk/guidance/the-vat-rules-if-you-supply-digital-services-to-private-consumers
