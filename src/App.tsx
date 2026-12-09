@@ -22,6 +22,7 @@ import "./presentation/shell.css";
 import "./presentation/overview.css";
 import "./presentation/ingredient-register.css";
 import "./presentation/recipe-register.css";
+import "./presentation/cross-contact/cross-contact-register.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
 type LoadState = "loading" | "ready" | "error";
