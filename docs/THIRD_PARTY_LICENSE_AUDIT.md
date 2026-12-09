@@ -13,7 +13,7 @@ A metadata scan found 96 unique installed package/version pairs:
 - CC-BY-4.0: 1
 - Unknown/missing package licence metadata: 0
 
-This is a preliminary package-metadata inventory, not a completed legal audit. The scanner reads each installed package's `package.json` licence field. It does not prove that the metadata is accurate, inspect every transitive distribution artifact, or establish whether all required copyright and attribution notices are included in the shipped bundle.
+This is a preliminary package-metadata inventory, not a completed legal audit. The repository-level provenance review on 9 December 2026 confirmed that the inventory does not include actual licence/NOTICE text collection, a production-only dependency trace, or a final shipped notices bundle. The scanner reads each installed package's `package.json` licence field. It does not prove that the metadata is accurate, inspect every transitive distribution artifact, or establish whether all required copyright and attribution notices are included in the shipped bundle.
 
 ## Non-MIT licences requiring notice review
 
@@ -43,6 +43,6 @@ The remaining 84 installed package/version pairs declare MIT. Exact package name
 5. Confirm that no GPL/AGPL or other reciprocal/copyleft component has been introduced and assess any unusual licence terms.
 6. Have the final notice bundle reviewed before paid release.
 
-## Important distinction
+## Production dependency distinction\n\nThe current `package.json` declares `react`, `react-dom` and `zod` as runtime dependencies. `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `fake-indexeddb`, `typescript`, `vite` and `vitest` are development/test dependencies. This direct-dependency classification does not replace analysis of transitive packages actually included in the production bundle.\n\nThe detailed repository review and limitations are recorded in [PROVENANCE_AUDIT.md](PROVENANCE_AUDIT.md).\n\n## Important distinction
 
 The proprietary AllergenOps licence applies only to code and assets owned by the licensor. It does not relicense dependencies or remove rights granted by third-party licences. The proprietary EULA must expressly preserve those third-party rights.
