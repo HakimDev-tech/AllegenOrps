@@ -3,7 +3,7 @@ import { ALLERGENS } from "../../domain/allergens/catalog";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
 import type { CrossContactRevision } from "../../domain/cross-contact/cross-contact";
-import { RECIPE_CALCULATION_VERSION } from "../../domain/recipes/aggregate-allergens";
+import { isCurrentCalculationSnapshot } from "../recipes/calculation-snapshot";
 import {
   buildCrossContactRows,
   buildIngredientMatrixRows,
@@ -42,8 +42,7 @@ function printRecipeMatrix(
 
   const ingredientById = new Map(ingredients.map(item => [item.id, item]));
   const assertions = new Map(recipe.calculatedAssertions.map(item => [item.allergenId, item]));
-  const snapshotComplete = recipe.calculationVersion === RECIPE_CALCULATION_VERSION &&
-    ALLERGENS.every(allergen => assertions.has(allergen.id));
+  const snapshotComplete = isCurrentCalculationSnapshot(recipe);
   const allergenRows = ALLERGENS.map(allergen => {
     const assertion = assertions.get(allergen.id);
     const sourceIds = assertion?.sourceRevisionIds ?? [];
@@ -115,7 +114,7 @@ export function ExportCenterPage({ ingredients, recipes, crossContacts }: {
 
   const latestContacts = latestCrossContactRecords(crossContacts);
   const approvedRecipes = exportableRecipes.filter(item => item.status === "APPROVED").length;
-  const currentSnapshots = exportableRecipes.filter(item => item.calculationVersion === RECIPE_CALCULATION_VERSION && item.calculatedAssertions.length === ALLERGENS.length && ALLERGENS.every(allergen => item.calculatedAssertions.some(assertion => assertion.allergenId === allergen.id))).length;
+  const currentSnapshots = exportableRecipes.filter(isCurrentCalculationSnapshot).length;
   return <div className="export-center">
     <div className="page-heading export-center__heading"><div><div className="eyebrow">WORKSPACE / DOCUMENT CONTROL</div><h1>Export center</h1>
       <p>Generate traceable local CSV registers and print-ready recipe matrices for operational review.</p></div></div>
