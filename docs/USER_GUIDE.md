@@ -1,7 +1,7 @@
 # AllergenOps V1 — operator guide
 
-**Preview profile:** England · 14 regulated allergen categories  
-**Audience:** operators and reviewers in a single food establishment  
+**Preview profile:** England · 14 regulated allergen categories
+**Audience:** operators and reviewers in a single food establishment
 **Document status:** operational instructions for the current preview; not a food-safety manual.
 
 ## 1. What AllergenOps is for
