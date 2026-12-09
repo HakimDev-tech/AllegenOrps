@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
 import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
@@ -72,6 +72,8 @@ function App({ database }: AppProps) {
   const [preferences, setPreferences] = useState<WorkspacePreferences>(readWorkspacePreferences);
   const repositories = useMemo(() => ({ ingredients: new IngredientRepository(database), recipes: new RecipeRepository(database), crossContacts: new CrossContactRepository(database) }), [database]);
   const [page, setPage] = useState<Page>(() => pageFromHash(preferences.startPage));
+  const mainPanelRef = useRef<HTMLElement | null>(null);
+  const previousPageRef = useRef(page);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [ingredients, setIngredients] = useState<IngredientRevision[]>([]);
   const [recipes, setRecipes] = useState<RecipeRevision[]>([]);
@@ -96,6 +98,13 @@ function App({ database }: AppProps) {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [preferences.startPage]);
+  useEffect(() => {
+    if (previousPageRef.current !== page) {
+      mainPanelRef.current?.focus();
+      previousPageRef.current = page;
+    }
+  }, [page]);
+
   useEffect(() => {
     let active = true;
     // Keep the current page mounted during background refreshes. Switching to
@@ -193,7 +202,7 @@ function App({ database }: AppProps) {
       </nav>
       <div className="sidebar__footer"><div className="local-indicator"><span /> Local database connected</div><p>Offline-first workspace<br />Data stays on this device</p><span className="sidebar__version">ALLERGENOPS · PREVIEW 0.1</span></div>
     </aside>
-    <main id="main-content" className="main-panel" tabIndex={-1}>
+    <main ref={mainPanelRef} id="main-content" className="main-panel" tabIndex={-1}>
       <header className="topbar"><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb__slash">/</span><strong>{navigation.find(item => item.id === page)?.label}</strong></div><div className="topbar__right"><span className="environment-tag">LOCAL WORKSPACE</span><span className="avatar" aria-label="Local operator">OP</span></div></header>
       <div className="page-content">
         {actionNotice && <div className="notice notice--success action-notice" role="status" aria-live="polite"><span>{actionNotice}</span><button type="button" className="button button--quiet" onClick={() => setActionNotice(null)} aria-label="Dismiss notification">Dismiss</button></div>}
