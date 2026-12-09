@@ -167,6 +167,7 @@ function App({ database }: AppProps) {
           {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
           {page === "recipes" && <RecipesPage
             recipes={currentRecipes}
+            allRecipes={recipes}
             ingredients={ingredients}
             onAdd={() => setShowRecipeForm(true)}
             onCalculate={handleCalculateRecipe}
@@ -299,8 +300,9 @@ function IngredientsPage({ ingredients, onAdd, onRevise }: { ingredients: Ingred
         </tbody></table></div>}
   </>;
 }
-function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
+function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
   recipes: RecipeRevision[];
+  allRecipes: RecipeRevision[];
   ingredients: IngredientRevision[];
   onAdd: () => void;
   onCalculate: (recipe: RecipeRevision) => void;
@@ -318,7 +320,7 @@ function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submi
   const [composition, setComposition] = useState("ALL");
   const [sort, setSort] = useState<RegistrySort>("name-asc");
   const ingredientNames = useMemo(() => new Map<string, string>(ingredients.map(item => [item.id, item.name] as const)), [ingredients]);
-  const recipeNames = useMemo(() => new Map<string, string>(recipes.map(item => [item.id, item.name] as const)), [recipes]);
+  const recipeNames = useMemo(() => new Map<string, string>(allRecipes.map(item => [item.id, item.name] as const)), [recipes]);
   const filteredRecipes = useMemo(() => filterRegistryRecords(recipes, {
     query,
     status,
@@ -339,7 +341,7 @@ function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submi
     ].join(" "),
     getName: item => item.name,
     getDate: item => item.createdAt
-  }), [recipes, ingredients, query, status, composition, sort, ingredientNames, recipeNames]);
+  }), [recipes, allRecipes, ingredients, query, status, composition, sort, ingredientNames, recipeNames]);
   const reset = () => { setQuery(""); setStatus("ALL"); setComposition("ALL"); setSort("name-asc"); };
   const active = Boolean(query.trim()) || status !== "ALL" || composition !== "ALL" || sort !== "name-asc";
 
