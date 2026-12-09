@@ -117,6 +117,6 @@ describe("operational export builders", () => {
 
   it("neutralizes formula prefixes after leading whitespace", () => {
     expect(toCsv([["  =1+1", "\t@SUM(A1:A2)"]]))
-      .toBe('"\'  =1+1","\'\\t@SUM(A1:A2)"\r\n');
+      .toBe('"\'  =1+1","\'\t@SUM(A1:A2)"\r\n');
   });
 });
