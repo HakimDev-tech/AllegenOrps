@@ -349,6 +349,29 @@ describe("IndexedDB persistence", () => {
     expect((await new AuditRepository(db).listByRevisionId(successor.id))[0]?.type).toBe("RECIPE_RECALCULATED");
   });
 
+  it("persists a manually revised recipe successor and its audit event atomically", async () => {
+    const repository = new RecipeRepository(db);
+    const source = recipeRevision(crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID());
+    await repository.save(source);
+    const successor: RecipeRevision = {
+      ...source, id: crypto.randomUUID(), version: 2, name: "Revised test bread",
+      lines: [{ kind: "INGREDIENT", ingredientRevisionId: crypto.randomUUID(), quantity: 1.5, unit: "kg" }],
+      status: "DRAFT", calculatedAssertions: [], createdAt: actor.reviewedAt
+    };
+    const event = {
+      id: crypto.randomUUID(), type: "RECIPE_REVISED" as const,
+      revisionId: successor.id, reviewerId: actor.reviewerId, occurredAt: actor.reviewedAt
+    };
+
+    await repository.createSuccessorWithAudit(successor, event, {
+      sourceRevisionId: source.id, expectedVersion: source.version, expectedStatus: source.status
+    });
+
+    expect(await repository.getByRevisionId(successor.id)).toEqual(successor);
+    expect((await new AuditRepository(db).listByRevisionId(successor.id))[0]?.type).toBe("RECIPE_REVISED");
+    expect(await repository.getByRevisionId(source.id)).toEqual(source);
+  });
+
   it("rejects a recipe successor when its source changed before the transaction", async () => {
     const repository = new RecipeRepository(db);
     const source = recipeRevision(crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID());
