@@ -148,3 +148,47 @@
 
 .action-notice{justify-content:space-between;align-items:center;gap:14px}.action-notice>span{min-width:0}.action-notice .button{flex:0 0 auto}
 @media(max-width:480px){.action-notice{align-items:flex-start;flex-direction:column}}
+
+
+/* Step 9.5 — responsive and keyboard accessibility hardening */
+.skip-link{position:fixed;top:8px;left:8px;z-index:20;transform:translateY(-160%);padding:10px 13px;background:#fff;color:#202923;border:2px solid #294d38;border-radius:3px;font-size:13px;font-weight:700;box-shadow:0 2px 10px #0002}
+.skip-link:focus{transform:translateY(0)}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #477b55;outline-offset:3px}
+:where(a,button,input,select,textarea,[tabindex]):focus:not(:focus-visible){outline:none}
+button:disabled{cursor:not-allowed}
+input,select,textarea{accent-color:#294d38}
+.nav-link:focus-visible,.brand:focus-visible,.text-link:focus-visible{outline-color:#b9d6bf;outline-offset:2px}
+.main-panel:focus{outline:none}
+.page-heading,.section-heading,.form-panel__heading,.cross-contact-card__top,.record-details__heading{min-width:0}
+.page-heading h1,.page-heading p,.section-heading h2,.cross-contact-card,.record-details{overflow-wrap:anywhere}
+.record-table-wrap{max-width:100%;overscroll-behavior-inline:contain}
+.primary-nav{scrollbar-width:thin;scrollbar-color:#64766a transparent;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:700px){
+  .sidebar{z-index:10}
+  .primary-nav{scroll-snap-type:x proximity;scroll-padding-inline:8px}
+  .nav-link{scroll-snap-align:start;min-height:40px}
+  .topbar{gap:10px}
+  .breadcrumb{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .breadcrumb strong{overflow:hidden;text-overflow:ellipsis}
+  .topbar__right{flex:0 0 auto;gap:8px}
+  .environment-tag{font-size:8px;letter-spacing:.3px;padding:5px 6px}
+  .page-heading{align-items:flex-start;gap:12px;flex-direction:column}
+  .section-heading{align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .notice{align-items:flex-start;flex-wrap:wrap}
+  .form-actions{flex-wrap:wrap}
+  .form-actions .button{flex:1 1 auto}
+  .data-management-file{max-width:100%}
+}
+@media(max-width:380px){
+  .topbar{padding-inline:12px}
+  .page-content{padding-inline:12px}
+  .environment-tag{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .avatar{width:26px;height:26px}
+  .metric-grid{grid-template-columns:1fr}
+  .allergen-entry{flex-direction:column}
+  .allergen-entry select{max-width:none}
+}
+@media(forced-colors:active){
+  :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid Highlight}
+  .nav-link--active,.button--primary,.button--danger{forced-color-adjust:auto}
+}
