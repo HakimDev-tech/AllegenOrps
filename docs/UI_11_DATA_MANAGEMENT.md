@@ -31,8 +31,10 @@ Give backup and restore operations a clear operational hierarchy, with explicit 
 - Confirmed errors leave the selected file available for a retry; no success state is shown before the restore promise resolves.
 - Confirmed the import control is disabled while export or restore is running.
 
+## Automated validation
+- GitHub Actions CI run #424 (`48395716463`) completed successfully: dependency security audit, TypeScript typecheck, unit tests, production build, release-candidate archive assembly and archive-content verification.
+
 ## Not yet validated
-- GitHub Actions typecheck, unit tests and production build for this branch.
 - Manual browser verification of export/download, valid restore, invalid JSON, incompatible backup, oversized file and cancellation.
 - Keyboard-only and screen-reader review of the confirmation sequence.
 - Responsive checks at narrow mobile widths and forced-colours checks in a real browser.
