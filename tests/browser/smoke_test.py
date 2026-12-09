@@ -51,16 +51,17 @@ def main() -> None:
         missing_stores = EXPECTED_STORES.difference(stores)
         assert not missing_stores, f"IndexedDB stores missing: {sorted(missing_stores)}"
 
-        navigation = page.locator('nav[aria-label="Main navigation"] a')
-        routes = navigation.evaluate_all(
+        navigation = page.locator('nav[aria-label="Main navigation"]')
+        nav_links = navigation.locator("a")
+        routes = nav_links.evaluate_all(
             "links => links.map(link => ({href: link.getAttribute('href'), label: link.innerText.trim()}))"
         )
         assert len(routes) == 8, f"Expected 8 workspace navigation destinations, got {len(routes)}."
         for route in routes:
-            navigation.locator(f'a[href="{route["href"]}"]').click()
+            nav_links.locator(f'a[href="{route["href"]}"]').click()
             page.wait_for_url(re.compile(re.escape(route["href"]) + r"$"))
             wait_for_application(page)
-            active = navigation.locator(f'a[href="{route["href"]}"]')
+            active = nav_links.locator(f'a[href="{route["href"]}"]')
             assert active.get_attribute("aria-current") == "page", (
                 f"Navigation state did not update for {route['label']}."
             )
