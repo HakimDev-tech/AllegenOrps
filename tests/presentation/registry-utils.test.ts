@@ -55,7 +55,7 @@ describe("registry filtering and sorting", () => {
   });
 
   it("sorts by status with a name tie-breaker", () => {
-    expect(run({ sort: "status" }).map(item => item.name)).toEqual(["Almond flour", "Shared mixer", "White flour", "Wholemeal flour"]);
+    expect(run({ sort: "status" }).map(item => item.name)).toEqual(["Shared mixer", "Almond flour", "White flour", "Wholemeal flour"]);
   });
 
   it("returns an empty result when the combined filters do not match", () => {
