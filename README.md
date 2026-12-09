@@ -20,6 +20,11 @@ corepack pnpm@10.34.9 test
 corepack pnpm@10.34.9 run build
 ```
 
+## Preview pages
+- [Product presentation](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/product/)
+- [Operator guide](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/product/guide.html)
+- [Open application](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/)
+
 ## Offline behavior
 The production build generates a same-origin service worker and precaches the application shell and generated static assets. After the first successful online load and service-worker installation, subsequent navigations can load the app shell without a network connection. Workspace records remain in browser IndexedDB. The first visit still requires a network connection; browser storage eviction, private browsing restrictions and clearing site data can remove local data. CSV/JSON downloads and print-to-PDF remain browser-managed operations.
 
@@ -33,6 +38,11 @@ The production build generates a same-origin service worker and precaches the ap
 - [Development](docs/DEVELOPMENT.md)
 - [Distribution and installation](docs/DISTRIBUTION.md)
 - [Stage 14.1 technical release audit](docs/RELEASE_AUDIT_14_1.md)
+- [Commercial presentation assets](docs/COMMERCIAL_PRESENTATION.md)
+- [Offer and licensing](docs/OFFER_AND_LICENSING.md)
+- [Payment and legal review](docs/PAYMENT_AND_LEGAL.md)
+- [Support operations](docs/SUPPORT_OPERATIONS.md)
+- [Pilot validation plan](docs/PILOT_VALIDATION.md)
 - [Product scope](docs/PRODUCT_SCOPE.md)
 - [Operator guide](docs/USER_GUIDE.md)
 - [England regulatory review](docs/REGULATORY_REVIEW.md)
