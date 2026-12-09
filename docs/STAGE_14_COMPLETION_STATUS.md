@@ -1,36 +1,52 @@
 # Stage 14 — completion status
 
 **Last updated:** 9 December 2026  
-**Overall status:** implementation and preparation substantially advanced; Stage 14 is not fully closed because several gates require external decisions, specialist review, provider approval and real customer evidence.
+**Overall status:** V1 engineering scope and a distributable release candidate are complete and technically verified. Commercial release remains gated by external legal, seller, regulatory and rights-clearance requirements. Market validation and real-operator pilots are deliberately deferred to the follow-on phase after product/release-package completion.
 
 | Substage | Status | Evidence / remaining gate |
 |---|---|---|
-| 14.1 Technical release readiness | Complete locally | 113 tests at initial closure, typecheck/build/audit, browser PWA/offline/IndexedDB validation, accessibility and responsive checks. PR #13 remains open and unmerged. |
-| 14.2 Distribution | Preview complete | Static Vercel project, public preview URL, security/cache headers, install/backup/update guide. Added a Service Worker navigation guard so /product pages cannot overwrite the cached app shell; regression test included. 114 tests now pass. Production release and physical-device verification remain gated. |
-| 14.3 Commercial presentation | Content prepared | Public product page and operator guide, factual positioning, screenshot checklist and 60-second video script. Final recorded/rendered video and approved product screenshots remain outstanding. |
-| 14.4 Offer and licensing | Decision blocked | Free synthetic-data preview defined. Lifetime terms proposed but not approved. Current MIT licence conflicts with exclusive paid licensing; choose MIT/service model or proprietary EULA before sale. No activation or checkout implemented. |
-| 14.5 Payment and legal | Research complete; onboarding blocked | Paddle is the leading Merchant of Record candidate, subject to seller eligibility/KYC and payout confirmation. Algerian seller capacity is a priority gate: civil majority is 19, with a specific authorisation route for certain emancipated minors aged 18+. Payoneer Payment Request is limited to eligible business transactions; Lemon Squeezy is winding down. UK customer terms and local tax/foreign-exchange review remain outstanding. |
-| 14.6 Support | Internal process prepared | Internal bug/feedback templates and severity/data-handling process added. Public customer-support contact, response policy and SLA are not configured. |
-| 14.7 Market validation | Research kit prepared; validation not done | Interview/usability plan and three initial corporate bakery prospects researched. No prospect contacted, no interview/pilot completed, no purchase intent or sale recorded. |
+| 14.1 Technical release readiness | Complete for V1 candidate | CI run #350 passed on candidate commit `ea6e5e87b9fcb9783973b55df638d8b6c80683d0`: frozen-lockfile install, typecheck, 16 test files / 114 tests, production build and release archive assembly/upload. Earlier browser evidence covers Chromium, Firefox and WebKit, offline reload, service-worker update/rollback, IndexedDB, exports and backup/restore. |
+| 14.2 Distribution | Preview and package pipeline complete | Static Vite/Vercel preview, installation/backup/update documentation, security/cache headers, CI-generated `allergenops-v1-candidate` archive. Latest preview for the candidate branch reached READY. Production deployment is not authorised. |
+| 14.3 Commercial presentation | Core content prepared | Product presentation and operator guide are included in the production build. Screenshot checklist and video storyboard exist; final promotional media is optional marketing work, not a blocker to the V1 engineering package. |
+| 14.4 Offer and licensing | Proprietary direction accepted; not approved for sale | Prospective proprietary notice, preserved historical MIT notice, owner project-asset declaration, provenance/chain-of-title reviews, preliminary 96-package metadata inventory, production runtime notices, Lifetime proposal and EULA review draft. Historical MIT grants remain effective. Full historical/source/contributor/asset rights review and qualified legal approval remain open. |
+| 14.5 Payment and legal | Marketplace/store route documented; seller clearance open | Sales are intended through international marketplaces/stores, not website checkout. Algerian seller eligibility, legal capacity, tax/accounting/foreign exchange, platform KYC, payout, product-category, refund and Merchant-of-Record allocation must be verified for the selected platform. |
+| 14.6 Support | Internal process prepared | Internal bug/feedback templates and data-safe support process exist. A public customer-support contact and service commitment must be approved before paid sales. |
+| 14.7 Market validation | Deferred after product completion | Operator interviews, real supplier-data trials, pilots and purchase-intent measurement are deliberately outside this completion phase. Synthetic tests do not establish operational suitability. |
 
-## Non-negotiable release gates
+## Technical acceptance evidence
 
-1. Qualified England regulatory specialist reviews allergen reference data, wording and intended operator workflow.
-2. Product is tested with real food-business operators under an agreed, safe pilot protocol. Synthetic test results do not establish operational suitability.
-3. Seller confirms legal capacity to trade in Algeria (majority or required emancipation/court/parental authorisation), legal form, tax/accounting, foreign-currency and payment-provider eligibility.
-4. Licensing route and Lifetime entitlements are approved; the MIT/proprietary conflict is resolved.
-5. Customer-facing terms, privacy notice, cancellation/refund process and support contact are reviewed and published.
-6. Final marketing video/screenshots use the actual build and synthetic data.
-7. Manual physical-device/browser accessibility and PWA installation checks are completed.
-8. GitHub Actions CI run #338 passed on implementation commit 4ff930bedf73182ed731059513be8a6ed9ac6dae (dependency install, typecheck, 114 tests and production build). The CI workflow now includes the stacked PR base branch.
-9. Production deployment and PR merge are explicitly authorised by the owner.
+The candidate CI run completed successfully:
+
+- GitHub Actions run: [#350](https://github.com/HakimDev-tech/AllegenOrps/actions/runs/48385651702)
+- Candidate commit: `ea6e5e87b9fcb9783973b55df638d8b6c80683d0`
+- `pnpm install --frozen-lockfile`: passed.
+- `pnpm run typecheck`: passed.
+- `pnpm test`: 16 files, 114 tests passed.
+- `pnpm run build`: passed.
+- Release archive assembly and upload: passed.
+- Artifact: `allergenops-v1-candidate`, ID `16326022264`, 164,606-byte ZIP wrapper, retained until 8 January 2027.
+- Archive inspection: ZIP integrity passed; nested TAR.GZ extracted and listed successfully. It contains the production app build, product presentation/guide, README, proprietary and historical licence notices, runtime third-party notices, and core technical/operator/regulatory documents. No node_modules, environment files, secrets or test databases are included.
+
+The preview deployment for the same branch also reached Vercel READY. Preview readiness is not production authorisation.
+
+## Non-negotiable gates before paid distribution
+
+1. Qualified legal review of chain of title, contributors, repository history, assets, third-party materials and historical MIT distribution scope.
+2. Complete full dependency and asset audit, including actual licence texts for development/build dependencies where they are included in a source distribution. Reconcile the final runtime notices against each release archive.
+3. Qualified food-regulatory review of the England allergen reference, claims and intended operator workflow.
+4. Confirm the owner's legal capacity to trade from Algeria, legal form, tax/accounting and foreign-currency handling with qualified local advisers/authorities.
+5. Select a marketplace/store and verify seller eligibility, KYC, payout, category acceptance, tax/refund allocation, customer-data handling and fulfilment terms.
+6. Approve the final EULA, Lifetime scope, licensed entity/site, device/user rights, updates, transfers, refunds and support. Current EULA is a draft only.
+7. Complete manual physical-device/accessibility checks before representing the application as supported on specific devices.
+8. Obtain explicit owner approval before merging the PR stack, changing repository visibility, creating a public release/tag, promoting production or accepting paid orders.
+9. After the product/release package is complete, conduct the separate market-validation phase with real operators.
 
 ## Scope protections
 
-V1 remains a static, offline-first, single-workspace application. Do not add an API/backend, cloud synchronisation, AI inference, accounts, payment processing inside the app, PPDS label generation, stock/sales management or automatic regulatory approval as part of Stage 14.
+V1 remains a static, offline-first, single-workspace application. Do not add a backend, cloud synchronisation, AI inference, accounts, payment processing inside the app, PPDS label generation, stock/sales management or automatic regulatory approval as part of this release.
 
-## Current public preview
+## Current preview
 
 https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/
 
-This preview is publicly accessible and intended for synthetic-data evaluation only. It is not a production release and must not be used for live business records.
+The preview is for synthetic-data evaluation only. It is not a production release and must not be used for live business records.
