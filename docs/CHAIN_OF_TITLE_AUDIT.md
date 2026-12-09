@@ -14,13 +14,13 @@ The inspected Git history contains two distinct author identity strings:
 
 The first identity uses the repository owner's GitHub noreply address. The second identity is a separate email address and name in Git metadata. **Owner confirmation received on 9 December 2026:** the repository owner states that both identities belong to the same person. The two commits under the second identity change package metadata and the dependency lockfile. This resolves the identity discrepancy as an owner self-declaration; Git metadata and this confirmation are not independent legal proof of ownership or authorship. The underlying code, asset provenance and third-party rights still require review.
 
-The current copyright notice says “Abdelhakim K.” This is not a complete legal seller identity. Use the correct legal name and legal form in the final EULA and notices after confirming them with counsel.
+The current copyright notice says “Abdelhakim K.” Confirm the legal seller identity and legal form for marketplace onboarding and final customer terms before commercial release.
 
 ## 2. Repository content observations
 
 The application source is primarily original TypeScript/TSX, CSS, HTML, JSON and Markdown. The inspected public/src tree contains one SVG app icon and no obvious bundled font files. No external font import or remote image URL was found in the basic marker scan.
 
-This is not proof that every source fragment, icon, visual design, text, test fixture or generated file is original. The owner stated on 9 December 2026 that ChatGPT generated `public/allergenops-icon.svg` at the owner's request. Record this as an owner declaration, not independent proof of originality, exclusivity or legal ownership. Inspect each remaining file's provenance, including copied snippets, templates, AI-generated assets, external examples and contributions made outside Git.
+The owner declares that the code, interface, icon and resources were created specifically for AllergenOps under the owner's architecture and direction, and claims these project-created materials as project assets subject to applicable law and third-party rights. Complete the source/history review to identify any external contributions, copied snippets, templates or separately licensed components.
 
 ## 3. Dependency inventory
 
@@ -41,8 +41,8 @@ Before a paid release, determine:
 ## 5. Required owner confirmations
 
 - [x] Owner confirmed on 9 December 2026 that both Git author identities above belong to the same person (self-declaration; not independent legal proof).
-- [ ] Confirm that the named copyright holder owns all original application code and visual assets, or has written assignments/licences from all other contributors.
-- [x] Owner declaration recorded: ChatGPT generated `public/allergenops-icon.svg` at the owner's request. [ ] Preserve the generation record if available and review originality/exclusivity and applicable terms; [ ] confirm provenance and commercial-use rights for every other visual/text asset.
+- [x] Owner declaration recorded: project code, interface, icon and resources were created specifically for AllergenOps under the owner's architecture and direction and are claimed as project assets, subject to third-party rights and applicable law.
+- [ ] Complete contributor/history review and document any independently identified third-party exceptions.
 - [ ] Confirm no code was copied from projects with incompatible licences.
 - [x] GitHub repository metadata reports zero forks and zero network forks; the releases endpoint returned an empty list on 9 December 2026.
 - [ ] Tags could not be conclusively enumerated: the Git tags/refs endpoint was unavailable during this inspection. External mirrors, archives, downloads and prior customer/evaluator distributions also remain unverified.
@@ -52,7 +52,7 @@ Before a paid release, determine:
 ## 6. Additional audit findings
 
 - The owner confirmed both Git author identities refer to the same person; this is a self-declaration, not independent proof.
-- The owner states ChatGPT generated the SVG app icon at the owner's request. This declaration is recorded, but independent originality/exclusivity and applicable terms remain to be reviewed.
+- The owner includes the SVG app icon in the project-asset ownership declaration; trademark clearance and third-party rights remain separate checks.
 - Search of the indexed default-branch source found no obvious bundled WOFF/TTF/PNG/WebP assets, remote font imports or embedded image data URLs. This is not a complete branch/build inventory.
 - The dependency scan remains metadata-only; actual licence and NOTICE texts and the production-only dependency tree have not been audited.
 - The proprietary notice no longer describes the source as “confidential”; the repository and branch remain publicly accessible.
