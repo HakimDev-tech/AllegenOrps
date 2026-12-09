@@ -22,7 +22,7 @@ describe("isCurrentCalculationSnapshot", () => {
   });
 
   it("rejects snapshots produced by an outdated calculation engine", () => {
-    expect(isCurrentCalculationSnapshot(snapshot({ calculationVersion: "outdated" })).toBe(false);
+    expect(isCurrentCalculationSnapshot(snapshot({ calculationVersion: -1 }))).toBe(false);
   });
 
   it("rejects snapshots with a missing category", () => {
@@ -34,7 +34,7 @@ describe("isCurrentCalculationSnapshot", () => {
   it("rejects 14 entries when one allergen category is duplicated", () => {
     const assertions = [...snapshot().calculatedAssertions];
     assertions[13] = { ...assertions[13], allergenId: assertions[0].allergenId };
-    expect(isCurrentCalculationSnapshot(snapshot({ calculatedAssertions: assertions })).toBe(false);
+    expect(isCurrentCalculationSnapshot(snapshot({ calculatedAssertions: assertions }))).toBe(false);
   });
 
   it("rejects extra entries even when all categories are present", () => {
