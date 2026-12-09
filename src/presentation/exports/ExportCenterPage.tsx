@@ -115,7 +115,7 @@ export function ExportCenterPage({ ingredients, recipes, crossContacts }: {
 
   const latestContacts = latestCrossContactRecords(crossContacts);
   const approvedRecipes = exportableRecipes.filter(item => item.status === "APPROVED").length;
-  const currentSnapshots = exportableRecipes.filter(item => item.calculationVersion === RECIPE_CALCULATION_VERSION && item.calculatedAssertions.length === ALLERGENS.length && new Set(item.calculatedAssertions.map(assertion => assertion.allergenId)).size === ALLERGENS.length).length;
+  const currentSnapshots = exportableRecipes.filter(item => item.calculationVersion === RECIPE_CALCULATION_VERSION && item.calculatedAssertions.length === ALLERGENS.length && ALLERGENS.every(allergen => item.calculatedAssertions.some(assertion => assertion.allergenId === allergen.id))).length;
   return <div className="export-center">
     <div className="page-heading export-center__heading"><div><div className="eyebrow">WORKSPACE / DOCUMENT CONTROL</div><h1>Export center</h1>
       <p>Generate traceable local CSV registers and print-ready recipe matrices for operational review.</p></div></div>
