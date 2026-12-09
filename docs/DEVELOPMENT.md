@@ -1,15 +1,15 @@
 # Development
 
-Requirements: Node.js 20.19+ or 22.12+, npm 10+, Git.
+Requirements: Node.js 20.19+ or 22.12+, pnpm 10.34.9, Git. Use the same pnpm version as CI to keep frozen-lockfile installs and dependency build-script policy consistent.
 
 ```bash
-npm install
-npm run dev
-npm run typecheck
-npm test
-npm run test:watch
-npm run build
-npm run preview
+corepack pnpm@10.34.9 install --frozen-lockfile
+corepack pnpm@10.34.9 dev
+corepack pnpm@10.34.9 run typecheck
+corepack pnpm@10.34.9 test
+corepack pnpm@10.34.9 run test:watch
+corepack pnpm@10.34.9 run build
+corepack pnpm@10.34.9 preview
 ```
 
 Domain modules must not import React, Vite, Dexie or browser globals. Keep calculations pure. Add tests for every change to allergen aggregation, dependency traversal and state transitions. Run typecheck, tests and build before merging. Avoid dependencies without a concrete use case.

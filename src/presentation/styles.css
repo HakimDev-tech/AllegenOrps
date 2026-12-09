@@ -191,3 +191,32 @@ input,select,textarea{accent-color:#294d38}
   :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid Highlight}
   .nav-link--active,.button--primary,.button--danger{forced-color-adjust:auto}
 }
+
+
+/* Step 14.1 — WCAG AA contrast corrections for muted interface copy. */
+:root { --muted: #59665c; }
+.sidebar__version { color: #aeb8b0; }
+.breadcrumb > span:first-child,
+.environment-tag,
+.page-heading .eyebrow,
+.section-heading .eyebrow,
+.export-section__heading .eyebrow,
+.data-management-card .eyebrow,
+.page-heading > div > p,
+.metric-card__top > span,
+.metric-card > p,
+.workload-item > div > p,
+.record-table th,
+.empty-state > p,
+.compact-empty,
+.list-summary,
+.registry-toolbar__summary > span,
+.export-section__heading > div > p,
+.export-empty,
+.export-action-grid article > p,
+.export-action-grid article > span,
+.page-footer { color: #59665c; }
+.data-management-card > p { color: #59665c; }
+.form-panel__heading .eyebrow,
+.form-subheading > div > p,
+.form-hint { color: #59665c; }
