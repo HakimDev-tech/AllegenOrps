@@ -1,0 +1,139 @@
+/* AllergenOps design tokens — UI-03
+   Foundation only: semantic states are deliberately separate from brand accents. */
+:root {
+  color-scheme: light;
+
+  /* Brand and surfaces */
+  --ao-ink: #17231F;
+  --ao-forest: #294C3E;
+  --ao-paper: #F2F0E7;
+  --ao-chalk: #FBFAF6;
+  --ao-rule: #D8D8CC;
+  --ao-muted: #59645D;
+  --ao-rust: #B85E3C;
+  --ao-ochre: #B88736;
+
+  /* Semantic text/surface pairs: never communicate state by colour alone. */
+  --state-unknown-fg: #46515B;
+  --state-unknown-bg: #E9EDF0;
+  --state-contains-fg: #922D27;
+  --state-contains-bg: #FBE9E6;
+  --state-may-contain-fg: #754B0B;
+  --state-may-contain-bg: #FFF1D5;
+  --state-verified-absence-fg: #155844;
+  --state-verified-absence-bg: #E3F1EA;
+
+  /* Workflow lifecycle is not the same as allergen evidence. */
+  --workflow-draft-fg: #46515B;
+  --workflow-draft-bg: #E9EDF0;
+  --workflow-review-fg: #754B0B;
+  --workflow-review-bg: #FFF1D5;
+  --workflow-approved-fg: #155844;
+  --workflow-approved-bg: #E3F1EA;
+  --workflow-rejected-fg: #922D27;
+  --workflow-rejected-bg: #FBE9E6;
+  --workflow-retired-fg: #5E625F;
+  --workflow-retired-bg: #ECEDE9;
+
+  /* Feedback and interaction */
+  --feedback-info-fg: #28536B;
+  --feedback-info-bg: #E8F1F6;
+  --feedback-warning-fg: #754B0B;
+  --feedback-warning-bg: #FFF1D5;
+  --feedback-danger-fg: #922D27;
+  --feedback-danger-bg: #FBE9E6;
+  --feedback-success-fg: #155844;
+  --feedback-success-bg: #E3F1EA;
+  --focus-ring: #245F9B;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Segoe UI Mono", monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-display: clamp(1.625rem, 2.4vw, 2rem);
+  --line-body: 1.55;
+  --line-heading: 1.2;
+
+  /* Spacing scale (4 px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Shape, borders and elevation */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --border-width: 1px;
+  --shadow-raised: 0 1px 2px rgb(23 35 31 / 6%), 0 5px 16px rgb(23 35 31 / 4%);
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-standard: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Semantic evidence indicator: pair label with explicit state text. */
+.allergen-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-xs);
+  font: 600 var(--text-xs)/1.35 var(--font-sans);
+  white-space: nowrap;
+}
+.allergen-state--unknown { color: var(--state-unknown-fg); background: var(--state-unknown-bg); }
+.allergen-state--contains { color: var(--state-contains-fg); background: var(--state-contains-bg); }
+.allergen-state--may-contain { color: var(--state-may-contain-fg); background: var(--state-may-contain-bg); }
+.allergen-state--absent-verified { color: var(--state-verified-absence-fg); background: var(--state-verified-absence-bg); }
+
+/* Lifecycle indicator: distinct class namespace from allergen evidence. */
+.workflow-state {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-xs);
+  font: 600 var(--text-xs)/1.35 var(--font-sans);
+  white-space: nowrap;
+}
+.workflow-state--draft { color: var(--workflow-draft-fg); background: var(--workflow-draft-bg); }
+.workflow-state--review { color: var(--workflow-review-fg); background: var(--workflow-review-bg); }
+.workflow-state--approved { color: var(--workflow-approved-fg); background: var(--workflow-approved-bg); }
+.workflow-state--rejected { color: var(--workflow-rejected-fg); background: var(--workflow-rejected-bg); }
+.workflow-state--retired { color: var(--workflow-retired-fg); background: var(--workflow-retired-bg); }
+
+/* Shared control primitives for subsequent component migration. */
+:where(button, input, select, textarea, a) { accent-color: var(--ao-forest); }
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+:where(input, select, textarea) {
+  border-color: var(--ao-rule);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+}
+::selection { color: var(--ao-chalk); background: var(--ao-forest); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-standard: 0ms; }
+}
+@media (forced-colors: active) {
+  .allergen-state, .workflow-state { border: 1px solid currentColor; }
+  :where(button, input, select, textarea, a):focus-visible { outline: 2px solid Highlight; }
+}
