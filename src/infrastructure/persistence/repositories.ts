@@ -20,7 +20,7 @@ const auditEventSchema = z.object({
   type: z.enum([
     "INGREDIENT_VERIFIED", "INGREDIENT_REJECTED", "RECIPE_SUBMITTED",
     "RECIPE_APPROVED", "RECIPE_REJECTED", "INGREDIENT_CREATED",
-    "RECIPE_CREATED", "RECIPE_RECALCULATED", "INGREDIENT_CHANGE_IMPACT_APPLIED",
+    "RECIPE_CREATED", "RECIPE_RECALCULATED", "RECIPE_REVISED", "INGREDIENT_CHANGE_IMPACT_APPLIED",
     "CROSS_CONTACT_CREATED", "CROSS_CONTACT_REVISED", "CROSS_CONTACT_ACTIVATED", "CROSS_CONTACT_RETIRED"
   ]),
   revisionId: z.uuid(),
@@ -305,7 +305,8 @@ export class RecipeRepository {
   async createSuccessorWithAudit(revision: RecipeRevision, event: AuditEvent, expectedSource: RecipeSuccessorPrecondition): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
     const validEvent = validateAuditEvent(event, valid.id);
-    if (validEvent.type !== "RECIPE_RECALCULATED") throw new Error("Recipe successor persistence requires RECIPE_RECALCULATED audit type.");
+    if (validEvent.type !== "RECIPE_RECALCULATED" && validEvent.type !== "RECIPE_REVISED") throw new Error("Recipe successor persistence requires a recipe successor audit type.");
+    if (validEvent.type === "RECIPE_REVISED" && (valid.status !== "DRAFT" || valid.calculatedAssertions.length !== 0)) throw new Error("A manually revised recipe must start as an uncalculated DRAFT.");
     const tx = this.db.transaction([STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
     const completed = transactionResult(tx);
     let conflict = false;
