@@ -31,6 +31,7 @@ The production build generates a same-origin service worker and precaches the ap
 - [Cross-contact register](docs/CROSS_CONTACT.md)
 - [Operational exports](docs/EXPORTS.md)
 - [Development](docs/DEVELOPMENT.md)
+- [Distribution and installation](docs/DISTRIBUTION.md)
 - [Stage 14.1 technical release audit](docs/RELEASE_AUDIT_14_1.md)
 - [Product scope](docs/PRODUCT_SCOPE.md)
 - [Operator guide](docs/USER_GUIDE.md)
