@@ -133,4 +133,4 @@ A release candidate may be marked **ENGINEERING COMPLETE** only when:
 
 Until that evidence is recorded, the product is a documented release candidate, not a verified final build.
 
-**Current disposition:** V1 feature scope documented as complete; final technical verification and external commercial/legal gates remain. No paid distribution is authorised by this record.
+**Current disposition:** V1 feature scope, CI verification and release-candidate archive are complete for the recorded candidate commit. External legal, seller, regulatory and rights-clearance gates remain. No paid distribution is authorised by this record.
