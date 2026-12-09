@@ -1,5 +1,5 @@
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
-import type { RecipeRevision } from "../../domain/recipes/recipe";
+import type { RecipeRevision, RecipeLine } from "../../domain/recipes/recipe";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import { aggregateRecipeAllergens, RECIPE_CALCULATION_VERSION } from "../../domain/recipes/aggregate-allergens";
 import { ApplicationError, executeApplication } from "../errors";
@@ -55,6 +55,97 @@ export function createRecipeRevision(
       reviewerId: input.actorId, occurredAt: parsed.data.createdAt
     };
     await dependencies.recipes.createWithAudit(parsed.data, event);
+    return parsed.data;
+  });
+}
+
+export interface ReviseRecipeDependencies {
+  ingredients: IngredientRepositoryPort;
+  recipes: RecipeRepositoryPort;
+}
+
+/**
+ * Creates a new editable DRAFT snapshot from the latest recipe revision.
+ * The source remains immutable; every component must reference a current,
+ * selectable ingredient revision or an approved current sub-recipe.
+ */
+export function reviseRecipeRevision(
+  input: {
+    sourceRevisionId: string;
+    newRevisionId: string;
+    name: string;
+    lines: readonly RecipeLine[];
+    actorId: string;
+    eventId: string;
+    createdAt: string;
+  },
+  dependencies: ReviseRecipeDependencies
+): Promise<RecipeRevision> {
+  return executeApplication(async () => {
+    const source = await dependencies.recipes.getByRevisionId(input.sourceRevisionId);
+    if (!source) throw new ApplicationError("Recipe revision was not found.", "RECIPE_REVISION_NOT_FOUND", { revisionId: input.sourceRevisionId });
+    if (source.status === "REVIEW_REQUIRED" || source.status === "SUPERSEDED") {
+      throw new ApplicationError("A recipe awaiting review or already superseded cannot be revised from this revision.", "RECIPE_NOT_REVISABLE", { status: source.status });
+    }
+    const [ingredientRows, recipeRows] = await Promise.all([
+      dependencies.ingredients.listAll(),
+      dependencies.recipes.listAll()
+    ]);
+    const latestIngredients = new Map<string, IngredientRevision>();
+    for (const item of ingredientRows) {
+      const current = latestIngredients.get(item.ingredientId);
+      if (!current || item.version > current.version) latestIngredients.set(item.ingredientId, item);
+    }
+    const latestRecipes = new Map<string, RecipeRevision>();
+    for (const item of recipeRows) {
+      const current = latestRecipes.get(item.recipeId);
+      if (!current || item.version > current.version) latestRecipes.set(item.recipeId, item);
+    }
+    for (const line of input.lines) {
+      if (line.kind === "INGREDIENT") {
+        const ingredient = ingredientRows.find(item => item.id === line.ingredientRevisionId);
+        if (!ingredient || latestIngredients.get(ingredient.ingredientId)?.id !== ingredient.id ||
+            ingredient.status === "ARCHIVED" || ingredient.status === "REJECTED") {
+          throw new ApplicationError("Every component must reference an existing latest ingredient revision.", "STALE_OR_MISSING_INGREDIENT_REVISION", { revisionId: line.ingredientRevisionId });
+        }
+      } else {
+        const subRecipe = recipeRows.find(item => item.id === line.recipeRevisionId);
+        if (!subRecipe || subRecipe.recipeId === source.recipeId ||
+            latestRecipes.get(subRecipe.recipeId)?.id !== subRecipe.id || subRecipe.status !== "APPROVED") {
+          throw new ApplicationError("Every sub-recipe must reference a different, existing, latest APPROVED recipe revision.", "INVALID_SUB_RECIPE_REVISION", { revisionId: line.recipeRevisionId });
+        }
+      }
+    }
+    const nextVersion = Math.max(...recipeRows.filter(item => item.recipeId === source.recipeId).map(item => item.version), source.version) + 1;
+    const candidate: RecipeRevision = {
+      id: input.newRevisionId,
+      recipeId: source.recipeId,
+      version: nextVersion,
+      name: input.name,
+      lines: input.lines,
+      status: "DRAFT",
+      calculatedAssertions: [],
+      calculationVersion: RECIPE_CALCULATION_VERSION,
+      createdAt: input.createdAt
+    };
+    const parsed = recipeRevisionSchema.safeParse(candidate);
+    if (!parsed.success) {
+      throw new ApplicationError("The proposed recipe revision is invalid.", "INVALID_RECIPE_REVISION", {
+        issues: parsed.error.issues.map(issue => ({ path: issue.path, message: issue.message }))
+      });
+    }
+    const event: AuditEvent = {
+      id: input.eventId,
+      type: "RECIPE_REVISED",
+      revisionId: parsed.data.id,
+      reviewerId: input.actorId,
+      occurredAt: input.createdAt
+    };
+    await dependencies.recipes.createSuccessorWithAudit(parsed.data, event, {
+      sourceRevisionId: source.id,
+      expectedVersion: source.version,
+      expectedStatus: source.status
+    });
     return parsed.data;
   });
 }
