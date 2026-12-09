@@ -24,6 +24,7 @@ import "./presentation/ingredient-register.css";
 import "./presentation/recipe-register.css";
 import "./presentation/cross-contact/cross-contact-register.css";
 import "./presentation/exports/export-center.css";
+import "./presentation/data/data-management.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
 type LoadState = "loading" | "ready" | "error";
