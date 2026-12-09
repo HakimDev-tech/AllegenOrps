@@ -109,4 +109,14 @@ describe("operational export builders", () => {
     expect(csv).toContain(`"'=HYPERLINK(""https://invalid"")"`);
     expect(csv.endsWith("\r\n")).toBe(true);
   });
+
+  it("preserves empty and whitespace-only CSV fields without adding formula markers", () => {
+    expect(toCsv([["empty", "null", "spaces"], ["", null, "   "]]))
+      .toBe('"empty","null","spaces"\r\n"","","   "\r\n');
+  });
+
+  it("neutralizes formula prefixes after leading whitespace", () => {
+    expect(toCsv([["  =1+1", "\t@SUM(A1:A2)"]]))
+      .toBe('"\'  =1+1","\'\\t@SUM(A1:A2)"\r\n');
+  });
 });
