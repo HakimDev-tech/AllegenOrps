@@ -24,6 +24,12 @@ describe("offline app-shell service worker source", () => {
     expect(source).toContain("throw error");
   });
 
+  it("does not intercept static marketing-page navigations or overwrite the app shell", () => {
+    const navigationGuard = 'if (url.pathname !== "/" && url.pathname !== "/index.html") return;';
+    expect(source).toContain(navigationGuard);
+    expect(source.indexOf(navigationGuard)).toBeLessThan(source.indexOf("event.respondWith((async () => {"));
+  });
+
   it("uses the cached app shell when a navigation request cannot reach the network", () => {
     expect(source).toContain('cache.match("/index.html")');
     expect(source).toContain('cache.match("/")');
@@ -39,6 +45,6 @@ describe("offline app-shell service worker source", () => {
   });
 
   it("does not cache arbitrary same-origin fetch requests", () => {
-    expect(source).toContain('if (!isStaticAsset) return');
+    expect(source).toContain("if (!isStaticAsset) return");
   });
 });

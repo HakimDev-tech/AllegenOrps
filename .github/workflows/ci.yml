@@ -2,9 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main, fix/14-1-service-worker-update-race]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +36,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Dependency security audit
+        run: pnpm audit --audit-level=moderate
+
       - name: TypeScript typecheck
         run: pnpm run typecheck
 
@@ -46,3 +47,37 @@ jobs:
 
       - name: Production build
         run: pnpm run build
+
+      - name: Assemble release candidate archive
+        run: |
+          tar -czf allergenops-v1-candidate.tar.gz \
+            dist README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
+            docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
+            docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \
+            docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md CHANGELOG.md
+
+      - name: Verify release archive contents
+        run: |
+          tar -tzf allergenops-v1-candidate.tar.gz > archive-files.txt
+          for required in \
+            dist/index.html \
+            dist/sw.js \
+            dist/manifest.webmanifest \
+            dist/product/index.html \
+            dist/product/guide.html \
+            README.md LICENSE LICENSE-MIT-LEGACY.md \
+            THIRD_PARTY_NOTICES.md CHANGELOG.md \
+            docs/USER_GUIDE.md docs/RELEASE_CANDIDATE.md; do
+            grep -Fx "$required" archive-files.txt >/dev/null || {
+              echo "Missing release file: $required"
+              exit 1
+            }
+          done
+
+      - name: Upload release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: allergenops-v1-candidate
+          path: allergenops-v1-candidate.tar.gz
+          if-no-files-found: error
+          retention-days: 30
