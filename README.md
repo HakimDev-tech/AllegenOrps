@@ -7,6 +7,12 @@ Offline-first allergen operations for independent food businesses. V1 reference 
 ## Status
 Public technical preview: https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/ . The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register, validated JSON workspace backup/restore, 14-category recipe matrices, ingredient/cross-contact CSV registers, browser print-to-PDF workflow and production offline app shell are implemented. Real-browser lifecycle, offline reload and IndexedDB persistence have been verified in Chromium, Firefox and WebKit. Responsive checks and automated axe WCAG 2.1 A/AA scans pass on all primary routes and record-creation forms. Regulatory specialist review and commercial validation remain outstanding. This is not production-ready; do not enter real business data.
 
+## Licensing status
+
+The intended licensing model for future commercial releases is proprietary, following the owner's decision on 9 December 2026. The current feature branch carries a prospective proprietary notice in `LICENSE` and preserves the former MIT notice in `LICENSE-MIT-LEGACY.md`.
+
+**Important:** previously distributed copies carrying the MIT licence retain the rights granted under that licence. This change is not retroactive. The repository is publicly accessible, and historical source remains available. No paid EULA has been approved; the draft in `docs/PROPRIETARY_EULA_DRAFT.md` is for legal review only. Do not accept payments, distribute a paid build or represent the product as commercially licensed until the chain-of-title, third-party licence audit, seller eligibility and final EULA are approved.
+
 ## Stack
 React 19, TypeScript strict, Vite, Zod, Vitest. Domain code is independent of React and browser persistence.
 
@@ -41,6 +47,7 @@ The production build generates a same-origin service worker and precaches the ap
 - [Stage 14 completion status](docs/STAGE_14_COMPLETION_STATUS.md)
 - [Commercial presentation assets](docs/COMMERCIAL_PRESENTATION.md)
 - [Offer and licensing](docs/OFFER_AND_LICENSING.md)
+- [Proprietary EULA draft — legal review only](docs/PROPRIETARY_EULA_DRAFT.md)
 - [Payment and legal review](docs/PAYMENT_AND_LEGAL.md)
 - [Support operations](docs/SUPPORT_OPERATIONS.md)
 - [Pilot validation plan](docs/PILOT_VALIDATION.md)
@@ -50,4 +57,5 @@ The production build generates a same-origin service worker and precaches the ap
 - [England regulatory review](docs/REGULATORY_REVIEW.md)
 
 ## Invariants
+
 Unknown is never absence; MAY_CONTAIN remains distinct from CONTAINS; recipe calculations use exact revisions; approved snapshots are never silently rewritten; cross-contact remains separate; exports disclose uncertainty.
