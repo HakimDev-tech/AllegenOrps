@@ -64,6 +64,7 @@ function App({ database }: AppProps) {
   const [expandedIngredientDetailsId, setExpandedIngredientDetailsId] = useState<string | null>(null);
   const [recipeActionError, setRecipeActionError] = useState<string | null>(null);
   const [calculationNotice, setCalculationNotice] = useState<{ name: string; version: number; unresolvedIds: readonly string[] } | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const onHashChange = () => setPage(pageFromHash());
@@ -96,6 +97,7 @@ function App({ database }: AppProps) {
     if (calculatingRecipeId) return;
     setCalculatingRecipeId(recipe.id);
     setRecipeActionError(null);
+    setActionNotice(null);
     setCalculationNotice(null);
     try {
       const result = await calculateRecipeRevision({
@@ -111,6 +113,7 @@ function App({ database }: AppProps) {
         version: result.revision.version,
         unresolvedIds: result.unresolvedDependencyIds
       });
+      setActionNotice(`Allergen calculation saved for ${result.revision.name} · v${result.revision.version}.`);
       setRefreshKey(value => value + 1);
     } catch (cause) {
       setRecipeActionError(cause instanceof Error ? cause.message : "The allergen calculation could not be saved.");
@@ -123,12 +126,14 @@ function App({ database }: AppProps) {
     if (submittingRecipeId) return;
     setSubmittingRecipeId(recipe.id);
     setRecipeActionError(null);
+    setActionNotice(null);
     try {
       await submitRecipe({
         revisionId: recipe.id,
         actor: { reviewerId: "local-operator", reviewedAt: new Date().toISOString() },
         eventId: crypto.randomUUID()
       }, repositories);
+      setActionNotice(`Recipe "${recipe.name}" submitted for human review.`);
       setRefreshKey(value => value + 1);
     } catch (cause) {
       setRecipeActionError(cause instanceof Error ? cause.message : "The recipe could not be submitted for review.");
@@ -161,13 +166,14 @@ function App({ database }: AppProps) {
     <main className="main-panel">
       <header className="topbar"><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb__slash">/</span><strong>{navigation.find(item => item.id === page)?.label}</strong></div><div className="topbar__right"><span className="environment-tag">LOCAL WORKSPACE</span><span className="avatar" aria-label="Local operator">OP</span></div></header>
       <div className="page-content">
+        {actionNotice && <div className="notice notice--success action-notice" role="status" aria-live="polite"><span>{actionNotice}</span><button type="button" className="button button--quiet" onClick={() => setActionNotice(null)} aria-label="Dismiss notification">Dismiss</button></div>}
         {loadState === "loading" && <div className="notice notice--info" role="status">Loading local records…</div>}
         {loadState === "error" && <div className="notice notice--error" role="alert"><strong>Could not load workspace data.</strong><span>{error}</span><button type="button" className="button button--quiet" onClick={() => setRefreshKey(value => value + 1)}>Retry loading workspace</button></div>}
         {loadState === "ready" && <>
           {page === "overview" && <OverviewPage ingredients={currentIngredients} recipes={currentRecipes} crossContacts={currentCrossContacts} pendingIngredients={pendingIngredients.length} pendingRecipes={pendingRecipes.length} pendingCrossContacts={pendingCrossContacts.length} />}
           {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} allIngredients={ingredients} expandedIngredientDetailsId={expandedIngredientDetailsId} onToggleDetails={id => setExpandedIngredientDetailsId(current => current === id ? null : id)} onAdd={() => { setRevisionTarget(null); setShowIngredientForm(true); }} onRevise={setRevisionTarget} />}
-          {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setRefreshKey(value => value + 1); }} />}
-          {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
+          {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setActionNotice("Ingredient record created. It remains unverified until a human review."); setRefreshKey(value => value + 1); }} />}
+          {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setActionNotice("Ingredient revision saved. Dependent recipes were propagated as review-required revisions."); setRefreshKey(value => value + 1); }} />}
           {page === "recipes" && <RecipesPage
             recipes={currentRecipes}
             allRecipes={recipes}
@@ -185,7 +191,7 @@ function App({ database }: AppProps) {
             calculationNotice={calculationNotice}
             onDismissNotice={() => setCalculationNotice(null)}
           />}
-          {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setRefreshKey(value => value + 1); }} />}
+          {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setActionNotice("Recipe draft created. Allergen calculation and approval remain separate steps."); setRefreshKey(value => value + 1); }} />}
           {page === "reviews" && <ReviewQueue ingredients={pendingIngredients} recipes={pendingRecipes} allIngredients={ingredients} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
           {page === "cross-contact" && <CrossContactPage records={crossContactRows} recipes={currentRecipes} repository={repositories.crossContacts} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
           {page === "exports" && <ExportCenterPage ingredients={ingredients} recipes={currentRecipes} crossContacts={crossContactRows} />}
