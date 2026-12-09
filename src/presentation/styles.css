@@ -140,3 +140,7 @@
 .record-details__note{margin:0;color:#79847b;font-size:10px;line-height:1.55}
 @media(max-width:700px){.record-details{padding:12px}.record-details__grid{grid-template-columns:repeat(2,minmax(0,1fr))}.revision-history__item{grid-template-columns:45px 1fr;gap:5px}.revision-history__item time{grid-column:1/-1}.revision-history__current{grid-column:2;grid-row:1}}
 @media(max-width:420px){.record-details__grid,.record-details__assertions{grid-template-columns:1fr}}
+
+.revision-history__select{justify-self:start;padding:3px 7px;border:1px solid #dfe7dd;border-radius:3px;background:#f7faf6;color:#35473a;font:inherit;font-weight:700;cursor:pointer}
+.revision-history__select:hover{border-color:#9aaf9d;background:#edf4eb}
+.revision-history__select:focus-visible{outline:2px solid #6b9275;outline-offset:2px}
