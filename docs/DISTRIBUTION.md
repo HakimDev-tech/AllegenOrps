@@ -1,5 +1,11 @@
 # Distribution and installation — V1
 
+## Current technical preview
+
+URL: https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/
+
+This is a public Vercel preview for technical evaluation only. It is not the production release, regulatory approval or a commercial offer. Do not enter real customer, supplier or commercially sensitive records. The preview is generated from branch feat/14-2-distribution-readiness; it may change as that branch is updated.
+
 ## Delivery model
 
 AllergenOps V1 is a static web application. The host serves compiled HTML, CSS, JavaScript, the manifest, icon and service worker. It does not run an application server, API, database, account system, analytics pipeline or cloud synchronisation service.
@@ -18,7 +24,7 @@ The Vercel project uses a static Vite build:
 
 package.json pins package-manager metadata to pnpm 10.34.9. vercel.json applies baseline browser security headers, prevents stale service-worker script caching, allows the root worker scope, avoids manifest caching and gives fingerprinted assets immutable caching.
 
-A preview deployment is for technical and operator evaluation only. It is not a production release, regulatory approval or commercial offer. Do not enter real customer, supplier or commercially sensitive records into a public preview.
+The preview is publicly accessible without Vercel authentication so that external evaluators can open it. The application stores workspace data locally in each visitor's browser; it does not send workspace records to the host. This does not make the preview a secure place for real business data.
 
 ## First installation
 
