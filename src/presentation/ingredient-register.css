@@ -53,7 +53,7 @@
 @media(max-width:1050px){
  .ingredient-register__summary{grid-template-columns:repeat(4,minmax(0,1fr))}
  .ingredient-register__summary-main{grid-column:1/-1;border-bottom:1px solid var(--ao-rule)}
- .ingredient-register__summary-stat:first-of-type{border-left:0}
+ .ingredient-register__summary-stat:nth-child(2){border-left:0}
 }
 @media(max-width:700px){
  .ingredient-register{gap:15px}
