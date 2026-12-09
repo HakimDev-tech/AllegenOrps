@@ -13,6 +13,8 @@ import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
 import { DataManagementPage } from "./presentation/data/DataManagementPage";
 import { CrossContactPage } from "./presentation/cross-contact/CrossContactPage";
 import { ExportCenterPage } from "./presentation/exports/ExportCenterPage";
+import { RegistryToolbar } from "./presentation/registry/RegistryToolbar";
+import { filterRegistryRecords, type RegistrySort } from "./presentation/registry/registry-utils";
 import "./presentation/styles.css";
 
 type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
@@ -227,12 +229,74 @@ function OverviewPage({ ingredients, recipes, crossContacts, pendingIngredients,
   </>;
 }
 function IngredientsPage({ ingredients, onAdd, onRevise }: { ingredients: IngredientRevision[]; onAdd: () => void; onRevise: (ingredient: IngredientRevision) => void }) {
-  return <><PageHeading eyebrow="WORKSPACE / INGREDIENTS" title="Ingredients" description="Versioned ingredient records and their current verification state." />
-    <div className="list-toolbar"><div className="list-summary"><strong>{ingredients.length}</strong> current ingredient records</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Add ingredient</button></div>
-    {ingredients.length === 0 ? <EmptyState title="No ingredients recorded" detail="Create the first ingredient record to begin building your verified ingredient register." /> :
-      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Allergen assertions</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        {ingredients.map(item => <tr key={item.id}><td><div className="record-name">{item.name}</div>{item.brand && <div className="record-subtitle">{item.brand}</div>}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td>{item.assertions.length} / 14</td><td><StatusPill status={item.status} /></td><td><button type="button" className="button button--quiet" onClick={() => onRevise(item)} disabled={item.status === "ARCHIVED"}>New revision</button></td></tr>)}
-      </tbody></table></div>}
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("ALL");
+  const [supplier, setSupplier] = useState("ALL");
+  const [sort, setSort] = useState<RegistrySort>("name-asc");
+  const suppliers = useMemo(
+    () => [...new Set(ingredients.map(item => item.supplierName?.trim() || "UNSPECIFIED"))]
+      .sort((a, b) => a.localeCompare(b, "en-GB", { sensitivity: "base" })),
+    [ingredients]
+  );
+  const filteredIngredients = useMemo(() => filterRegistryRecords(ingredients, {
+    query,
+    status,
+    facets: { supplier },
+    sort,
+    getStatus: item => item.status,
+    getFacets: item => ({ supplier: item.supplierName?.trim() || "UNSPECIFIED" }),
+    getSearchText: item => [
+      item.name, item.brand ?? "", item.supplierName ?? "", item.supplierReference ?? "",
+      item.composition,
+      ...item.assertions.map(assertion => [assertion.state, assertion.sourceId ?? "", assertion.evidenceScope ?? ""].join(" "))
+    ].join(" "),
+    getName: item => item.name,
+    getDate: item => item.createdAt
+  }), [ingredients, query, status, supplier, sort]);
+  const reset = () => { setQuery(""); setStatus("ALL"); setSupplier("ALL"); setSort("name-asc"); };
+  const active = Boolean(query.trim()) || status !== "ALL" || supplier !== "ALL" || sort !== "name-asc";
+
+  return <>
+    <PageHeading eyebrow="WORKSPACE / INGREDIENTS" title="Ingredients" description="Versioned ingredient records and their current verification state." />
+    <div className="list-toolbar"><div className="list-summary">Manage current ingredient revisions</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Add ingredient</button></div>
+    <RegistryToolbar
+      id="ingredients"
+      query={query}
+      onQueryChange={setQuery}
+      status={status}
+      statusOptions={[
+        { value: "ALL", label: "All statuses" },
+        { value: "UNVERIFIED", label: "Unverified" },
+        { value: "VERIFIED", label: "Verified" },
+        { value: "REVIEW_REQUIRED", label: "Review required" },
+        { value: "REJECTED", label: "Rejected" },
+        { value: "ARCHIVED", label: "Archived" }
+      ]}
+      onStatusChange={setStatus}
+      sort={sort}
+      onSortChange={setSort}
+      facets={[{
+        key: "supplier",
+        label: "Supplier",
+        value: supplier,
+        options: [
+          { value: "ALL", label: "All suppliers" },
+          ...suppliers.map(value => ({ value, label: value === "UNSPECIFIED" ? "Unspecified supplier" : value }))
+        ],
+        onChange: setSupplier
+      }]}
+      total={ingredients.length}
+      shown={filteredIngredients.length}
+      onReset={reset}
+      active={active}
+    />
+    {ingredients.length === 0
+      ? <EmptyState title="No ingredients recorded" detail="Create the first ingredient record to begin building your verified ingredient register." />
+      : filteredIngredients.length === 0
+        ? <div className="compact-empty" role="status">No ingredients match the current search and filters. Clear filters to see the full register.</div>
+        : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Allergen assertions</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          {filteredIngredients.map(item => <tr key={item.id}><td><div className="record-name">{item.name}</div>{item.brand && <div className="record-subtitle">{item.brand}</div>}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td>{item.assertions.length} / 14</td><td><StatusPill status={item.status} /></td><td><button type="button" className="button button--quiet" onClick={() => onRevise(item)} disabled={item.status === "ARCHIVED"}>New revision</button></td></tr>)}
+        </tbody></table></div>}
   </>;
 }
 function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
@@ -249,8 +313,80 @@ function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submi
   calculationNotice: { name: string; version: number; unresolvedIds: readonly string[] } | null;
   onDismissNotice: () => void;
 }) {
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("ALL");
+  const [composition, setComposition] = useState("ALL");
+  const [sort, setSort] = useState<RegistrySort>("name-asc");
+  const ingredientNames = useMemo(() => new Map(ingredients.map(item => [item.id, item.name])), [ingredients]);
+  const recipeNames = useMemo(() => new Map(recipes.map(item => [item.id, item.name])), [recipes]);
+  const getComposition = (item: RecipeRevision) => {
+    const hasIngredients = item.lines.some(line => line.kind === "INGREDIENT");
+    const hasSubRecipes = item.lines.some(line => line.kind === "SUB_RECIPE");
+    if (hasIngredients && hasSubRecipes) return "MIXED";
+    if (hasIngredients) return "INGREDIENTS";
+    if (hasSubRecipes) return "SUB_RECIPES";
+    return "EMPTY";
+  };
+  const filteredRecipes = useMemo(() => filterRegistryRecords(recipes, {
+    query,
+    status,
+    facets: { composition },
+    sort,
+    getStatus: item => item.status,
+    getFacets: item => {
+      const hasIngredients = item.lines.some(line => line.kind === "INGREDIENT");
+      const hasSubRecipes = item.lines.some(line => line.kind === "SUB_RECIPE");
+      return { composition: hasIngredients && hasSubRecipes ? "MIXED" : hasIngredients ? "INGREDIENTS" : hasSubRecipes ? "SUB_RECIPES" : "EMPTY" };
+    },
+    getSearchText: item => [
+      item.name,
+      ...item.lines.map(line => line.kind === "INGREDIENT"
+        ? ingredientNames.get(line.ingredientRevisionId) ?? line.ingredientRevisionId
+        : recipeNames.get(line.recipeRevisionId) ?? line.recipeRevisionId),
+      ...item.calculatedAssertions.map(assertion => assertion.state)
+    ].join(" "),
+    getName: item => item.name,
+    getDate: item => item.createdAt
+  }), [recipes, ingredients, query, status, composition, sort, ingredientNames, recipeNames]);
+  const reset = () => { setQuery(""); setStatus("ALL"); setComposition("ALL"); setSort("name-asc"); };
+  const active = Boolean(query.trim()) || status !== "ALL" || composition !== "ALL" || sort !== "name-asc";
+
   return <><PageHeading eyebrow="WORKSPACE / RECIPES" title="Recipes" description="Versioned recipes, ingredient composition and deterministic allergen calculations." />
-    <div className="list-toolbar"><div className="list-summary"><strong>{recipes.length}</strong> current recipe records</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Create recipe</button></div>
+    <div className="list-toolbar"><div className="list-summary">Manage current recipe revisions</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Create recipe</button></div>
+    <RegistryToolbar
+      id="recipes"
+      query={query}
+      onQueryChange={setQuery}
+      status={status}
+      statusOptions={[
+        { value: "ALL", label: "All statuses" },
+        { value: "DRAFT", label: "Draft" },
+        { value: "REVIEW_REQUIRED", label: "Review required" },
+        { value: "APPROVED", label: "Approved" },
+        { value: "REJECTED", label: "Rejected" },
+        { value: "SUPERSEDED", label: "Superseded" }
+      ]}
+      onStatusChange={setStatus}
+      sort={sort}
+      onSortChange={setSort}
+      facets={[{
+        key: "composition",
+        label: "Composition",
+        value: composition,
+        options: [
+          { value: "ALL", label: "All compositions" },
+          { value: "INGREDIENTS", label: "Ingredients only" },
+          { value: "SUB_RECIPES", label: "Sub-recipes only" },
+          { value: "MIXED", label: "Mixed composition" },
+          { value: "EMPTY", label: "No components" }
+        ],
+        onChange: setComposition
+      }]}
+      total={recipes.length}
+      shown={filteredRecipes.length}
+      onReset={reset}
+      active={active}
+    />
     {calculationNotice && <div className={calculationNotice.unresolvedIds.length ? "notice notice--warning calculation-feedback" : "notice notice--success calculation-feedback"} role="status">
       <div><strong>{calculationNotice.name} · v{calculationNotice.version} calculated.</strong>
         <span>{calculationNotice.unresolvedIds.length ? `${calculationNotice.unresolvedIds.length} unresolved dependency reference(s) were retained as UNKNOWN. Repair the recipe composition before submitting it for review.` : "No missing dependency references were detected. UNKNOWN allergen assertions or unverified ingredients may still block approval."}</span>
@@ -259,20 +395,23 @@ function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submi
       <button type="button" className="button button--quiet" onClick={onDismissNotice}>Dismiss</button>
     </div>}
     {actionError && <div className="notice notice--error" role="alert"><strong>Recipe action failed.</strong><span>{actionError}</span></div>}
-    {recipes.length === 0 ? <EmptyState title="No recipes recorded" detail="Create a draft recipe and add its ingredient or approved sub-recipe components." /> :
-      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Recipe</th><th>Components</th><th>Version</th><th>Calculated allergens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        {recipes.map(item => <Fragment key={item.id}>
-          <tr>
-            <td className="record-name">{item.name}</td><td>{item.lines.length}</td><td>v{item.version}</td>
-            <td>{item.calculatedAssertions.length} / 14</td><td><StatusPill status={item.status} /></td>
-            <td><div className="recipe-row-actions">
-              <button type="button" className="button button--quiet" onClick={() => onToggleResults(item.id)} aria-expanded={expandedRecipeId === item.id}>{expandedRecipeId === item.id ? "Hide results" : "View results"}</button>
-              {item.status === "DRAFT" && <><button type="button" className="button button--quiet" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null || submittingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate allergens"}</button>{item.calculatedAssertions.length === 14 && <button type="button" className="button button--primary" onClick={() => onSubmit(item)} disabled={submittingRecipeId !== null || calculatingRecipeId !== null}>{submittingRecipeId === item.id ? "Submitting…" : "Submit for review"}</button>}</>}
-            </div></td>
-          </tr>
-          {expandedRecipeId === item.id && <tr className="recipe-results-row"><td colSpan={6}><RecipeAllergenResults recipe={item} ingredients={ingredients} /></td></tr>}
-        </Fragment>)}
-      </tbody></table></div>}
+    {recipes.length === 0
+      ? <EmptyState title="No recipes recorded" detail="Create a draft recipe and add its ingredient or approved sub-recipe components." />
+      : filteredRecipes.length === 0
+        ? <div className="compact-empty" role="status">No recipes match the current search and filters. Clear filters to see the full register.</div>
+        : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Recipe</th><th>Components</th><th>Version</th><th>Calculated allergens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+          {filteredRecipes.map(item => <Fragment key={item.id}>
+            <tr>
+              <td className="record-name">{item.name}</td><td>{item.lines.length}</td><td>v{item.version}</td>
+              <td>{item.calculatedAssertions.length} / 14</td><td><StatusPill status={item.status} /></td>
+              <td><div className="recipe-row-actions">
+                <button type="button" className="button button--quiet" onClick={() => onToggleResults(item.id)} aria-expanded={expandedRecipeId === item.id}>{expandedRecipeId === item.id ? "Hide results" : "View results"}</button>
+                {item.status === "DRAFT" && <><button type="button" className="button button--quiet" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null || submittingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate allergens"}</button>{item.calculatedAssertions.length === 14 && <button type="button" className="button button--primary" onClick={() => onSubmit(item)} disabled={submittingRecipeId !== null || calculatingRecipeId !== null}>{submittingRecipeId === item.id ? "Submitting…" : "Submit for review"}</button>}</>}
+              </div></td>
+            </tr>
+            {expandedRecipeId === item.id && <tr className="recipe-results-row"><td colSpan={6}><RecipeAllergenResults recipe={item} ingredients={ingredients} /></td></tr>}
+          </Fragment>)}
+        </tbody></table></div>}
   </>;
 }
 export default App;
