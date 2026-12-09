@@ -1,0 +1,43 @@
+/* UI-12 — local workspace settings and presentation preferences. */
+.workspace-settings{--settings-ink:#17231f;--settings-muted:#59665d;--settings-rule:#d8d8cc;color:var(--settings-ink);min-width:0}
+.workspace-settings__heading{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:27px}
+.workspace-settings__heading .eyebrow{margin-bottom:9px;color:#66746a;font-family:var(--font-mono);font-size:9px;letter-spacing:1px}
+.workspace-settings__heading h1{margin:0;font-size:29px;font-weight:600;letter-spacing:-1px}
+.workspace-settings__heading>div:first-child>p{max-width:610px;margin:8px 0 0;color:var(--settings-muted);font-size:12px;line-height:1.65}
+.workspace-settings__scope{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--settings-rule);color:var(--settings-muted);font-size:10px;white-space:nowrap}
+.workspace-settings__scope span{padding:4px 5px;background:var(--settings-ink);color:#fbfaf6;font-family:var(--font-mono);font-size:8px;letter-spacing:.7px}
+.workspace-settings__section{margin-top:14px;padding:20px 21px;border:1px solid var(--settings-rule);background:#fbfaf6}
+.workspace-settings__section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:15px;border-bottom:1px solid #e5e5db}
+.workspace-settings__section-heading>div{display:flex;align-items:center;gap:12px}
+.workspace-settings__index{display:grid;width:29px;height:29px;place-items:center;border:1px solid #cbd3c9;color:#53665a;font-family:var(--font-mono);font-size:10px}
+.workspace-settings__section-heading .eyebrow{margin-bottom:4px;color:#68766b;font-family:var(--font-mono);font-size:8px;letter-spacing:1px}
+.workspace-settings__section-heading h2{margin:0;font-size:15px;font-weight:620;letter-spacing:-.25px}
+.workspace-settings__section-heading>p{max-width:380px;margin:0;color:var(--settings-muted);font-size:10px;line-height:1.6;text-align:right}
+.workspace-settings__setting{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.72fr);align-items:center;gap:24px;padding:17px 0;border-bottom:1px solid #e9e9e1}
+.workspace-settings__setting:last-child{border-bottom:0;padding-bottom:2px}
+.workspace-settings__setting label{display:block;color:#2d3a31;font-size:11px;font-weight:650}
+.workspace-settings__setting>div:first-child p{margin:5px 0 0;color:var(--settings-muted);font-size:10px;line-height:1.55}
+.workspace-settings__control{display:grid;gap:6px}
+.workspace-settings__control select{width:100%;min-height:36px;padding:7px 9px;border:1px solid #cfd7cd;border-radius:2px;background:#fff;color:#26352b;font:inherit;font-size:11px}
+.workspace-settings__control select:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.workspace-settings__control small{color:#68766b;font-size:9px;line-height:1.4}
+.workspace-settings__profile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.workspace-settings__profile>div{display:grid;grid-template-columns:minmax(115px,.65fr) minmax(0,1fr);gap:10px;padding:12px 9px;border-bottom:1px solid #e9e9e1}
+.workspace-settings__profile>div:nth-child(odd){padding-left:0}
+.workspace-settings__profile>div:nth-child(even){padding-right:0}
+.workspace-settings__profile dt{color:#68766b;font-family:var(--font-mono);font-size:9px;letter-spacing:.2px}
+.workspace-settings__profile dd{margin:0;color:#2f3c33;font-size:10px;font-weight:600;line-height:1.5}
+.workspace-settings__limits ul{display:grid;gap:9px;margin:15px 0 1px;padding-left:18px}
+.workspace-settings__limits li{padding-left:3px;color:#59665d;font-size:10px;line-height:1.6}
+.workspace-settings__limits li::marker{color:#8a9b8d}
+.app-frame[data-density="compact"] .record-table td,
+.app-frame[data-density="compact"] .overview-activity__table td,
+.app-frame[data-density="compact"] .recipe-register__table td,
+.app-frame[data-density="compact"] .ingredient-register__table td{padding-top:8px;padding-bottom:8px}
+.app-frame[data-density="compact"] .review-card,
+.app-frame[data-density="compact"] .cross-contact-card{padding-top:11px;padding-bottom:11px}
+.app-frame[data-density="compact"] .overview-workload__row{min-height:61px}
+.app-frame[data-density="compact"] .metric-card{min-height:108px;padding-top:13px;padding-bottom:12px}
+@media(max-width:760px){.workspace-settings__heading{align-items:flex-start;flex-direction:column;gap:13px}.workspace-settings__heading h1{font-size:25px}.workspace-settings__section{padding:16px}.workspace-settings__section-heading{align-items:flex-start;flex-direction:column;gap:10px}.workspace-settings__section-heading>p{text-align:left}.workspace-settings__setting{grid-template-columns:1fr;gap:11px}.workspace-settings__profile{grid-template-columns:1fr}.workspace-settings__profile>div,.workspace-settings__profile>div:nth-child(odd),.workspace-settings__profile>div:nth-child(even){padding:11px 0}.workspace-settings__profile>div:last-child{border-bottom:0}}
+@media(max-width:390px){.workspace-settings__profile>div{grid-template-columns:105px minmax(0,1fr);gap:7px}.workspace-settings__scope{white-space:normal}}
+@media(forced-colors:active){.workspace-settings__section,.workspace-settings__scope,.workspace-settings__index{border:1px solid CanvasText}.workspace-settings__control select{border:1px solid CanvasText}.workspace-settings__scope span{border:1px solid CanvasText}}

@@ -12,6 +12,8 @@ import { calculateRecipeRevision } from "./application/recipes/create-use-cases"
 import { submitRecipe } from "./application/recipes/review-use-cases";
 import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
 import { DataManagementPage } from "./presentation/data/DataManagementPage";
+import { SettingsPage } from "./presentation/settings/SettingsPage";
+import { readWorkspacePreferences, saveWorkspacePreferences, type WorkspacePreferences, type WorkspaceStartPage } from "./presentation/settings/workspace-preferences";
 import { CrossContactPage } from "./presentation/cross-contact/CrossContactPage";
 import { ExportCenterPage } from "./presentation/exports/ExportCenterPage";
 import { RegistryToolbar } from "./presentation/registry/RegistryToolbar";
@@ -25,14 +27,15 @@ import "./presentation/recipe-register.css";
 import "./presentation/cross-contact/cross-contact-register.css";
 import "./presentation/exports/export-center.css";
 import "./presentation/data/data-management.css";
+import "./presentation/settings/settings.css";
 
-type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
+type Page = WorkspaceStartPage | "settings";
 type LoadState = "loading" | "ready" | "error";
 interface AppProps { database: IDBDatabase }
 
-function pageFromHash(): Page {
+function pageFromHash(defaultPage: WorkspaceStartPage): Page {
   const path = window.location.hash.replace(/^#\/?/, "");
-  return path === "ingredients" || path === "recipes" || path === "reviews" || path === "cross-contact" || path === "exports" || path === "data" ? path : "overview";
+  return path === "overview" || path === "ingredients" || path === "recipes" || path === "reviews" || path === "cross-contact" || path === "exports" || path === "data" || path === "settings" ? path : defaultPage;
 }
 function latestByAggregate<T extends { version: number }>(rows: readonly T[], getKey: (row: T) => string): T[] {
   const latest = new Map<string, T>();
@@ -62,11 +65,13 @@ function NavigationIcon({ page }: { page: Page }) {
     {page === "cross-contact" && <><path d="M7 7h13l-3-3M20 7l-3 3" /><path d="M17 17H4l3 3M4 17l3-3" /></>}
     {page === "exports" && <><path d="M12 3v12m-4-4 4 4 4-4" /><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></>}
     {page === "data" && <><ellipse cx="12" cy="5" rx="8.5" ry="3" /><path d="M3.5 5v7c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3V5" /><path d="M3.5 12v7c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3v-7" /></>}
+    {page === "settings" && <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.72.48l-.06.06h-3.4l-.04-.08a1.7 1.7 0 0 0-1.48-1.02 1.7 1.7 0 0 0-.7.08l-.08.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 8.6 15l-.02-.08-2.55-2.2v-1.44l2.55-2.2.02-.08a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-2.94.08.02a1.7 1.7 0 0 0 1.72-.48l.06-.06h3.4l.04.08a1.7 1.7 0 0 0 1.48 1.02 1.7 1.7 0 0 0 .7-.08l.08-.02 1.7 2.94-.06.06A1.7 1.7 0 0 0 19.4 9l.02.08 2.55 2.2v1.44l-2.55 2.2Z" /></>}
   </svg>;
 }
 function App({ database }: AppProps) {
+  const [preferences, setPreferences] = useState<WorkspacePreferences>(readWorkspacePreferences);
   const repositories = useMemo(() => ({ ingredients: new IngredientRepository(database), recipes: new RecipeRepository(database), crossContacts: new CrossContactRepository(database) }), [database]);
-  const [page, setPage] = useState<Page>(pageFromHash);
+  const [page, setPage] = useState<Page>(() => pageFromHash(preferences.startPage));
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [ingredients, setIngredients] = useState<IngredientRevision[]>([]);
   const [recipes, setRecipes] = useState<RecipeRevision[]>([]);
@@ -87,10 +92,10 @@ function App({ database }: AppProps) {
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const onHashChange = () => setPage(pageFromHash());
+    const onHashChange = () => setPage(pageFromHash(preferences.startPage));
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  }, [preferences.startPage]);
   useEffect(() => {
     let active = true;
     // Keep the current page mounted during background refreshes. Switching to
@@ -172,10 +177,11 @@ function App({ database }: AppProps) {
     { id: "reviews", label: "Review queue", number: pendingIngredients.length + pendingRecipes.length },
     { id: "cross-contact", label: "Cross-contact", number: currentCrossContacts.length },
     { id: "exports", label: "Exports" },
-    { id: "data", label: "Data & backup" }
+    { id: "data", label: "Data & backup" },
+    { id: "settings", label: "Settings" }
   ];
 
-  return <div className="app-frame">
+  return <div className="app-frame" data-density={preferences.density}>
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="sidebar">
       <a className="brand" href="#/overview" aria-label="AllergenOps — overview"><span className="brand__symbol"><img src="/brand/allergenops-mark.svg" alt="" /></span><span className="brand__wordmark">AllergenOps<small>TRACE · VERIFY · REVIEW</small></span></a>
@@ -222,6 +228,7 @@ function App({ database }: AppProps) {
           {page === "cross-contact" && <CrossContactPage records={crossContactRows} recipes={currentRecipes} repository={repositories.crossContacts} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
           {page === "exports" && <ExportCenterPage ingredients={ingredients} recipes={currentRecipes} crossContacts={crossContactRows} />}
           {page === "data" && <DataManagementPage database={database} onRestored={() => setRefreshKey(value => value + 1)} />}
+          {page === "settings" && <SettingsPage preferences={preferences} onChange={next => { setPreferences(next); return saveWorkspacePreferences(next); }} />}
         </>}
         <footer className="page-footer"><span>AllergenOps is an operational record-keeping tool.</span><span>It does not certify food safety or assess individual medical risk.</span></footer>
       </div>
