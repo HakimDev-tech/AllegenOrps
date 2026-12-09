@@ -43,6 +43,12 @@ The remaining 84 installed package/version pairs declare MIT. Exact package name
 5. Confirm that no GPL/AGPL or other reciprocal/copyleft component has been introduced and assess any unusual licence terms.
 6. Have the final notice bundle reviewed before paid release.
 
-## Production dependency distinction\n\nThe current `package.json` declares `react`, `react-dom` and `zod` as runtime dependencies. `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `fake-indexeddb`, `typescript`, `vite` and `vitest` are development/test dependencies. This direct-dependency classification does not replace analysis of transitive packages actually included in the production bundle.\n\nThe detailed repository review and limitations are recorded in [PROVENANCE_AUDIT.md](PROVENANCE_AUDIT.md).\n\n## Important distinction
+## Production dependency distinction
+
+The current `package.json` declares `react`, `react-dom` and `zod` as runtime dependencies. `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`, `fake-indexeddb`, `typescript`, `vite` and `vitest` are development/test dependencies. This direct-dependency classification does not replace analysis of transitive packages actually included in the production bundle.
+
+The detailed repository review and limitations are recorded in [PROVENANCE_AUDIT.md](PROVENANCE_AUDIT.md).
+
+## Important distinction
 
 The proprietary AllergenOps licence applies only to code and assets owned by the licensor. It does not relicense dependencies or remove rights granted by third-party licences. The proprietary EULA must expressly preserve those third-party rights.
