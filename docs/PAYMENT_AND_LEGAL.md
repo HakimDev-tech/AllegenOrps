@@ -31,7 +31,13 @@ The buyer's status and the exact contract matter. Do not assume that every small
 
 ## 3. Seller-side legal and tax checks
 
-Before live sales, obtain qualified advice on:
+### Algerian capacity to trade — priority gate
+
+Article 40 of the Algerian Civil Code fixes the age of civil majority at 19 years. The Ministry of Commerce says a person exercising a commercial activity must be legally capable and be an adult or an emancipated minor. Article 5 of the Commercial Code provides a route for an emancipated minor aged at least 18 to trade, subject to prior written authorisation by the parent or, where applicable, a family-council decision homologated by the court. The Ministry of Justice also describes a court-authorisation procedure for an 18-year-old seeking permission to engage in trade.
+
+This is not automatic eligibility. Before registering a seller business, signing a Merchant of Record agreement or receiving commercial payments in the seller's own name, obtain confirmation from an Algerian lawyer/notary and the competent court or commercial registry about the exact authorisation and documents required for the seller's circumstances.
+
+Also obtain qualified advice on:
 - the legal form under which the seller in Algeria may commercialise software internationally;
 - local registration, invoicing, income/corporate tax and accounting obligations;
 - foreign-currency receipt, conversion, repatriation and reporting requirements;
@@ -60,6 +66,10 @@ No API keys, customer payment data, webhook endpoint, payment backend or checkou
 
 ## Official references
 
+- Algerian Civil Code, Article 40 (official legal portal): https://premier-ministre.gov.dz/fr/document/ordonnance-n0-75-58-portant-code-civil-modifiee-et-completee
+- Algerian Ministry of Commerce — conditions for commercial activity: https://www.commerce.gov.dz/fr/les-criteres-d-exercice-des-activites-commerciales
+- Algerian Commercial Code, Articles 5–6: https://droit.mjustice.gov.dz/sites/default/files/Code_de_Commerce_2007.pdf
+- Algerian Ministry of Justice — authorisation for a minor to engage in trade: https://www.mjustice.gov.dz/en/at-the-level-of-the-courts/
 - Paddle supported seller countries: https://www.paddle.com/help/start/intro-to-paddle/which-countries-are-supported
 - Paddle seller verification: https://developer.paddle.com/build/go-live-checklist/
 - Paddle payout timing and methods: https://www.paddle.com/help/manage/get-paid/when-and-how-do-i-get-paid
