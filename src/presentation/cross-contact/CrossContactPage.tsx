@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { ALLERGENS, type AllergenId } from "../../domain/allergens/catalog";
 import type {
   CrossContactAllergenScope,
@@ -17,6 +17,8 @@ import {
 import type { CrossContactRepository } from "../../infrastructure/persistence";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
 import type { RecipeRepository } from "../../infrastructure/persistence";
+import { RegistryToolbar } from "../registry/RegistryToolbar";
+import { filterRegistryRecords, type RegistrySort } from "../registry/registry-utils";
 
 const STAGES: { value: CrossContactStage; label: string }[] = [
   { value: "RECEIVING", label: "Receiving" }, { value: "STORAGE", label: "Storage" },
@@ -55,7 +57,32 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
   const [busyId, setBusyId] = useState<string | null>(null);
   const [expandedRecordId, setExpandedRecordId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const current = latestRecords(records);
+  const current = useMemo(() => latestRecords(records), [records]);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("ALL");
+  const [stage, setStage] = useState("ALL");
+  const [source, setSource] = useState("ALL");
+  const [scope, setScope] = useState("ALL");
+  const [sort, setSort] = useState<RegistrySort>("name-asc");
+  const filteredRecords = useMemo(() => filterRegistryRecords(current, {
+    query,
+    status,
+    facets: { stage, source, scope },
+    sort,
+    getStatus: item => item.status,
+    getFacets: item => ({ stage: item.stage, source: item.source, scope: item.scope }),
+    getSearchText: item => [
+      item.title, item.scenario, item.location ?? "", item.stage, item.source, item.scope,
+      item.allergenScope, item.allergenIds.join(" "), item.controlMeasures ?? "",
+      item.responsiblePerson ?? "", item.evidenceReference ?? "", item.recipeId ?? ""
+    ].join(" "),
+    getName: item => item.title,
+    getDate: item => item.createdAt
+  }), [current, query, status, stage, source, scope, sort]);
+  const resetFilters = () => {
+    setQuery(""); setStatus("ALL"); setStage("ALL"); setSource("ALL"); setScope("ALL"); setSort("name-asc");
+  };
+  const filtersActive = Boolean(query.trim()) || status !== "ALL" || stage !== "ALL" || source !== "ALL" || scope !== "ALL" || sort !== "name-asc";
 
   async function activate(record: CrossContactRevision) {
     if (busyId) return;
@@ -98,9 +125,34 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
       <div className="list-summary"><strong>{current.length}</strong> current records · {current.filter(item => item.status === "ACTIVE").length} active declarations · {current.filter(item => item.status === "REVIEW_REQUIRED").length} requiring review</div>
       <button type="button" className="button button--primary" onClick={() => { setEditing(null); setCreating(true); }}>＋ Add cross-contact record</button>
     </div>
-    {current.length === 0 ? <div className="empty-state"><span className="empty-state__mark" aria-hidden="true">＋</span><h3>No cross-contact records</h3><p>Record a potential transfer route such as shared equipment, utensils, surfaces or storage. An empty register is not evidence that no cross-contact exists.</p></div> :
-      <div className="cross-contact-list">
-        {current.map(record => <article className="cross-contact-card" key={record.id}>
+    <RegistryToolbar
+      id="cross-contact"
+      query={query}
+      onQueryChange={setQuery}
+      status={status}
+      statusOptions={[
+        { value: "ALL", label: "All statuses" },
+        ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))
+      ]}
+      onStatusChange={setStatus}
+      sort={sort}
+      onSortChange={setSort}
+      facets={[
+        { key: "stage", label: "Process stage", value: stage, options: [{ value: "ALL", label: "All stages" }, ...STAGES.map(item => ({ value: item.value, label: item.label }))], onChange: setStage },
+        { key: "source", label: "Transfer source", value: source, options: [{ value: "ALL", label: "All sources" }, ...SOURCES.map(item => ({ value: item.value, label: item.label }))], onChange: setSource },
+        { key: "scope", label: "Scope", value: scope, options: [{ value: "ALL", label: "All scopes" }, { value: "WORKSPACE", label: "Workspace-wide" }, { value: "RECIPE", label: "Specific recipe" }], onChange: setScope }
+      ]}
+      total={current.length}
+      shown={filteredRecords.length}
+      onReset={resetFilters}
+      active={filtersActive}
+    />
+    {current.length === 0
+      ? <div className="empty-state"><span className="empty-state__mark" aria-hidden="true">＋</span><h3>No cross-contact records</h3><p>Record a potential transfer route such as shared equipment, utensils, surfaces or storage. An empty register is not evidence that no cross-contact exists.</p></div>
+      : filteredRecords.length === 0
+        ? <div className="compact-empty" role="status">No cross-contact records match the current search and filters. Clear filters to see the full register.</div>
+        : <div className="cross-contact-list">
+        {filteredRecords.map(record => <article className="cross-contact-card" key={record.id}>
           <div className="cross-contact-card__top">
             <div><div className="eyebrow">{record.stage.replaceAll("_", " ")} · {record.source.replaceAll("_", " ")}</div><h2>{record.title}</h2>
               <p>{record.scope === "WORKSPACE" ? "Workspace-wide" : `Recipe: ${recipes.find(item => item.recipeId === record.recipeId)?.name ?? "Unavailable recipe"}`} {record.location ? `· ${record.location}` : ""}</p></div>
