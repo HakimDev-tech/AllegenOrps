@@ -83,8 +83,10 @@ function App({ database }: AppProps) {
 
   const currentIngredients = useMemo(() => latestByAggregate(ingredients, item => item.ingredientId), [ingredients]);
   const currentRecipes = useMemo(() => latestByAggregate(recipes, item => item.recipeId), [recipes]);
+  const currentCrossContacts = useMemo(() => latestByAggregate(crossContactRows, item => item.recordId), [crossContactRows]);
   const pendingIngredients = currentIngredients.filter(item => item.status === "UNVERIFIED" || item.status === "REVIEW_REQUIRED");
   const pendingRecipes = currentRecipes.filter(item => item.status === "REVIEW_REQUIRED");
+  const pendingCrossContacts = currentCrossContacts.filter(item => item.status === "DRAFT" || item.status === "REVIEW_REQUIRED");
   async function handleCalculateRecipe(recipe: RecipeRevision) {
     if (calculatingRecipeId) return;
     setCalculatingRecipeId(recipe.id);
@@ -135,7 +137,7 @@ function App({ database }: AppProps) {
     { id: "ingredients", label: "Ingredients", number: currentIngredients.length },
     { id: "recipes", label: "Recipes", number: currentRecipes.length },
     { id: "reviews", label: "Review queue", number: pendingIngredients.length + pendingRecipes.length },
-    { id: "cross-contact", label: "Cross-contact", number: latestByAggregate(crossContactRows, item => item.recordId).length },
+    { id: "cross-contact", label: "Cross-contact", number: currentCrossContacts.length },
     { id: "exports", label: "Exports" },
     { id: "data", label: "Data & backup" }
   ];
@@ -157,7 +159,7 @@ function App({ database }: AppProps) {
         {loadState === "loading" && <div className="notice notice--info" role="status">Loading local records…</div>}
         {loadState === "error" && <div className="notice notice--error" role="alert"><strong>Could not load workspace data.</strong><span>{error}</span><button type="button" className="button button--quiet" onClick={() => setRefreshKey(value => value + 1)}>Retry loading workspace</button></div>}
         {loadState === "ready" && <>
-          {page === "overview" && <OverviewPage ingredients={currentIngredients} recipes={currentRecipes} pendingIngredients={pendingIngredients.length} pendingRecipes={pendingRecipes.length} />}
+          {page === "overview" && <OverviewPage ingredients={currentIngredients} recipes={currentRecipes} crossContacts={currentCrossContacts} pendingIngredients={pendingIngredients.length} pendingRecipes={pendingRecipes.length} pendingCrossContacts={pendingCrossContacts.length} />}
           {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} onAdd={() => { setRevisionTarget(null); setShowIngredientForm(true); }} onRevise={setRevisionTarget} />}
           {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setRefreshKey(value => value + 1); }} />}
           {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setRefreshKey(value => value + 1); }} />}
@@ -189,32 +191,37 @@ function App({ database }: AppProps) {
 function Metric({ label, value, detail, accent }: { label: string; value: number; detail: string; accent?: "amber" | "blue" }) {
   return <article className="metric-card"><div className="metric-card__top"><span>{label}</span><span className={accent ? "metric-dot metric-dot--" + accent : "metric-dot"} /></div><strong>{value}</strong><p>{detail}</p></article>;
 }
-function OverviewPage({ ingredients, recipes, pendingIngredients, pendingRecipes }: { ingredients: IngredientRevision[]; recipes: RecipeRevision[]; pendingIngredients: number; pendingRecipes: number }) {
+function OverviewPage({ ingredients, recipes, crossContacts, pendingIngredients, pendingRecipes, pendingCrossContacts }: { ingredients: IngredientRevision[]; recipes: RecipeRevision[]; crossContacts: CrossContactRevision[]; pendingIngredients: number; pendingRecipes: number; pendingCrossContacts: number }) {
   const approvedRecipes = recipes.filter(item => item.status === "APPROVED").length;
   const verifiedIngredients = ingredients.filter(item => item.status === "VERIFIED").length;
+  const activeCrossContacts = crossContacts.filter(item => item.status === "ACTIVE").length;
   const records = [
-    ...ingredients.map(item => ({ id: item.id, name: item.name, type: "Ingredient", version: item.version, status: item.status, date: item.createdAt })),
-    ...recipes.map(item => ({ id: item.id, name: item.name, type: "Recipe", version: item.version, status: item.status, date: item.createdAt }))
+    ...ingredients.map(item => ({ id: item.id, name: item.name, type: "Ingredient", page: "ingredients" as const, version: item.version, status: item.status, date: item.createdAt })),
+    ...recipes.map(item => ({ id: item.id, name: item.name, type: "Recipe", page: "recipes" as const, version: item.version, status: item.status, date: item.createdAt })),
+    ...crossContacts.map(item => ({ id: item.id, name: item.title, type: "Cross-contact", page: "cross-contact" as const, version: item.version, status: item.status, date: item.createdAt }))
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
   return <>
-    <PageHeading eyebrow="WORKSPACE / OVERVIEW" title="Operational overview" description="A current view of your ingredient records, recipe status and outstanding reviews." />
+    <PageHeading eyebrow="WORKSPACE / OVERVIEW" title="Operational overview" description="A current view of ingredient, recipe and cross-contact records, including outstanding human reviews." />
     <section className="metric-grid" aria-label="Workspace metrics">
       <Metric label="Ingredient records" value={ingredients.length} detail={verifiedIngredients + " verified records"} />
       <Metric label="Current recipes" value={recipes.length} detail={approvedRecipes + " approved recipes"} />
       <Metric label="Ingredient checks" value={pendingIngredients} detail="Awaiting verification" accent="amber" />
       <Metric label="Recipe reviews" value={pendingRecipes} detail="Awaiting human review" accent="blue" />
+      <Metric label="Cross-contact records" value={crossContacts.length} detail={activeCrossContacts + " active declarations"} />
     </section>
     <section className="content-section"><div className="section-heading"><div><div className="eyebrow">ATTENTION REQUIRED</div><h2>Review workload</h2></div><a href="#/reviews" className="text-link">Open review queue <span aria-hidden="true">→</span></a></div>
       <div className="workload-panel">
         <div className="workload-item"><div className="workload-icon workload-icon--ingredient">I</div><div><strong>Ingredient verification</strong><p>Check supplier evidence and record all 14 regulated allergens.</p></div><span className="workload-value">{pendingIngredients}</span></div>
         <div className="workload-divider" />
         <div className="workload-item"><div className="workload-icon workload-icon--recipe">R</div><div><strong>Recipe approval</strong><p>Review the calculated allergen profile and dependency status.</p></div><span className="workload-value">{pendingRecipes}</span></div>
+        <div className="workload-divider" />
+        <div className="workload-item"><div className="workload-icon workload-icon--cross-contact">C</div><div><strong>Cross-contact review</strong><p>Review draft declarations and records requiring a new human review.</p></div><span className="workload-value">{pendingCrossContacts}</span></div>
       </div>
     </section>
     <section className="content-section"><div className="section-heading"><div><div className="eyebrow">LATEST RECORDS</div><h2>Recently added</h2></div></div>
-      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Record</th><th>Type</th><th>Version</th><th>Status</th></tr></thead><tbody>
-        {records.map(item => <tr key={item.id}><td className="record-name">{item.name}</td><td>{item.type}</td><td>v{item.version}</td><td><StatusPill status={item.status} /></td></tr>)}
-        {records.length === 0 && <tr><td colSpan={4}><EmptyState title="No records yet" detail="Your ingredient and recipe records will appear here once created." /></td></tr>}
+      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Record</th><th>Type</th><th>Version</th><th>Status</th><th>Created</th></tr></thead><tbody>
+        {records.map(item => <tr key={item.id}><td><a className="record-name record-link" href={"#/" + item.page}>{item.name}</a></td><td>{item.type}</td><td>v{item.version}</td><td><StatusPill status={item.status} /></td><td>{new Date(item.date).toLocaleDateString()}</td></tr>)}
+        {records.length === 0 && <tr><td colSpan={5}><EmptyState title="No records yet" detail="Your ingredient, recipe and cross-contact records will appear here once created." /></td></tr>}
       </tbody></table></div>
     </section>
   </>;
