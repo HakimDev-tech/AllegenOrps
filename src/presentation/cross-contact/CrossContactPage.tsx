@@ -116,18 +116,30 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
     } finally { setBusyId(null); }
   }
 
-  return <>
-    <div className="page-heading">
+  const activeCount = current.filter(item => item.status === "ACTIVE").length;
+  const reviewCount = current.filter(item => item.status === "REVIEW_REQUIRED").length;
+  const draftCount = current.filter(item => item.status === "DRAFT").length;
+  const unknownScopeCount = current.filter(item => item.allergenScope === "UNKNOWN").length;
+
+  return <div className="cross-contact-register">
+    <div className="page-heading cross-contact-register__heading">
       <div><div className="eyebrow">WORKSPACE / FOOD SAFETY OPERATIONS</div><h1>Cross-contact register</h1>
         <p>Operator-maintained records of potential allergen transfer during handling, storage, preparation and service.</p></div>
     </div>
-    <div className="notice notice--warning" role="note">
+    <section className="cross-contact-register__summary" aria-label="Register summary">
+      <div className="cross-contact-register__summary-lead"><span className="cross-contact-register__kicker">CURRENT REGISTER</span><strong>{current.length.toString().padStart(2, "0")}</strong><small>latest record revisions</small></div>
+      <div className="cross-contact-register__metric"><span>ACTIVE</span><strong>{activeCount}</strong><small>declared controls</small></div>
+      <div className="cross-contact-register__metric cross-contact-register__metric--review"><span>REVIEW REQUIRED</span><strong>{reviewCount}</strong><small>human decision pending</small></div>
+      <div className="cross-contact-register__metric"><span>DRAFT</span><strong>{draftCount}</strong><small>not yet activated</small></div>
+      <div className="cross-contact-register__metric cross-contact-register__metric--unknown"><span>UNKNOWN SCOPE</span><strong>{unknownScopeCount}</strong><small>allergen scope unresolved</small></div>
+    </section>
+    <div className="cross-contact-register__notice notice notice--warning" role="note">
       This register records identified situations and declared controls. It does not calculate risk, verify cleaning effectiveness or certify that cross-contact has been prevented.
     </div>
     {error && <div className="notice notice--error" role="alert">{error}</div>}
     {notice && <div className="notice notice--success" role="status" aria-live="polite"><span>{notice}</span><button type="button" className="button button--quiet" onClick={() => setNotice(null)}>Dismiss</button></div>}
-    <div className="list-toolbar">
-      <div className="list-summary"><strong>{current.length}</strong> current records · {current.filter(item => item.status === "ACTIVE").length} active declarations · {current.filter(item => item.status === "REVIEW_REQUIRED").length} requiring review</div>
+    <div className="cross-contact-register__toolbar list-toolbar">
+      <div className="list-summary"><span className="cross-contact-register__kicker">RECORD LEDGER</span><strong>{filteredRecords.length} <small>of {current.length}</small></strong><span>Latest revision per record · history retained</span></div>
       <button type="button" className="button button--primary" onClick={() => { setEditing(null); setCreating(true); }}>＋ Add cross-contact record</button>
     </div>
     <RegistryToolbar
@@ -156,21 +168,21 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
       ? <div className="empty-state"><span className="empty-state__mark" aria-hidden="true">＋</span><h3>No cross-contact records</h3><p>Record a potential transfer route such as shared equipment, utensils, surfaces or storage. An empty register is not evidence that no cross-contact exists.</p></div>
       : filteredRecords.length === 0
         ? <div className="compact-empty" role="status">No cross-contact records match the current search and filters. Clear filters to see the full register.</div>
-        : <div className="cross-contact-list">
-        {filteredRecords.map(record => <article className="cross-contact-card" key={record.id}>
-          <div className="cross-contact-card__top">
-            <div><div className="eyebrow">{record.stage.replaceAll("_", " ")} · {record.source.replaceAll("_", " ")}</div><h2>{record.title}</h2>
+        : <div className="cross-contact-register__list">
+        {filteredRecords.map(record => <article className="cross-contact-register__record" key={record.id}>
+          <div className="cross-contact-register__record-head">
+            <div><div className="cross-contact-register__route"><span>{record.stage.replaceAll("_", " ")}</span><i aria-hidden="true">/</i><span>{record.source.replaceAll("_", " ")}</span></div><h2>{record.title}</h2>
               <p>{record.scope === "WORKSPACE" ? "Workspace-wide" : `Recipe: ${recipes.find(item => item.recipeId === record.recipeId)?.name ?? "Unavailable recipe"}`} {record.location ? `· ${record.location}` : ""}</p></div>
-            <span className={"status-pill " + (record.status === "ACTIVE" ? "status-pill--positive" : record.status === "REVIEW_REQUIRED" ? "status-pill--warning" : "status-pill--neutral")}>{STATUS_LABELS[record.status]}</span>
+            <span className={"cross-contact-register__status cross-contact-register__status--" + record.status.toLowerCase().replaceAll("_", "-")}>{STATUS_LABELS[record.status]}</span>
           </div>
-          <p className="cross-contact-scenario">{record.scenario}</p>
-          <div className="cross-contact-facts">
+          <p className="cross-contact-register__scenario">{record.scenario}</p>
+          <div className="cross-contact-register__facts">
             <div><span>Affected allergens</span><strong>{record.allergenScope === "UNKNOWN" ? "Not identified" : record.allergenScope === "ALL_ALLERGENS" ? "All regulated allergens" : record.allergenIds.map(id => ALLERGENS.find(item => item.id === id)?.label ?? id).join(", ")}</strong></div>
             <div><span>Declared controls</span><strong>{record.controlMeasures || "Not recorded"}</strong></div>
             <div><span>Responsible person</span><strong>{record.responsiblePerson || "Not assigned"}</strong></div>
             <div><span>Review due</span><strong>{record.reviewDueAt || "Not scheduled"}</strong></div>
           </div>
-          {record.evidenceReference && <p className="cross-contact-evidence">Evidence / reference: {record.evidenceReference}</p>}
+          {record.evidenceReference && <p className="cross-contact-register__evidence">Evidence / reference: {record.evidenceReference}</p>}
           {record.reviewedAt && <p className="cross-contact-evidence">Last recorded review: {record.reviewedAt.slice(0, 10)} · {record.reviewerId}</p>}
           <div className="review-actions">
             <button type="button" className="button button--quiet" onClick={() => setExpandedRecordId(current => current === record.recordId ? null : record.recordId)} aria-expanded={expandedRecordId === record.recordId}>{expandedRecordId === record.recordId ? "Hide history" : "View history"}</button>
@@ -178,7 +190,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
             {(record.status === "DRAFT" || record.status === "REVIEW_REQUIRED") && <button type="button" className="button button--primary" disabled={busyId !== null} onClick={() => activate(record)}>{busyId === record.id ? "Activating…" : "Review & activate"}</button>}
             {record.status !== "RETIRED" && <button type="button" className="button button--danger" disabled={busyId !== null} onClick={() => retire(record)}>{busyId === record.id ? "Retiring…" : "Retire"}</button>}
           </div>
-          <div className="cross-contact-version">Record {record.recordId} · revision v{record.version} · created {record.createdAt.slice(0, 10)}</div>
+          <div className="cross-contact-register__version">Record {record.recordId} · revision v{record.version} · created {record.createdAt.slice(0, 10)}</div>
           {expandedRecordId === record.recordId && <ol className="cross-contact-history" aria-label="Cross-contact revision history">
             {records.filter(item => item.recordId === record.recordId).sort((a, b) => a.version - b.version).map(item => <li key={item.id}><strong>v{item.version} · {STATUS_LABELS[item.status]}</strong><span>{item.createdAt.slice(0, 10)} · {item.title}</span><p>{item.scenario}</p>{item.controlMeasures && <small>Declared controls: {item.controlMeasures}</small>}</li>)}
           </ol>}
@@ -193,7 +205,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
       onCancel={() => { setCreating(false); setEditing(null); }}
       onSaved={() => { setCreating(false); setEditing(null); setNotice(editing ? "Cross-contact revision saved. The previous revision remains in history." : "Cross-contact record created as a draft; activation still requires human review."); onChanged(); }}
     />}
-  </>;
+  </div>;
 }
 
 function CrossContactForm({ source, recipes, repository, recipeRepository, onCancel, onSaved }: {
