@@ -34,6 +34,9 @@ corepack pnpm@10.34.9 run build
 ## Offline behavior
 The production build generates a same-origin service worker and precaches the application shell and generated static assets. After the first successful online load and service-worker installation, subsequent navigations can load the app shell without a network connection. Workspace records remain in browser IndexedDB. The first visit still requires a network connection; browser storage eviction, private browsing restrictions and clearing site data can remove local data. CSV/JSON downloads and print-to-PDF remain browser-managed operations.
 
+## Release history
+- [Changelog](CHANGELOG.md)
+
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)
