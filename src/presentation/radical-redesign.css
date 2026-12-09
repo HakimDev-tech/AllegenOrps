@@ -1,0 +1,212 @@
+/* UI-16 — Radical visual redesign: The Trace Ledger.
+   Presentation-only layer. Domain rules, record semantics and workflows remain unchanged. */
+:root{
+  --ao-ink:#15231d;--ao-forest:#294c3e;--ao-paper:#eeede4;--ao-chalk:#fbfaf5;
+  --ao-rule:#d2d3c8;--ao-muted:#58665d;--ao-rust:#a84e35;--ao-ochre:#b88736;
+  --font-sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --shadow-raised:0 12px 34px rgb(21 35 29 / 7%);
+}
+html{background:var(--ao-paper)}
+body{background:var(--ao-paper);color:var(--ao-ink);font-feature-settings:"ss01" on,"cv11" on}
+.app-frame{background:var(--ao-paper)}
+.sidebar{
+ width:274px;padding:30px 20px 22px;background:#17251f;color:#f4f3eb;
+ border-right:1px solid #314238;box-shadow:8px 0 28px rgb(15 28 21 / 5%)
+}
+.main-panel{margin-left:274px}
+.brand{align-items:flex-start;gap:13px;padding:0 8px 39px}
+.brand__symbol{width:42px;height:42px;flex:0 0 42px;border:1px solid #748578;border-radius:0;background:#e9e8dc}
+.brand__symbol img{width:34px;height:34px}
+.brand__wordmark{padding-top:2px;font-size:18px;letter-spacing:-.8px;font-weight:680}
+.brand__wordmark small{margin-top:7px;color:#aab8ac;font-size:8px;letter-spacing:1.35px}
+.sidebar__section-label{padding:0 10px 13px;color:#8e9e92;font-size:9px;letter-spacing:1.8px}
+.primary-nav{gap:4px}
+.nav-link{position:relative;min-height:44px;padding:0 12px;border-radius:0;color:#bac6bc;font-size:12px;letter-spacing:.01em}
+.nav-link:before{position:absolute;inset:8px auto 8px 0;width:2px;background:transparent;content:"";transition:background .18s}
+.nav-link:hover{background:#22332a;color:#fff}
+.nav-link--active{background:#2a4034;color:#fff;box-shadow:none}
+.nav-link--active:before{background:#d1a45d}
+.nav-icon{width:16px;height:16px;opacity:1}
+.nav-count{min-width:22px;padding:3px 5px;border:1px solid #506156;border-radius:0;color:#d4ddd4;font-size:9px}
+.sidebar__footer{padding:17px 9px 0;border-top:1px solid #3a4a40}
+.local-indicator{font-size:10px;letter-spacing:.01em}
+.sidebar__footer p{font-size:10px;line-height:1.7;color:#a5b2a8}
+.sidebar__version{font-size:8px;letter-spacing:1px;color:#9aa99e}
+.topbar{height:58px;padding:0 clamp(22px,3.5vw,58px);background:var(--ao-chalk);border-bottom:1px solid var(--ao-rule)}
+.breadcrumb{gap:12px;color:#727d73;font-family:var(--font-mono);font-size:10px;letter-spacing:.2px}
+.breadcrumb strong{color:var(--ao-ink);font-family:var(--font-sans);font-size:11px}
+.breadcrumb__slash{color:#b0b5aa}
+.environment-tag{padding:6px 9px;border:1px solid #cdd2c8;border-radius:0;color:#536257;font-size:8px;letter-spacing:1.15px}
+.avatar{width:30px;height:30px;border:1px solid #c5cbbf;border-radius:0;background:#e7e8dc;color:#294c3e;font-size:9px}
+.page-content{max-width:1500px;padding:clamp(28px,4vw,58px) clamp(22px,4vw,64px) 28px}
+.page-heading{position:relative;align-items:flex-end;margin-bottom:34px;padding:0 0 23px;border-bottom:1px solid var(--ao-rule)}
+.page-heading:after{position:absolute;right:0;bottom:-1px;width:84px;height:2px;background:var(--ao-forest);content:""}
+.page-heading .eyebrow,.eyebrow{color:#657368;font-family:var(--font-mono);font-size:9px;letter-spacing:1.45px}
+.page-heading h1{margin:0;color:var(--ao-ink);font-size:clamp(32px,3.3vw,48px);font-weight:560;letter-spacing:-2px;line-height:1.04}
+.page-heading p{max-width:720px;margin-top:12px;color:#5d6a60;font-size:12px;line-height:1.75}
+.content-section{margin-top:40px}
+.section-heading{margin-bottom:15px}
+.section-heading h2{font-size:20px;letter-spacing:-.6px;font-weight:620}
+.section-heading .eyebrow{font-size:8px;letter-spacing:1.4px}
+.metric-grid{gap:0;border-top:1px solid var(--ao-rule);border-bottom:1px solid var(--ao-rule);background:var(--ao-chalk)}
+.metric-card{position:relative;min-height:132px;padding:19px 20px;background:transparent;border:0;border-right:1px solid var(--ao-rule);border-radius:0}
+.metric-card:last-child{border-right:0}
+.metric-card__top{color:#627066;font-size:10px}
+.metric-card>strong{margin-top:19px;color:var(--ao-ink);font-size:34px;letter-spacing:-1.8px}
+.metric-card p{margin-top:7px;color:#68756b;font-size:9px}
+.content-section,.overview-section{min-width:0}
+.workload-panel,.record-table-wrap,.overview-activity{border:1px solid var(--ao-rule);border-radius:0;background:var(--ao-chalk);box-shadow:none}
+.workload-item{padding:19px 20px}
+.workload-icon{width:34px;height:34px;border:1px solid #d5d8ce;border-radius:0;background:#f0f0e8}
+.workload-item strong{font-size:12px}
+.workload-item p{color:#647167;font-size:10px}
+.workload-divider{background:var(--ao-rule)}
+.record-table{font-size:11px}
+.record-table th,.overview-activity__table th{padding:13px 15px;background:#eeeee5;border-bottom:1px solid #cfd2c7;color:#58665d;font-size:8px;letter-spacing:1px}
+.record-table td,.overview-activity__table td{padding:15px;border-bottom:1px solid #e2e2d8;color:#58665d}
+.record-table tbody tr:hover,.overview-activity__table tbody tr:hover{background:#f2f2e9}
+.record-name,.overview-activity__table td:first-child a{color:#1e392b!important;font-weight:650}
+.status-pill,.workflow-state,.allergen-state{border-radius:0;font-size:8px;letter-spacing:.35px}
+.button{min-height:36px;padding:9px 14px;border-radius:0;font-size:10px;letter-spacing:.15px}
+.button--primary{background:#294c3e;border-color:#294c3e;color:#fbfaf5}
+.button--primary:hover:not(:disabled){background:#1b3428}
+.button--quiet{background:transparent;border-color:#bfc7bb;color:#35483b}
+.button--quiet:hover:not(:disabled){background:#e9ece3;border-color:#7d8e7f}
+.button--danger{border-radius:0}
+.form-panel,.data-management-card,.cross-contact-card,.review-card,.recipe-line,.calculation-panel,.ingredient-register__summary,.export-section,.settings-section{
+ border:1px solid var(--ao-rule);border-radius:0;background:var(--ao-chalk);box-shadow:none
+}
+.form-panel{margin-top:24px;padding:clamp(18px,2vw,30px)}
+.form-panel__heading{padding-bottom:16px;border-bottom:1px solid var(--ao-rule)}
+.form-panel__heading h2,.data-management-card h2{font-size:19px;letter-spacing:-.5px}
+.field>span{color:#435348;font-size:10px;letter-spacing:.2px}
+.field input,.field textarea,.allergen-entry select,.allergen-revision-row input,.allergen-revision-row select{
+ min-height:39px;border:1px solid #cbd0c5;border-radius:0;background:#fffefa;color:#1d3025;font-size:11px
+}
+.field input:focus,.field textarea:focus,.allergen-entry select:focus{border-color:#294c3e;box-shadow:0 0 0 2px rgb(41 76 62 / 12%)}
+.allergen-entry-row,.allergen-entry,.allergen-revision-row{border-radius:0}
+.allergen-entry{padding:10px 11px;border:1px solid #e0e1d8;background:#f8f7f0}
+.allergen-entry-list{gap:8px}
+.form-actions{padding-top:19px;border-top:1px solid var(--ao-rule)}
+.notice{border-radius:0;padding:13px 15px;font-size:10px}
+.empty-state,.compact-empty{border-radius:0;background:#f8f7f0}
+.empty-state{border-color:#cbd1c5}
+.page-footer{margin-top:48px;padding:16px 0;border-top:1px solid var(--ao-rule);color:#667267;font-family:var(--font-mono);font-size:8px;letter-spacing:.25px}
+.overview{gap:38px}
+.overview .page-heading h1{font-size:clamp(34px,3.5vw,50px)}
+.overview-lead{min-height:250px;grid-template-columns:minmax(0,1fr) 190px;padding:36px 40px 54px;background:#17251f;border:1px solid #304438}
+.overview-lead:before{right:230px;background:#ffffff24}
+.overview-lead h2{font-size:clamp(25px,3vw,38px);font-weight:520;letter-spacing:-1.25px}
+.overview-lead p{max-width:630px;color:#c2cec3;font-size:12px}
+.overview-lead__figure{border-left:0}
+.overview-lead__figure strong{font-size:84px;font-weight:450;letter-spacing:-7px}
+.overview-lead__foot{right:40px;left:40px;min-height:42px}
+.overview-section__heading{padding-bottom:13px;border-bottom:1px solid var(--ao-rule)}
+.overview-section__heading h2{font-size:21px;font-weight:590;letter-spacing:-.6px}
+.overview-register-grid{border:1px solid var(--ao-rule);background:var(--ao-chalk)}
+.overview-register{min-height:190px;padding:22px 23px;border-radius:0;background:transparent}
+.overview-register+.overview-register{border-left:1px solid var(--ao-rule)}
+.overview-register:hover{background:#f0f0e7}
+.overview-register__index,.overview-kicker{font-size:8px;letter-spacing:1.2px}
+.overview-register>strong{margin-top:23px;font-size:50px;font-weight:450;letter-spacing:-3px}
+.overview-register__label{font-size:11px}
+.overview-register__detail{color:#657268;font-size:9px}
+.overview-workload{border-top:1px solid var(--ao-rule)}
+.overview-workload__row{min-height:82px;padding:13px 15px;grid-template-columns:38px minmax(0,1fr) 58px 120px 18px}
+.overview-workload__row:hover{background:#f3f2e9}
+.overview-workload__number{width:30px;height:30px;border:1px solid #c8cec2}
+.overview-workload__body strong{font-size:12px}
+.overview-workload__body small{color:#657268;font-size:10px}
+.overview-workload__count{font-size:26px;font-weight:450}
+.overview-activity{border:1px solid var(--ao-rule)}
+/* Register and workflow pages: flatten generic cards into a single evidence-led ledger. */
+.ingredient-register__summary{display:grid;grid-template-columns:1.45fr repeat(4,minmax(0,1fr));gap:0;overflow:hidden}
+.ingredient-register__summary-main,.ingredient-register__summary-stat{min-height:128px;padding:19px 20px;border-right:1px solid var(--ao-rule);background:transparent}
+.ingredient-register__summary-stat:last-child{border-right:0}
+.ingredient-register__summary-main strong{font-family:var(--font-mono);font-size:42px;font-weight:450;letter-spacing:-2px}
+.ingredient-register__summary-stat strong{font-family:var(--font-mono);font-size:29px;font-weight:450}
+.ingredient-register__toolbar{margin:30px 0 15px;padding-bottom:15px;border-bottom:1px solid var(--ao-rule)}
+.ingredient-register__toolbar p{color:#657268;font-size:10px}
+.registry-toolbar{padding:13px;border:1px solid var(--ao-rule);border-radius:0;background:#f7f6ef}
+.registry-toolbar input,.registry-toolbar select{min-height:36px;border:1px solid #cbd0c5;border-radius:0;background:#fffefa}
+.ingredient-register__table-wrap,.recipe-register__table-wrap{border:1px solid var(--ao-rule);border-radius:0;background:var(--ao-chalk)}
+.ingredient-register__table,.recipe-register__table{border-collapse:collapse}
+.ingredient-register__table th,.recipe-register__table th{background:#eeeee5;color:#58665d;border-bottom:1px solid #cfd2c7;font-family:var(--font-mono);font-size:8px;letter-spacing:1px}
+.ingredient-register__table td,.recipe-register__table td{border-bottom:1px solid #e2e2d8}
+.review-card-list,.cross-contact-list{gap:0;border-top:1px solid var(--ao-rule)}
+.review-card,.cross-contact-card{padding:20px 22px;border-width:0 1px 1px;border-color:var(--ao-rule)}
+.review-card__topline,.cross-contact-card__top{letter-spacing:1px}
+.review-card__header h4,.cross-contact-card__top h2{font-size:17px;letter-spacing:-.45px}
+.review-card__facts,.review-evidence__grid{gap:0;border:1px solid var(--ao-rule)}
+.review-card__facts>div,.review-evidence__item{padding:12px;border:0;border-right:1px solid var(--ao-rule);border-radius:0;background:#f4f3eb}
+.review-card__facts>div:last-child,.review-evidence__item:last-child{border-right:0}
+.review-evidence{border-color:var(--ao-rule)}
+.export-section{padding:20px 22px;margin-top:20px}
+.data-management-grid{gap:0;border:1px solid var(--ao-rule);background:var(--ao-rule)}
+.data-management-card{min-height:220px;padding:23px;border:0;background:var(--ao-chalk)}
+.data-management-card+.data-management-card{border-left:1px solid var(--ao-rule)}
+.data-management-notes{border:1px solid var(--ao-rule);border-radius:0;background:#e7e8dd}
+.settings-section,.settings-card{border-radius:0}
+.settings-section{padding:22px}
+.settings-card{border:1px solid var(--ao-rule);background:#f5f4ec}
+.calculation-panel{padding:20px}
+.calculation-summary{gap:0;border:1px solid var(--ao-rule);background:#f2f1e9}
+.calculation-summary>div{border:0;border-right:1px solid var(--ao-rule);border-radius:0;background:transparent}
+.calculation-allergen{border-radius:0}
+.form-subheading{padding-bottom:9px;border-bottom:1px solid var(--ao-rule)}
+/* Density is an operator preference; keep its intent while applying the new system. */
+.app-frame[data-density="compact"] .record-table td{padding-top:9px;padding-bottom:9px}
+:where(button,input,select,textarea,a):focus-visible{outline:2px solid #245f9b;outline-offset:3px}
+@media(max-width:1100px){
+ .sidebar{width:238px}.main-panel{margin-left:238px}
+ .page-content{padding-inline:28px}
+ .ingredient-register__summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .ingredient-register__summary-main{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--ao-rule)}
+}
+@media(max-width:700px){
+ .sidebar{position:sticky;inset:0 0 auto;width:100%;height:auto;padding:12px 14px 9px;border-right:0;border-bottom:1px solid #405146}
+ .brand{padding:0 4px 12px;gap:10px}.brand__symbol{width:31px;height:31px;flex-basis:31px}.brand__symbol img{width:26px;height:26px}
+ .brand__wordmark{font-size:15px}.brand__wordmark small{font-size:7px}
+ .sidebar__section-label,.sidebar__footer{display:none}
+ .primary-nav{display:flex;overflow-x:auto;gap:3px}
+ .nav-link{min-height:38px;height:38px;padding:0 10px;font-size:10px;white-space:nowrap}
+ .nav-icon{display:none}.nav-link--active{box-shadow:none}
+ .main-panel{margin-left:0}.topbar{height:46px;padding-inline:16px}
+ .page-content{padding:27px 16px 18px}
+ .page-heading{margin-bottom:25px;padding-bottom:17px}
+ .page-heading h1{font-size:32px;letter-spacing:-1.3px}
+ .page-heading p{font-size:11px}
+ .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metric-card{min-height:105px;padding:13px;border-bottom:1px solid var(--ao-rule)}
+ .metric-card:nth-child(2n){border-right:0}
+ .metric-card>strong{font-size:27px}
+ .overview{gap:27px}
+ .overview-lead{grid-template-columns:minmax(0,1fr) 78px;min-height:220px;padding:22px 16px 52px}
+ .overview-lead:before{right:94px}
+ .overview-lead__figure strong{font-size:48px;letter-spacing:-3px}
+ .overview-lead__foot{right:16px;left:16px;font-size:7px;gap:6px}
+ .overview-register-grid{grid-template-columns:1fr}
+ .overview-register{min-height:135px;padding:16px}
+ .overview-register+.overview-register{border-top:1px solid var(--ao-rule);border-left:0}
+ .overview-register>strong{margin-top:10px;font-size:37px}
+ .overview-workload__row{grid-template-columns:28px minmax(0,1fr) 35px 14px;gap:8px;padding-inline:7px}
+ .overview-workload__state{display:none}
+ .overview-workload__count{font-size:20px}
+ .ingredient-register__summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ingredient-register__summary-main{grid-column:1/-1}
+ .ingredient-register__summary-stat{min-height:100px;border-bottom:1px solid var(--ao-rule)}
+ .data-management-grid{grid-template-columns:1fr}
+ .data-management-card+.data-management-card{border-top:1px solid var(--ao-rule);border-left:0}
+ .review-card__facts{grid-template-columns:1fr}
+ .review-card__facts>div{border-right:0;border-bottom:1px solid var(--ao-rule)}
+ .calculation-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .calculation-summary>div:nth-child(2n){border-right:0}
+ .page-footer{margin-top:30px;line-height:1.7}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media(forced-colors:active){
+ .sidebar,.overview-lead{border:1px solid CanvasText}
+ .nav-link--active{outline:1px solid Highlight}
+ .metric-grid,.ingredient-register__summary,.review-card,.cross-contact-card,.data-management-card,.export-section{border:1px solid CanvasText}
+}
