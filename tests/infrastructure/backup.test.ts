@@ -242,6 +242,54 @@ describe("workspace backup and restore", () => {
     expect(await new RecipeRepository(target).listAll()).toHaveLength(0);
   });
 
+
+  it("exports and restores manually revised recipe audit events", async () => {
+    const source = await database();
+    const target = await database();
+    const ingredientRevision = ingredient(crypto.randomUUID());
+    const sourceRecipe = recipe(crypto.randomUUID(), ingredientRevision.id);
+    await new IngredientRepository(source).save(ingredientRevision);
+    const recipes = new RecipeRepository(source);
+    await recipes.save(sourceRecipe);
+
+    const successor: RecipeRevision = {
+      ...sourceRecipe,
+      id: crypto.randomUUID(),
+      version: 2,
+      name: "Revised test loaf",
+      status: "DRAFT",
+      calculatedAssertions: [],
+      createdAt: "2026-12-09T10:00:00.000Z"
+    };
+    await recipes.createSuccessorWithAudit(successor, {
+      id: crypto.randomUUID(),
+      type: "RECIPE_REVISED",
+      revisionId: successor.id,
+      reviewerId: "operator-test",
+      occurredAt: successor.createdAt
+    }, {
+      sourceRevisionId: sourceRecipe.id,
+      expectedVersion: sourceRecipe.version,
+      expectedStatus: sourceRecipe.status
+    });
+
+    const backup = await createWorkspaceBackup(source);
+    expect(backup.data.auditEvents).toHaveLength(1);
+    expect(backup.data.auditEvents[0]).toMatchObject({
+      type: "RECIPE_REVISED",
+      revisionId: successor.id
+    });
+
+    const summary = await restoreWorkspaceBackup(target, backup);
+    expect(summary.recipeRevisions).toBe(2);
+    expect(summary.auditEvents).toBe(1);
+    const restored = await createWorkspaceBackup(target);
+    expect(restored.data.auditEvents[0]).toMatchObject({
+      type: "RECIPE_REVISED",
+      revisionId: successor.id
+    });
+  });
+
   it("does not silently merge data: restore replaces all managed stores", async () => {
     const source = await database();
     const target = await database();
