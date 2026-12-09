@@ -39,6 +39,6 @@ describe("isCurrentCalculationSnapshot", () => {
 
   it("rejects extra entries even when all categories are present", () => {
     const assertions = [...snapshot().calculatedAssertions, snapshot().calculatedAssertions[0]];
-    expect(isCurrentCalculationSnapshot(snapshot({ calculatedAssertions: assertions })).toBe(false);
+    expect(isCurrentCalculationSnapshot(snapshot({ calculatedAssertions: assertions }))).toBe(false);
   });
 });
