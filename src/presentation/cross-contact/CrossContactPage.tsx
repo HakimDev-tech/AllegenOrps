@@ -57,6 +57,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
   const [busyId, setBusyId] = useState<string | null>(null);
   const [expandedRecordId, setExpandedRecordId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const current = useMemo(() => latestRecords(records), [records]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
@@ -87,12 +88,13 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
 
   async function activate(record: CrossContactRevision) {
     if (busyId) return;
-    setBusyId(record.id); setError(null);
+    setBusyId(record.id); setError(null); setNotice(null);
     try {
       await activateCrossContactRecord({
         sourceRevisionId: record.id, revisionId: crypto.randomUUID(),
         reviewerId: "local-operator", eventId: crypto.randomUUID(), reviewedAt: new Date().toISOString()
       }, { crossContacts: repository, recipes: recipeRepository });
+      setNotice(`Cross-contact record "${record.title}" activated after human review.`);
       onChanged();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The cross-contact record could not be activated.");
@@ -101,12 +103,13 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
 
   async function retire(record: CrossContactRevision) {
     if (busyId || !window.confirm("Retire this cross-contact record? Its history will be preserved.")) return;
-    setBusyId(record.id); setError(null);
+    setBusyId(record.id); setError(null); setNotice(null);
     try {
       await retireCrossContactRecord({
         sourceRevisionId: record.id, revisionId: crypto.randomUUID(),
         actorId: "local-operator", eventId: crypto.randomUUID(), retiredAt: new Date().toISOString()
       }, { crossContacts: repository, recipes: recipeRepository });
+      setNotice(`Cross-contact record "${record.title}" retired. Its revision history is preserved.`);
       onChanged();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The cross-contact record could not be retired.");
@@ -122,6 +125,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
       This register records identified situations and declared controls. It does not calculate risk, verify cleaning effectiveness or certify that cross-contact has been prevented.
     </div>
     {error && <div className="notice notice--error" role="alert">{error}</div>}
+    {notice && <div className="notice notice--success" role="status" aria-live="polite"><span>{notice}</span><button type="button" className="button button--quiet" onClick={() => setNotice(null)}>Dismiss</button></div>}
     <div className="list-toolbar">
       <div className="list-summary"><strong>{current.length}</strong> current records · {current.filter(item => item.status === "ACTIVE").length} active declarations · {current.filter(item => item.status === "REVIEW_REQUIRED").length} requiring review</div>
       <button type="button" className="button button--primary" onClick={() => { setEditing(null); setCreating(true); }}>＋ Add cross-contact record</button>
@@ -187,7 +191,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
       repository={repository}
       recipeRepository={recipeRepository}
       onCancel={() => { setCreating(false); setEditing(null); }}
-      onSaved={() => { setCreating(false); setEditing(null); onChanged(); }}
+      onSaved={() => { setCreating(false); setEditing(null); setNotice(editing ? "Cross-contact revision saved. The previous revision remains in history." : "Cross-contact record created as a draft; activation still requires human review."); onChanged(); }}
     />}
   </>;
 }
