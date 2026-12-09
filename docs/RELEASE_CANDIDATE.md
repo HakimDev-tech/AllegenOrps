@@ -20,7 +20,7 @@ The UI-15 code candidate `88633e5d5a6481340c6b5c619e30d89942da8e25` passed both 
 
 Verified on that code candidate: frozen-lockfile dependency installation, dependency security audit with no known vulnerabilities reported, TypeScript typecheck, **116 tests across 16 files**, production build, release archive assembly/content verification and artifact upload.
 
-The release-documentation and archive-integrity follow-up is being validated by CI on its own exact commit. The latest green workflow on the exact commit is the authority; historical run numbers here are not a substitute for checking the current branch head.
+CI status is commit-specific. Before distributing any archive, inspect the GitHub Actions runs attached to the exact commit being packaged and require every job to pass. Historical run numbers here are evidence for the earlier code candidate, not a substitute for checking the current branch head.
 
 ## 3. Release archive integrity
 
