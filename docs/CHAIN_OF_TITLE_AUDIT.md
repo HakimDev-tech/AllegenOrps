@@ -20,7 +20,7 @@ The current copyright notice says “Abdelhakim K.” This is not a complete leg
 
 The application source is primarily original TypeScript/TSX, CSS, HTML, JSON and Markdown. The inspected public/src tree contains one SVG app icon and no obvious bundled font files. No external font import or remote image URL was found in the basic marker scan.
 
-This is not proof that every source fragment, icon, visual design, text, test fixture or generated file is original. Inspect each file's provenance, including any copied snippets, templates, AI-generated assets, external examples and contributions made outside Git.
+This is not proof that every source fragment, icon, visual design, text, test fixture or generated file is original. The owner stated on 9 December 2026 that ChatGPT generated `public/allergenops-icon.svg` at the owner's request. Record this as an owner declaration, not independent proof of originality, exclusivity or legal ownership. Inspect each remaining file's provenance, including copied snippets, templates, AI-generated assets, external examples and contributions made outside Git.
 
 ## 3. Dependency inventory
 
@@ -42,7 +42,7 @@ Before a paid release, determine:
 
 - [x] Owner confirmed on 9 December 2026 that both Git author identities above belong to the same person (self-declaration; not independent legal proof).
 - [ ] Confirm that the named copyright holder owns all original application code and visual assets, or has written assignments/licences from all other contributors.
-- [ ] Confirm provenance and commercial-use rights for the SVG icon and every other visual/text asset.
+- [x] Owner declaration recorded: ChatGPT generated `public/allergenops-icon.svg` at the owner's request. [ ] Preserve the generation record if available and review originality/exclusivity and applicable terms; [ ] confirm provenance and commercial-use rights for every other visual/text asset.
 - [ ] Confirm no code was copied from projects with incompatible licences.
 - [x] GitHub repository metadata reports zero forks and zero network forks; the releases endpoint returned an empty list on 9 December 2026.
 - [ ] Tags could not be conclusively enumerated: the Git tags/refs endpoint was unavailable during this inspection. External mirrors, archives, downloads and prior customer/evaluator distributions also remain unverified.
@@ -52,7 +52,7 @@ Before a paid release, determine:
 ## 6. Additional audit findings
 
 - The owner confirmed both Git author identities refer to the same person; this is a self-declaration, not independent proof.
-- The reviewed SVG app icon has no embedded author, source or licence record; its provenance remains unverified.
+- The owner states ChatGPT generated the SVG app icon at the owner's request. This declaration is recorded, but independent originality/exclusivity and applicable terms remain to be reviewed.
 - Search of the indexed default-branch source found no obvious bundled WOFF/TTF/PNG/WebP assets, remote font imports or embedded image data URLs. This is not a complete branch/build inventory.
 - The dependency scan remains metadata-only; actual licence and NOTICE texts and the production-only dependency tree have not been audited.
 - The proprietary notice no longer describes the source as “confidential”; the repository and branch remain publicly accessible.
