@@ -5,19 +5,19 @@ Offline-first allergen operations for independent food businesses. V1 reference 
 > This is an operational recordkeeping aid, not a food-safety certificate, legal advice, cross-contact assessment or guarantee of allergen absence. Regulatory content requires specialist review before release.
 
 ## Status
-Private development preview. The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register, validated JSON workspace backup/restore, 14-category recipe matrices, ingredient/cross-contact CSV registers, browser print-to-PDF workflow and production offline app shell are implemented in the preview. Real-browser offline and lifecycle verification, regulatory specialist review and commercial validation remain outstanding. Not production-ready.
+Private development preview. The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register, validated JSON workspace backup/restore, 14-category recipe matrices, ingredient/cross-contact CSV registers, browser print-to-PDF workflow and production offline app shell are implemented. Real-browser lifecycle, offline reload and IndexedDB persistence have been verified in Chromium, Firefox and WebKit. Responsive checks and automated axe WCAG 2.1 A/AA scans pass on all primary routes and record-creation forms. Regulatory specialist review and commercial validation remain outstanding. Not production-ready.
 
 ## Stack
 React 19, TypeScript strict, Vite, Zod, Vitest. Domain code is independent of React and browser persistence.
 
 ## Setup
-Node 20.19+ or 22.12+, npm 10+:
+Node 20.19+ or 22.12+, pnpm 10.34.9:
 ```bash
-npm install
-npm run dev
-npm run typecheck
-npm test
-npm run build
+corepack pnpm@10.34.9 install --frozen-lockfile
+corepack pnpm@10.34.9 dev
+corepack pnpm@10.34.9 run typecheck
+corepack pnpm@10.34.9 test
+corepack pnpm@10.34.9 run build
 ```
 
 ## Offline behavior
@@ -31,6 +31,7 @@ The production build generates a same-origin service worker and precaches the ap
 - [Cross-contact register](docs/CROSS_CONTACT.md)
 - [Operational exports](docs/EXPORTS.md)
 - [Development](docs/DEVELOPMENT.md)
+- [Stage 14.1 technical release audit](docs/RELEASE_AUDIT_14_1.md)
 - [Product scope](docs/PRODUCT_SCOPE.md)
 - [Operator guide](docs/USER_GUIDE.md)
 - [England regulatory review](docs/REGULATORY_REVIEW.md)

@@ -75,7 +75,10 @@ function App({ database }: AppProps) {
   }, []);
   useEffect(() => {
     let active = true;
-    setLoadState("loading");
+    // Keep the current page mounted during background refreshes. Switching to
+    // "loading" after the first successful load unmounts page-local state and
+    // drops success notices (notably the workspace-restore confirmation).
+    setLoadState(current => current === "ready" ? "ready" : "loading");
     Promise.all([repositories.ingredients.listAll(), repositories.recipes.listAll(), repositories.crossContacts.listAll()])
       .then(([ingredientRows, recipeRows, crossContactRecords]) => {
         if (!active) return;
@@ -157,7 +160,7 @@ function App({ database }: AppProps) {
   return <div className="app-frame">
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="sidebar">
-      <a className="brand" href="#/overview" aria-label="AllergenOps overview"><span className="brand__symbol">A</span><span className="brand__wordmark">allergen<span>ops</span><small>FOOD OPERATIONS</small></span></a>
+      <a className="brand" href="#/overview"><span className="brand__symbol">A</span><span className="brand__wordmark">allergen<span>ops</span><small>FOOD OPERATIONS</small></span></a>
       <div className="sidebar__section-label">WORKSPACE</div>
       <nav className="primary-nav" aria-label="Main navigation">
         {navigation.map(item => <a key={item.id} href={"#/" + item.id} className={page === item.id ? "nav-link nav-link--active" : "nav-link"} aria-current={page === item.id ? "page" : undefined}>

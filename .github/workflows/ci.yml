@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, fix/14-1-service-worker-update-race]
   workflow_dispatch:
 
 permissions:
