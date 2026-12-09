@@ -2,10 +2,6 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
-import time
-from pathlib import Path
-
 from playwright.sync_api import sync_playwright
 
 BASE_URL = os.environ.get("ALLERGENOPS_BASE_URL", "http://127.0.0.1:4173")
@@ -39,7 +35,7 @@ def main() -> None:
         assert response and response.status == 200, "Production preview did not return HTTP 200."
         wait_for_application(page)
         assert page.title() == "AllergenOps"
-        assert page.get_by_role("heading", name="Overview").is_visible()
+        assert page.get_by_role("heading", name="Operational overview").is_visible()
 
         stores = page.evaluate(
             """() => new Promise((resolve, reject) => {
