@@ -130,6 +130,36 @@ describe("workspace backup and restore", () => {
     expect(await new IngredientRepository(target).listAll()).toHaveLength(0);
   });
 
+  it("rejects a sub-recipe reference to another revision of the same recipe aggregate", async () => {
+    const source = await database();
+    const target = await database();
+    const ingredientRevision = ingredient(crypto.randomUUID());
+    const recipeId = crypto.randomUUID();
+    const previous: RecipeRevision = {
+      id: crypto.randomUUID(), recipeId, version: 1, name: "Bread v1",
+      lines: [{ kind: "INGREDIENT", ingredientRevisionId: ingredientRevision.id, quantity: 1, unit: "kg" }],
+      status: "APPROVED", calculatedAssertions: ALLERGEN_IDS.map(allergenId => ({ allergenId, state: "ABSENT_VERIFIED" })),
+      calculationVersion: 1, createdAt: "2026-12-08T10:00:00.000Z"
+    };
+    const current: RecipeRevision = {
+      id: crypto.randomUUID(), recipeId, version: 2, name: "Bread v2",
+      lines: [{ kind: "SUB_RECIPE", recipeRevisionId: previous.id, quantity: 1, unit: "batch" }],
+      status: "DRAFT", calculatedAssertions: [], calculationVersion: 1,
+      createdAt: "2026-12-09T10:00:00.000Z"
+    };
+    await new IngredientRepository(source).save(ingredientRevision);
+    await new RecipeRepository(source).save(previous);
+    const backup = await createWorkspaceBackup(source);
+    backup.data.recipeRevisions.push(current);
+    const existing = ingredient(crypto.randomUUID());
+    await new IngredientRepository(target).save(existing);
+
+    await expect(restoreWorkspaceBackup(target, backup))
+      .rejects.toThrow("another revision of the same recipe aggregate");
+    expect(await new IngredientRepository(target).getByRevisionId(existing.id)).toEqual(existing);
+    expect(await new RecipeRepository(target).listAll()).toHaveLength(0);
+  });
+
   it("rejects cyclic nested recipe dependencies in a backup", async () => {
     const db = await database();
     const firstId = crypto.randomUUID();

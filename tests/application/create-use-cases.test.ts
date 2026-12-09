@@ -225,7 +225,7 @@ describe("application creation, calculation and impact workflows", () => {
     expect(result.ingredient.status).toBe("UNVERIFIED");
     expect(result.impactedRecipes).toHaveLength(1);
     expect(result.impactedRecipes[0]).toMatchObject({
-      id: uuid(9), status: "REVIEW_REQUIRED", calculatedAssertions: []
+      id: uuid(9), status: "DRAFT", calculatedAssertions: []
     });
     expect(persistChangeImpact).toHaveBeenCalledWith(expect.objectContaining({
       previousRevisionId: previous.id,

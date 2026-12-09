@@ -25,6 +25,7 @@ export function assertRecipeCanBeApproved(root:RecipeRevision,context:ApprovalCo
    }else{
     const nested=context.recipes.get(line.recipeRevisionId);
     if(!nested)throw new DomainError("Sub-recipe revision is missing.","MISSING_RECIPE",{id:line.recipeRevisionId});
+    if(nested.recipeId===recipe.recipeId)throw new DomainError("A recipe cannot depend on another revision of the same recipe aggregate.","SELF_REFERENCING_RECIPE_AGGREGATE",{recipeId:recipe.recipeId,revisionId:nested.id});
     visit(nested,false);
    }
   }

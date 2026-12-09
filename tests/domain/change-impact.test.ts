@@ -44,7 +44,7 @@ describe("planIngredientChangeImpact",()=>{
       newRecipeRevisionIds:new Map([[base.id,id(30)],[middle.id,id(31)],[top.id,id(32)]]),createdAt:"2026-02-01T00:00:00Z"
     });
     expect(plan.impacts.map(x=>x.previous.id)).toEqual([base.id,middle.id,top.id]);
-    expect(plan.impacts.every(x=>x.proposed.status==="REVIEW_REQUIRED")).toBe(true);
+    expect(plan.impacts.every(x=>x.proposed.status==="DRAFT")).toBe(true);
     expect(plan.impacts.every(x=>x.proposed.calculatedAssertions.length===0)).toBe(true);
     expect(plan.impacts.every(x=>x.proposed.createdAt==="2026-02-01T00:00:00Z")).toBe(true);
     expect(plan.impacts[0].proposed.lines[0]).toMatchObject({kind:"INGREDIENT",ingredientRevisionId:next.id});

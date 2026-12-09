@@ -98,7 +98,7 @@ export function planIngredientChangeImpact(input:IngredientChangeImpactInput):In
     nextVersionByRecipeId.set(oldRecipe.recipeId,version);
     const proposed:RecipeRevision={
       ...oldRecipe,id:input.newRecipeRevisionIds.get(oldRecipe.id)!,version,lines,
-      status:"REVIEW_REQUIRED",calculatedAssertions:[],createdAt:input.createdAt
+      status:"DRAFT",calculatedAssertions:[],createdAt:input.createdAt
     };
     const parsed=recipeRevisionSchema.safeParse(proposed);
     if(!parsed.success) throw new DomainError("A proposed recipe revision failed domain validation.","INVALID_PROPOSED_RECIPE_REVISION",{
