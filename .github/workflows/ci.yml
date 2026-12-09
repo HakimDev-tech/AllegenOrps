@@ -51,7 +51,7 @@ jobs:
             dist README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
             docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
             docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \
-            docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md
+            docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md CHANGELOG.md
 
       - name: Upload release candidate
         uses: actions/upload-artifact@v4
