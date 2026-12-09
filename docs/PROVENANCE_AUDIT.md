@@ -16,7 +16,7 @@ The review found a small, apparently hand-authored SVG application icon and no o
 
 The dependency inventory is useful but remains metadata-based. Actual licence texts and notices have not been collected into a distribution bundle, and the exact production dependency tree has not been separately audited.
 
-**Critical licensing finding:** the repository is public; the default `main` branch and PR #15's base branch `feat/14-2-distribution-readiness` still contain the MIT licence. PR #15's head branch replaces it with a prospective proprietary notice, but that branch and its source remain publicly readable. The proprietary notice's use of the word “confidential” is therefore not an accurate description of public source availability and does not create secrecy.
+**Critical licensing finding:** the repository is public; the default `main` branch and PR #15's base branch `feat/14-2-distribution-readiness` still contain the MIT licence. PR #15's head branch replaces it with a prospective proprietary notice, but that branch and its source remain publicly readable. The corrected proprietary notice now explicitly acknowledges public source accessibility and no longer calls it confidential.
 
 Do not claim exclusive source-code control, merge the licensing transition, or distribute a paid proprietary build on the basis of this audit alone.
 
@@ -24,6 +24,10 @@ Do not claim exclusive source-code control, merge the licensing transition, or d
 
 Reviewed through GitHub repository metadata and file/commit APIs:
 - repository visibility, owner identity and default branch;
+- repository branch list (17 branches at the time of inspection);
+- repository fork/network metadata (zero forks and zero network forks reported);
+- releases endpoint (empty list);
+- Git tags/refs endpoint (not conclusively enumerable in this inspection);
 - PR #15 state, base/head branches and changed-file diff;
 - `package.json`, `pnpm-lock.yaml`, `.gitignore`, `README.md`, `vite.config.ts`;
 - `public/allergenops-icon.svg` and `public/manifest.webmanifest`;
@@ -132,9 +136,13 @@ Verified repository state at audit time:
 
 The old MIT notice grants broad permissions to recipients of copies distributed under it, subject to its terms. A later proprietary notice cannot retroactively withdraw those grants. Historical commits remain publicly accessible. Further, the proprietary transition branch itself is public while the repository is public; replacing the licence text does not make the source confidential.
 
-The phrase “proprietary and confidential” in the current PR-head `LICENSE` should not be read as evidence that the source is confidential. Because the repository and branch are public, this wording is potentially misleading. Obtain legal review and revise it before treating the notice as final.
+This review confirmed the following public GitHub metadata at the time of inspection:
+- forks: 0;
+- network forks: 0;
+- published releases: none returned by the releases endpoint;
+- tags: not conclusively enumerated because the tags/refs endpoint was unavailable.
 
-This review did not establish a complete list of external forks, mirrors, tags, release archives, downloaded copies, preview recipients or third-party redistributions. Their existence/absence remains **NOT VERIFIED**.
+These observations do not prove that no one has cloned, downloaded, mirrored, archived or otherwise received the source. No complete list of external forks, mirrors, downloaded copies, preview recipients or third-party redistributions could be established. Their existence/absence remains **NOT VERIFIED**.
 
 ### Practical consequence
 
@@ -147,14 +155,14 @@ The commercially defensible path is prospective: keep the historical MIT grant i
 | P-01 | Two Git author identities | Owner-confirmed same person; self-declaration | Resolved with caveat |
 | P-02 | All source code exclusively owned | No full contributor/provenance evidence | Blocker |
 | P-03 | SVG icon provenance | No author/source/licence record | Blocker |
-| P-04 | Other visual/font assets | No obvious matches in indexed search; full branch inventory incomplete | Open |
+| P-04 | Other visual/font assets | No obvious matches in indexed search; full branch/build inventory incomplete | Open |
 | P-05 | Dependency metadata inventory | 96 package/version pairs; metadata only | Partial |
 | P-06 | Actual third-party licence/NOTICE texts | Not collected into release bundle | Blocker |
 | P-07 | Production-only dependency tree | Not separately audited | Open |
 | P-08 | Historical MIT copies/grants | MIT on main and PR base; past recipients not enumerated | Material legal issue |
 | P-09 | Repository/source confidentiality | Public repository and public feature branch | Blocker for source secrecy |
-| P-10 | Forks/releases/tags/external copies | Not verified in this review | Open |
-| P-11 | Proprietary notice wording | “Confidential” conflicts with public source availability | Correction required |
+| P-10 | Forks/releases/tags/external copies | Zero forks and no releases reported; tags and external copies not verified | Partially verified |
+| P-11 | Proprietary notice wording | Public accessibility is now stated accurately; notice still requires legal review | Review required |
 | P-12 | Legal chain-of-title opinion | Not obtained | Blocker |
 
 ## 8. Release decision
@@ -166,10 +174,10 @@ The following must be completed before a commercial release:
 - [ ] SVG icon provenance is confirmed and recorded.
 - [ ] Complete branch/build asset inventory is produced.
 - [ ] Production-only dependency inventory and third-party notice bundle are completed.
-- [ ] Full contributor/PR history and external forks/releases/tags/distributions are reviewed.
+- [ ] Full contributor/PR history and external archives/distributions are reviewed; tags must be enumerated.
 - [ ] Legal advice addresses the historical MIT grant and future proprietary binary/source strategy.
 - [ ] Public repository/source exposure is addressed. Any visibility change requires explicit owner authorization.
-- [ ] The proprietary notice's “confidential” wording is corrected and the EULA is legally reviewed.
+- [ ] The proprietary notice and EULA are legally reviewed.
 - [ ] No paid build is distributed until all above gates and the other Stage 14 regulatory, seller, support and pilot gates pass.
 
 **No repository visibility change, PR merge, production deployment, payment activation or paid distribution was performed as part of this audit.**
