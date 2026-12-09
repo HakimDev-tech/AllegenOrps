@@ -34,7 +34,7 @@ The UI-15 code candidate `88633e5d5a6481340c6b5c619e30d89942da8e25` passed depen
 
 Runs: [PR CI #481](https://github.com/HakimDev-tech/AllegenOrps/actions/runs/48401516028) · [Push CI #480](https://github.com/HakimDev-tech/AllegenOrps/actions/runs/48401503054)
 
-The release pipeline is being hardened to include a commit manifest and SHA-256 sidecar checksum. The CI result for the exact latest documentation/workflow commit must be checked before calling that revised archive pipeline verified.
+The release workflow now includes a commit manifest, SHA-256 sidecar checksum, archive-path verification and an extracted-manifest comparison. Require a green CI run for the exact candidate commit before distributing its archive.
 
 Earlier Stage 14.1 Playwright evidence covers Chromium, Firefox and WebKit, offline reload, service-worker update/rollback, IndexedDB, exports and backup/restore. It predates UI-15; it does not close the post-UI-15 manual regression gate.
 
