@@ -59,6 +59,29 @@ export function createRecipeRevision(
   });
 }
 
+function subRecipeDependsOnAggregate(
+  revisionId: string,
+  aggregateId: string,
+  revisions: readonly RecipeRevision[],
+  active = new Set<string>(),
+  visited = new Set<string>()
+): boolean {
+  if (active.has(revisionId)) return true;
+  if (visited.has(revisionId)) return false;
+  const revision = revisions.find(item => item.id === revisionId);
+  if (!revision || revision.recipeId === aggregateId) return true;
+  active.add(revisionId);
+  for (const line of revision.lines) {
+    if (line.kind === "SUB_RECIPE" &&
+        subRecipeDependsOnAggregate(line.recipeRevisionId, aggregateId, revisions, active, visited)) {
+      return true;
+    }
+  }
+  active.delete(revisionId);
+  visited.add(revisionId);
+  return false;
+}
+
 export interface ReviseRecipeDependencies {
   ingredients: IngredientRepositoryPort;
   recipes: RecipeRepositoryPort;
@@ -110,7 +133,7 @@ export function reviseRecipeRevision(
         }
       } else {
         const subRecipe = recipeRows.find(item => item.id === line.recipeRevisionId);
-        if (!subRecipe || subRecipe.recipeId === source.recipeId ||
+        if (!subRecipe || subRecipeDependsOnAggregate(subRecipe.id, source.recipeId, recipeRows) ||
             latestRecipes.get(subRecipe.recipeId)?.id !== subRecipe.id || subRecipe.status !== "APPROVED") {
           throw new ApplicationError("Every sub-recipe must reference a different, existing, latest APPROVED recipe revision.", "INVALID_SUB_RECIPE_REVISION", { revisionId: line.recipeRevisionId });
         }
