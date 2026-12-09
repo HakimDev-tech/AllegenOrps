@@ -320,7 +320,7 @@ function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onCalculate, onS
   const [composition, setComposition] = useState("ALL");
   const [sort, setSort] = useState<RegistrySort>("name-asc");
   const ingredientNames = useMemo(() => new Map<string, string>(ingredients.map(item => [item.id, item.name] as const)), [ingredients]);
-  const recipeNames = useMemo(() => new Map<string, string>(allRecipes.map(item => [item.id, item.name] as const)), [recipes]);
+  const recipeNames = useMemo(() => new Map<string, string>(allRecipes.map(item => [item.id, item.name] as const)), [allRecipes]);
   const filteredRecipes = useMemo(() => filterRegistryRecords(recipes, {
     query,
     status,
