@@ -39,7 +39,7 @@ The V1 engineering scope is considered implemented in the repository when all of
 - [x] Operator and technical documentation exist.
 - [x] Product presentation and operator guide pages exist.
 - [x] Historical MIT permissions and prospective proprietary licensing are documented.
-- [x] Third-party runtime notices are recorded in `THIRD_PARTY_NOTICES.md`.
+- [x] Third-party runtime notices are recorded in `THIRD_PARTY_NOTICES.md` (repository root).
 
 The checks above describe implementation and repository evidence. They do not assert that every external release gate below has been satisfied.
 
@@ -68,7 +68,7 @@ The intended marketplace source package must contain:
 3. Operator guide and architecture documentation.
 4. Product scope and known limitations.
 5. `LICENSE` and `LICENSE-MIT-LEGACY.md` with historical rights preserved.
-6. `THIRD_PARTY_NOTICES.md` with production runtime licence texts.
+6. `THIRD_PARTY_NOTICES.md` (repository root) with production runtime licence texts.
 7. An approved customer EULA and privacy/refund information, only after legal review.
 8. Version number, release date, changelog and support contact.
 9. Reproducible build instructions and checksums for the distributed archive.
