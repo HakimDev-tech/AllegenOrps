@@ -116,6 +116,33 @@ describe("reviseRecipeRevision", () => {
     expect(createSuccessorWithAudit).not.toHaveBeenCalled();
   });
 
+  it("rejects indirect self-reference through an approved sub-recipe", async () => {
+    const source = recipe("APPROVED");
+    const dependent = {
+      ...recipe("APPROVED"),
+      id: uuid(14),
+      recipeId: uuid(15),
+      name: "Dependent pastry",
+      lines: [{ kind: "SUB_RECIPE" as const, recipeRevisionId: source.id, quantity: 1, unit: "kg" }]
+    };
+    const createSuccessorWithAudit = vi.fn();
+    const dependencies = {
+      ingredients: ingredientPort({ listAll: vi.fn().mockResolvedValue([]) }),
+      recipes: recipePort({
+        getByRevisionId: vi.fn().mockResolvedValue(source),
+        listAll: vi.fn().mockResolvedValue([source, dependent]),
+        createSuccessorWithAudit
+      })
+    };
+
+    await expect(reviseRecipeRevision({
+      sourceRevisionId: source.id, newRevisionId: uuid(16), name: source.name,
+      lines: [{ kind: "SUB_RECIPE", recipeRevisionId: dependent.id, quantity: 1, unit: "kg" }],
+      actorId: "operator-1", eventId: uuid(17), createdAt: timestamp
+    }, dependencies)).rejects.toMatchObject({ code: "INVALID_SUB_RECIPE_REVISION" });
+    expect(createSuccessorWithAudit).not.toHaveBeenCalled();
+  });
+
   it("does not revise a recipe while its human review is pending", async () => {
     const source = recipe("REVIEW_REQUIRED");
     const createSuccessorWithAudit = vi.fn();
