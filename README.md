@@ -43,6 +43,7 @@ The production build generates a same-origin service worker and precaches the ap
 - [Payment and legal review](docs/PAYMENT_AND_LEGAL.md)
 - [Support operations](docs/SUPPORT_OPERATIONS.md)
 - [Pilot validation plan](docs/PILOT_VALIDATION.md)
+- [Initial pilot prospects](docs/PILOT_PROSPECTS.md)
 - [Product scope](docs/PRODUCT_SCOPE.md)
 - [Operator guide](docs/USER_GUIDE.md)
 - [England regulatory review](docs/REGULATORY_REVIEW.md)
