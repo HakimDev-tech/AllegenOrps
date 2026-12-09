@@ -73,7 +73,7 @@ def main() -> None:
         page.get_by_label("Default opening page").select_option("recipes")
         page.goto(BASE_URL, wait_until="networkidle")
         wait_for_application(page)
-        assert page.get_by_role("heading", name="Formulation Ledger").is_visible() or page.get_by_role(
+        assert page.get_by_role("heading", name="Recipe register").is_visible() or page.get_by_role(
             "heading", name="Recipes"
         ).is_visible(), "Saved default opening page was not applied."
         assert page.locator(".app-frame").get_attribute("data-density") == "compact"
