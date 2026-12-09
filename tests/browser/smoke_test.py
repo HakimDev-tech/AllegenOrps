@@ -58,10 +58,10 @@ def main() -> None:
         )
         assert len(routes) == 8, f"Expected 8 workspace navigation destinations, got {len(routes)}."
         for route in routes:
-            nav_links.locator(f'a[href="{route["href"]}"]').click()
+            page.locator(f'nav[aria-label="Main navigation"] a[href="{route["href"]}"]').click()
             page.wait_for_url(re.compile(re.escape(route["href"]) + r"$"))
             wait_for_application(page)
-            active = nav_links.locator(f'a[href="{route["href"]}"]')
+            active = page.locator(f'nav[aria-label="Main navigation"] a[href="{route["href"]}"]')
             assert active.get_attribute("aria-current") == "page", (
                 f"Navigation state did not update for {route['label']}."
             )
