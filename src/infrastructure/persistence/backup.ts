@@ -171,6 +171,7 @@ function parseBackup(input: unknown): WorkspaceBackup {
   const crossContactIds = new Set(crossContacts.map(item => item.id));
   const recipeAggregateIds = new Set(recipes.map(item => item.recipeId));
   const allRevisionIds = new Set(revisionIds);
+  const recipeById = new Map(recipes.map(item => [item.id, item] as const));
   for (const recipe of recipes) {
     for (const line of recipe.lines) {
       const exists = line.kind === "INGREDIENT"
@@ -179,6 +180,9 @@ function parseBackup(input: unknown): WorkspaceBackup {
       if (!exists) throw new Error(`Backup contains a broken dependency in recipe revision ${recipe.id}.`);
       if (line.kind === "SUB_RECIPE" && line.recipeRevisionId === recipe.id) {
         throw new Error("Backup contains a recipe that references itself.");
+      }
+      if (line.kind === "SUB_RECIPE" && recipeById.get(line.recipeRevisionId)?.recipeId === recipe.recipeId) {
+        throw new Error("Backup contains a recipe that references another revision of the same recipe aggregate.");
       }
     }
   }
@@ -205,7 +209,6 @@ function parseBackup(input: unknown): WorkspaceBackup {
       throw new Error(`Backup contains an audit event whose type does not match its revision: ${event.id}.`);
     }
   }
-  const recipeById = new Map(recipes.map(item => [item.id, item] as const));
   const visiting = new Set<string>();
   const visited = new Set<string>();
   for (const recipe of recipes) {
