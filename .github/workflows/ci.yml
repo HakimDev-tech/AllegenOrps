@@ -50,7 +50,7 @@ jobs:
 
       - name: Create release manifest and assemble archive
         run: |
-          printf 'product=AllergenOps\\nversion=0.1.0\\ncommit=%s\\n' "$GITHUB_SHA" > release-manifest.txt
+          printf 'product=AllergenOps\nversion=0.1.0\ncommit=%s\n' "$GITHUB_SHA" > release-manifest.txt
           tar -czf allergenops-v1-candidate.tar.gz \
             dist release-manifest.txt README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
             docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
