@@ -1,7 +1,7 @@
 # Intellectual-property chain-of-title review — preliminary
 
 **Review date:** 9 December 2026  
-**Status:** technical repository inspection only; not a legal opinion or proof of ownership.
+**Status:** technical repository inspection only; not a legal opinion or proof of ownership. See the detailed [PROVENANCE_AUDIT.md](PROVENANCE_AUDIT.md) for scope, findings and release gates.
 
 ## 1. Repository and authorship observations
 
@@ -30,7 +30,7 @@ That scan is not a final notice bundle. The actual licence texts, copyright noti
 
 ## 4. Historical MIT distribution
 
-The repository previously carried an MIT licence and is publicly accessible. Replacing the current branch's LICENSE file does not revoke rights granted to anyone who received an MIT-licensed copy. Historical commits remain accessible in Git history. The current transition must be prospective and must not be represented as making historical MIT code exclusive.
+The repository previously carried an MIT licence and is publicly accessible. Replacing the current branch's LICENSE file does not revoke rights granted to anyone who received an MIT-licensed copy. Historical commits remain accessible in Git history. The current transition must be prospective and must not be represented as making historical MIT code exclusive. At the time of the 9 December 2026 review, the default `main` branch and PR #15 base branch still carried MIT, while the PR head carried a prospective proprietary notice. The repository and PR branch were both publicly accessible.
 
 Before a paid release, determine:
 - which versions, archives and preview builds were distributed while MIT was present;
@@ -48,6 +48,6 @@ Before a paid release, determine:
 - [ ] Decide whether the repository will become private before any future proprietary source is pushed. A proprietary licence notice does not hide a public repository.
 - [ ] Obtain legal advice on the effect of prior MIT distributions and the planned prospective proprietary model.
 
-## 6. Commercial release decision
+## 6. Additional audit findings\n\n- The owner confirmed both Git author identities refer to the same person; this is a self-declaration, not independent proof.\n- The reviewed SVG app icon has no embedded author, source or licence record; its provenance remains unverified.\n- Search of the indexed default-branch source found no obvious bundled WOFF/TTF/PNG/WebP assets, remote font imports or embedded image data URLs. This is not a complete branch/build inventory.\n- The dependency scan remains metadata-only; actual licence and NOTICE texts and the production-only dependency tree have not been audited.\n- The proprietary notice's use of “confidential” is potentially misleading while the repository and branch are public.\n- External forks, tags, releases, archives and prior recipients were not exhaustively enumerated.\n\n## 7. Commercial release decision
 
 Do not make a claim of exclusive ownership or distribute a paid proprietary build until the outstanding chain-of-title items are confirmed and documented. Preserve historical MIT notices and all third-party rights.
