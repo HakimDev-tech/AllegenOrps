@@ -144,3 +144,7 @@
 .revision-history__select{justify-self:start;padding:3px 7px;border:1px solid #dfe7dd;border-radius:3px;background:#f7faf6;color:#35473a;font:inherit;font-weight:700;cursor:pointer}
 .revision-history__select:hover{border-color:#9aaf9d;background:#edf4eb}
 .revision-history__select:focus-visible{outline:2px solid #6b9275;outline-offset:2px}
+
+
+.action-notice{justify-content:space-between;align-items:center;gap:14px}.action-notice>span{min-width:0}.action-notice .button{flex:0 0 auto}
+@media(max-width:480px){.action-notice{align-items:flex-start;flex-direction:column}}
