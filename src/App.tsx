@@ -298,9 +298,11 @@ function IngredientsPage({ ingredients, allIngredients, expandedIngredientDetail
       ? <EmptyState title="No ingredients recorded" detail="Create the first ingredient record to begin building your verified ingredient register." />
       : filteredIngredients.length === 0
         ? <div className="compact-empty" role="status">No ingredients match the current search and filters. Clear filters to see the full register.</div>
-        : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Allergen assertions</th><th>Status</th><th>Action</th></tr></thead><tbody>
-          {filteredIngredients.map(item => <tr key={item.id}><td><div className="record-name">{item.name}</div>{item.brand && <div className="record-subtitle">{item.brand}</div>}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td>{item.assertions.length} / 14</td><td><StatusPill status={item.status} /></td><td><button type="button" className="button button--quiet" onClick={() => onRevise(item)} disabled={item.status === "ARCHIVED"}>New revision</button></td></tr>)}
-        </tbody></table></div>}
+        : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Allergen assertions</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+          {filteredIngredients.map(item => <Fragment key={item.id}>
+            <tr><td><div className="record-name">{item.name}</div>{item.brand && <div className="record-subtitle">{item.brand}</div>}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td>{item.assertions.length} / 14</td><td><StatusPill status={item.status} /></td><td><div className="recipe-row-actions"><button type="button" className="button button--quiet" onClick={() => onToggleDetails(item.id)} aria-expanded={expandedIngredientDetailsId === item.id}>{expandedIngredientDetailsId === item.id ? "Hide details" : "Details & history"}</button><button type="button" className="button button--quiet" onClick={() => onRevise(item)} disabled={item.status === "ARCHIVED"}>New revision</button></div></td></tr>
+            {expandedIngredientDetailsId === item.id && <tr className="record-details-row"><td colSpan={6}><IngredientRecordDetails ingredient={item} revisions={allIngredients} /></td></tr>}
+          </Fragment>)}</tbody></table></div>}
   </>;
 }
 function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, expandedRecipeDetailsId, onToggleDetails, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
@@ -313,6 +315,8 @@ function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onCalculate, onS
   submittingRecipeId: string | null;
   calculatingRecipeId: string | null;
   expandedRecipeId: string | null;
+  expandedRecipeDetailsId: string | null;
+  onToggleDetails: (id: string) => void;
   onToggleResults: (id: string) => void;
   actionError: string | null;
   calculationNotice: { name: string; version: number; unresolvedIds: readonly string[] } | null;
