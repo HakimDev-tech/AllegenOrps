@@ -74,11 +74,12 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
     getSearchText: item => [
       item.title, item.scenario, item.location ?? "", item.stage, item.source, item.scope,
       item.allergenScope, item.allergenIds.join(" "), item.controlMeasures ?? "",
-      item.responsiblePerson ?? "", item.evidenceReference ?? "", item.recipeId ?? ""
+      item.responsiblePerson ?? "", item.evidenceReference ?? "", item.recipeId ?? "",
+      recipes.find(recipe => recipe.recipeId === item.recipeId)?.name ?? ""
     ].join(" "),
     getName: item => item.title,
     getDate: item => item.createdAt
-  }), [current, query, status, stage, source, scope, sort]);
+  }), [current, recipes, query, status, stage, source, scope, sort]);
   const resetFilters = () => {
     setQuery(""); setStatus("ALL"); setStage("ALL"); setSource("ALL"); setScope("ALL"); setSort("name-asc");
   };
