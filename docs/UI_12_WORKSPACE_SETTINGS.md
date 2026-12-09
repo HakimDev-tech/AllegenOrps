@@ -24,8 +24,8 @@ The page describes the existing England 14-allergen profile, local IndexedDB sto
 - No role, account, cloud-sync, multi-device, encryption or remote-administration controls are implied.
 
 ## Automated validation
-- Unit tests added for the preference storage helper.
-- GitHub Actions typecheck, test suite, production build and release archive verification are pending for this branch.
+- Preference persistence unit tests added and passed.
+- GitHub Actions CI run #434 (`48396576502`) completed successfully: dependency security audit, TypeScript typecheck, unit tests, production build, release-candidate archive assembly and archive-content verification.
 
 ## Manual validation still required
 - Change density and inspect operational tables at desktop and mobile widths.
