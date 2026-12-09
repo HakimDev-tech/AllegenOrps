@@ -42,7 +42,7 @@ function offlineAppShell(): Plugin {
         "/allergenops-icon.svg",
         ...generatedAssets
       ];
-      const worker = createOfflineServiceWorkerSource(CACHE_PREFIX + buildFingerprint, precacheUrls);
+      const worker = createOfflineServiceWorkerSource("allergenops-shell-" + buildFingerprint, precacheUrls);
       this.emitFile({ type: "asset", fileName: "sw.js", source: worker });
     }
   };
