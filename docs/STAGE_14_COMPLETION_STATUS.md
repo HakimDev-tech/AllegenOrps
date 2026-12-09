@@ -22,7 +22,7 @@
 5. Customer-facing terms, privacy notice, cancellation/refund process and support contact are reviewed and published.
 6. Final marketing video/screenshots use the actual build and synthetic data.
 7. Manual physical-device/browser accessibility and PWA installation checks are completed.
-8. GitHub Actions produces a successful run for the final commit; local equivalents passing is not a substitute for remote CI evidence.
+8. GitHub Actions workflow now includes the stacked PR base branch, but no run has been reported for the final commit yet. Local equivalents pass; remote CI remains pending.
 9. Production deployment and PR merge are explicitly authorised by the owner.
 
 ## Scope protections
