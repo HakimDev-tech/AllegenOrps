@@ -319,14 +319,6 @@ function RecipesPage({ recipes, ingredients, onAdd, onCalculate, onSubmit, submi
   const [sort, setSort] = useState<RegistrySort>("name-asc");
   const ingredientNames = useMemo(() => new Map(ingredients.map(item => [item.id, item.name])), [ingredients]);
   const recipeNames = useMemo(() => new Map(recipes.map(item => [item.id, item.name])), [recipes]);
-  const getComposition = (item: RecipeRevision) => {
-    const hasIngredients = item.lines.some(line => line.kind === "INGREDIENT");
-    const hasSubRecipes = item.lines.some(line => line.kind === "SUB_RECIPE");
-    if (hasIngredients && hasSubRecipes) return "MIXED";
-    if (hasIngredients) return "INGREDIENTS";
-    if (hasSubRecipes) return "SUB_RECIPES";
-    return "EMPTY";
-  };
   const filteredRecipes = useMemo(() => filterRegistryRecords(recipes, {
     query,
     status,
