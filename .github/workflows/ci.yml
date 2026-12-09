@@ -45,3 +45,19 @@ jobs:
 
       - name: Production build
         run: pnpm run build
+
+      - name: Assemble release candidate archive
+        run: |
+          tar -czf allergenops-v1-candidate.tar.gz \
+            dist README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
+            docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
+            docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \
+            docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md
+
+      - name: Upload release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: allergenops-v1-candidate
+          path: allergenops-v1-candidate.tar.gz
+          if-no-files-found: error
+          retention-days: 30
