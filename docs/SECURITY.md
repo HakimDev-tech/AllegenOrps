@@ -10,7 +10,7 @@ After authentication, the key is held in application memory. The snapshot is dec
 
 ## B. Operator identity and authorization
 
-Each operator has a stable ID, normalized username, display name, individual password verifier, password-wrapped vault key, local role and enabled state. The first account is an administrator. Only an active administrator can create or disable accounts. The last enabled administrator cannot be disabled, and an administrator cannot disable their own current account. Account disablement and the last-administrator check are performed in one read-write transaction. Authentication re-reads the account in a write transaction after password verification and refuses to establish a session if the account was disabled or its credential envelope changed during verification.
+Each operator has a stable ID, normalized username, display name, individual password verifier, password-wrapped vault key, local role and enabled state. The first account is an administrator. Only an active administrator can create or disable accounts. The last enabled administrator cannot be disabled, and an administrator cannot disable their own current account. Account creation and disablement re-read the acting administrator from the operator store inside the same read-write transaction that performs the mutation; a stale, missing, disabled or demoted administrator record aborts the write. The last-administrator check is also performed in that transaction. Authentication re-reads the account in a write transaction after password verification and refuses to establish a session if the account was disabled or its credential envelope changed during verification.
 
 Review decisions and cross-contact activation/retirement require ADMIN or REVIEWER. Business changes are attributed to the authenticated local operator ID. These accounts are local to one browser profile and origin; they are not a remote identity provider and do not establish legal identity. Client-side authorization can be bypassed by someone controlling the application source or unlocked browser runtime.
 
@@ -29,3 +29,13 @@ Legacy events are chained during the first authenticated migration. Workspace re
 - Operator accounts are not included in workspace backups.
 - Use HTTPS (or localhost), a current browser with Web Crypto and Web Locks, a dedicated OS account, full-disk encryption and controlled browser-profile access.
 - Do not treat local accounts or audit history as independent proof of identity or legal evidence.
+
+## D. Browser execution and trust boundaries
+
+AllergenOps is a client-side application. IndexedDB encryption protects persisted workspace records when the vault is locked, but it cannot protect data while the application is unlocked from code executing with the application's origin privileges. The trusted computing base includes the deployed HTML/JavaScript, browser engine, browser extensions, operating system, device account and anyone with access to the unlocked session.
+
+Ordinary record values are rendered through React text nodes, which escape markup by default. The current application source does not intentionally use `dangerouslySetInnerHTML`, direct `innerHTML` assignment or dynamic code evaluation. A Chromium regression test submits markup-shaped ingredient text and verifies it is displayed literally rather than interpreted as an element. This is a focused regression check, not a complete third-party penetration test or a guarantee against future unsafe sinks.
+
+Local role gates prevent accidental use of review and account-management actions by ordinary operators. They are not a server authorization boundary: a person who can modify the client source, developer tools or unlocked runtime can bypass those checks and can manipulate local browser storage. Do not use this architecture where hostile local administrators or remote attackers require a tamper-proof security boundary.
+
+Storage estimates and persistent-storage grants are browser advisory signals. They do not reserve quota or prevent manual deletion, profile loss, device failure or physical storage exhaustion. A business write is acknowledged only after the IndexedDB transaction and encrypted snapshot commit complete. Page lifecycle flushes remain best-effort.
