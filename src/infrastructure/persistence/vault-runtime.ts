@@ -1,3 +1,4 @@
+import { IDBFactory } from "fake-indexeddb";
 import {
   closeDatabase,
   configureWriteCommitHook,
@@ -121,7 +122,8 @@ export async function openUnlockedWorkspaceDatabase(
   vaultKey = key;
   flushQueue = Promise.resolve();
 
-  const memory = await openAllergenOpsDatabase(`allergenops-unlocked-${crypto.randomUUID()}`);
+  const memoryFactory = new IDBFactory();
+  const memory = await openAllergenOpsDatabase("allergenops-unlocked-session", memoryFactory);
   try {
     const envelope = await readVaultEnvelope(physical);
     if (envelope) {
