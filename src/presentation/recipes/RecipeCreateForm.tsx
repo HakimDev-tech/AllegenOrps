@@ -15,7 +15,14 @@ function newLine(kind: LineDraft["kind"] = "INGREDIENT"): LineDraft {
     : { key: crypto.randomUUID(), kind, recipeRevisionId: "", quantity: "1", unit: "kg" };
 }
 
-export function RecipeCreateForm({ ingredients, recipes, ingredientRepository, recipeRepository, onCreated, onCancel }: {
+export function RecipeCreateForm({
+  ingredients,
+  recipes,
+  ingredientRepository,
+  recipeRepository,
+  onCreated,
+  onCancel
+}: {
   ingredients: IngredientRevision[];
   recipes: RecipeRevision[];
   ingredientRepository: IngredientRepository;
@@ -25,7 +32,9 @@ export function RecipeCreateForm({ ingredients, recipes, ingredientRepository, r
 }) {
   const [name, setName] = useState("");
   const selectableIngredients = ingredients.filter(item => item.status !== "ARCHIVED" && item.status !== "REJECTED");
-  const [lines, setLines] = useState<LineDraft[]>(() => selectableIngredients.length ? [newLine("INGREDIENT")] : recipes.some(item => item.status === "APPROVED") ? [newLine("SUB_RECIPE")] : []);
+  const [lines, setLines] = useState<LineDraft[]>(() =>
+    selectableIngredients.length ? [newLine("INGREDIENT")] : recipes.some(item => item.status === "APPROVED") ? [newLine("SUB_RECIPE")] : []
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const approvedRecipes = recipes.filter(item => item.status === "APPROVED");
@@ -96,41 +105,101 @@ export function RecipeCreateForm({ ingredients, recipes, ingredientRepository, r
     }
   }
 
-  return <section className="form-panel" aria-labelledby="recipe-form-title">
-    <div className="form-panel__heading">
-      <div><div className="eyebrow">NEW RECORD · VERSION 1</div><h2 id="recipe-form-title">Create recipe</h2></div>
-      <button type="button" className="button button--quiet" onClick={onCancel} disabled={saving}>Close</button>
-    </div>
-    <form onSubmit={submit}>
-      <div className="form-grid">
-        <label className="field field--wide"><span>Recipe name *</span><input required maxLength={160} value={name} onChange={event => setName(event.target.value)} /></label>
+  return (
+    <section className="form-dossier" aria-labelledby="recipe-form-title">
+      <div className="form-dossier__head">
+        <div>
+          <div className="dossier-header__eyebrow">NEW RECIPE RECORD · VERSION 1</div>
+          <h2 id="recipe-form-title">Create recipe</h2>
+        </div>
+        <button type="button" className="btn btn--quiet btn--sm" onClick={onCancel} disabled={saving}>Close</button>
       </div>
-      <div className="form-subheading"><div><h3>Recipe composition</h3><p>Add exact ingredient revisions and approved sub-recipes. Quantities and units are recorded as supplied; no automatic unit conversion is performed.</p></div></div>
-      {lines.length === 0 && <div className="notice notice--warning">No selectable components yet. Add and record an ingredient first, or approve a recipe before using it as a sub-recipe.</div>}
-      <div className="recipe-line-list">
-        {lines.map((line, index) => <div className="recipe-line" key={line.key}>
-          <div className="recipe-line__top"><strong>Component {index + 1}</strong><button type="button" className="button button--quiet" onClick={() => setLines(current => current.filter(item => item.key !== line.key))} disabled={saving}>Remove</button></div>
-          <div className="recipe-line__fields">
-            <label className="field"><span>Component type</span><select value={line.kind} onChange={event => changeKind(line.key, event.target.value as LineDraft["kind"])}>
-              <option value="INGREDIENT">Ingredient</option><option value="SUB_RECIPE" disabled={!canAddSubRecipe}>Approved sub-recipe</option>
-            </select></label>
-            {line.kind === "INGREDIENT" ? <label className="field"><span>Ingredient revision *</span><select required value={line.ingredientRevisionId} onChange={event => updateLine(line.key, { ingredientRevisionId: event.target.value })}>
-              <option value="">Select ingredient</option>{selectableIngredients.map(item => <option value={item.id} key={item.id}>{item.name} · v{item.version} · {item.status.replaceAll("_", " ")}</option>)}
-            </select></label> : <label className="field"><span>Approved sub-recipe *</span><select required value={line.recipeRevisionId} onChange={event => updateLine(line.key, { recipeRevisionId: event.target.value })}>
-              <option value="">Select sub-recipe</option>{approvedRecipes.map(item => <option value={item.id} key={item.id}>{item.name} · v{item.version}</option>)}
-            </select></label>}
-            <label className="field"><span>Quantity *</span><input required type="number" min="0.000001" step="any" value={line.quantity} onChange={event => updateLine(line.key, { quantity: event.target.value })} /></label>
-            <label className="field"><span>Unit *</span><input required maxLength={24} value={line.unit} onChange={event => updateLine(line.key, { unit: event.target.value })} placeholder="kg, g, L, each…" /></label>
+      <form onSubmit={submit}>
+        <div className="form-grid">
+          <label className="field field--wide"><span>Recipe name *</span><input required maxLength={160} value={name} onChange={event => setName(event.target.value)} /></label>
+        </div>
+
+        <div className="form-subheading">
+          <h3>Recipe composition</h3>
+          <p>Add exact ingredient revisions and approved sub-recipes. Quantities and units are recorded as supplied; no automatic unit conversion is performed.</p>
+        </div>
+
+        {lines.length === 0 && (
+          <div className="notice notice--warning" style={{ marginTop: "10px" }}>
+            No selectable components yet. Add and record an ingredient first, or approve a recipe before using it as a sub-recipe.
           </div>
-        </div>)}
-      </div>
-      <div className="recipe-line-actions">
-        <button type="button" className="button button--quiet" onClick={() => setLines(current => [...current, newLine("INGREDIENT")])} disabled={!canAddIngredient || saving}>＋ Add ingredient</button>
-        <button type="button" className="button button--quiet" onClick={() => setLines(current => [...current, newLine("SUB_RECIPE")])} disabled={!canAddSubRecipe || saving}>＋ Add approved sub-recipe</button>
-      </div>
-      <p className="form-hint">A new recipe starts as DRAFT. Saving it does not calculate allergens, verify ingredients or approve the recipe. Those remain separate controlled workflow actions.</p>
-      {error && <div className="notice notice--error" role="alert">{error}</div>}
-      <div className="form-actions"><button type="button" className="button button--quiet" onClick={onCancel} disabled={saving}>Cancel</button><button type="submit" className="button button--primary" disabled={saving || (!canAddIngredient && !canAddSubRecipe)}>{saving ? "Saving…" : "Create draft recipe"}</button></div>
-    </form>
-  </section>;
+        )}
+
+        <div className="recipe-line-list" style={{ marginTop: "12px" }}>
+          {lines.map((line, index) => (
+            <div className="recipe-line-card" key={line.key}>
+              <div className="recipe-line-card__head">
+                <strong>Component {index + 1}</strong>
+                <button
+                  type="button"
+                  className="btn btn--quiet btn--sm"
+                  onClick={() => setLines(current => current.filter(item => item.key !== line.key))}
+                  disabled={saving}
+                >
+                  Remove
+                </button>
+              </div>
+              <div className="recipe-line-card__grid">
+                <label className="field">
+                  <span>Component type</span>
+                  <select value={line.kind} onChange={event => changeKind(line.key, event.target.value as LineDraft["kind"])}>
+                    <option value="INGREDIENT">Ingredient</option>
+                    <option value="SUB_RECIPE" disabled={!canAddSubRecipe}>Approved sub-recipe</option>
+                  </select>
+                </label>
+
+                {line.kind === "INGREDIENT" ? (
+                  <label className="field">
+                    <span>Ingredient revision *</span>
+                    <select required value={line.ingredientRevisionId} onChange={event => updateLine(line.key, { ingredientRevisionId: event.target.value })}>
+                      <option value="">Select ingredient</option>
+                      {selectableIngredients.map(item => (
+                        <option value={item.id} key={item.id}>{item.name} · v{item.version} · {item.status.replaceAll("_", " ")}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <label className="field">
+                    <span>Approved sub-recipe *</span>
+                    <select required value={line.recipeRevisionId} onChange={event => updateLine(line.key, { recipeRevisionId: event.target.value })}>
+                      <option value="">Select sub-recipe</option>
+                      {approvedRecipes.map(item => (
+                        <option value={item.id} key={item.id}>{item.name} · v{item.version}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <label className="field"><span>Quantity *</span><input required type="number" min="0.000001" step="any" value={line.quantity} onChange={event => updateLine(line.key, { quantity: event.target.value })} /></label>
+                <label className="field"><span>Unit *</span><input required maxLength={24} value={line.unit} onChange={event => updateLine(line.key, { unit: event.target.value })} placeholder="kg, g, L, each…" /></label>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="recipe-line-actions" style={{ marginTop: "12px" }}>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setLines(current => [...current, newLine("INGREDIENT")])} disabled={!canAddIngredient || saving}>+ Add ingredient</button>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setLines(current => [...current, newLine("SUB_RECIPE")])} disabled={!canAddSubRecipe || saving}>+ Add approved sub-recipe</button>
+        </div>
+
+        <p className="form-hint" style={{ marginTop: "10px" }}>
+          A new recipe starts as DRAFT. Saving it does not calculate allergens, verify ingredients or approve the recipe. Those remain separate controlled workflow actions.
+        </p>
+
+        {error && <div className="notice notice--error" role="alert" style={{ marginTop: "12px" }}>{error}</div>}
+
+        <div className="form-actions" style={{ marginTop: "14px" }}>
+          <button type="button" className="btn btn--quiet" onClick={onCancel} disabled={saving}>Cancel</button>
+          <button type="submit" className="btn btn--primary" disabled={saving || (!canAddIngredient && !canAddSubRecipe)}>
+            {saving ? "Saving…" : "Create draft recipe"}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
 }

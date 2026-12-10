@@ -1,71 +1,222 @@
-import { useState } from "react";
-import { RecipeAllergenResults } from "../recipes/RecipeAllergenResults";
 import { ALLERGENS } from "../../domain/allergens/catalog";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
 
-function dateLabel(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+const stateGlyphs: Record<string, string> = {
+  CONTAINS: "■",
+  MAY_CONTAIN: "▲",
+  UNKNOWN: "?",
+  ABSENT_VERIFIED: "✓"
+};
+
+function formatDateTime(iso?: string): string {
+  if (!iso) return "Not recorded";
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return iso;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(new Date(parsed));
 }
 
-function History<T extends { id: string; version: number; status: string; createdAt: string }>({ rows, selected, onSelect }: {
-  rows: readonly T[]; selected: string; onSelect: (id: string) => void;
+export function IngredientRecordDetails({
+  ingredient,
+  revisions
+}: {
+  ingredient: IngredientRevision;
+  revisions: readonly IngredientRevision[];
 }) {
-  const latest = Math.max(...rows.map(row => row.version));
-  return <ol className="revision-history">{[...rows].sort((a,b) => b.version-a.version).map(row => <li className={row.id === selected ? "revision-history__item revision-history__item--selected" : "revision-history__item"} key={row.id}>
-    <button type="button" className="revision-history__select" aria-pressed={row.id === selected} onClick={() => onSelect(row.id)}>v{row.version}</button>
-    <span className="revision-history__status">{row.status.replaceAll("_"," ")}</span><time dateTime={row.createdAt}>{dateLabel(row.createdAt)}</time>
-    {row.version === latest && <span className="revision-history__current">Latest</span>}
-  </li>)}</ol>;
+  const orderedRevisions = [...revisions].sort((a, b) => b.version - a.version);
+  const assertionById = new Map(ingredient.assertions.map(item => [item.allergenId, item]));
+
+  return (
+    <section className="dossier-panel" aria-label={`Details and history for ${ingredient.name}`}>
+      <div className="dossier-panel__head">
+        <div>
+          <div className="dossier-header__eyebrow">INGREDIENT DOSSIER · REVISION v{ingredient.version}</div>
+          <h3>{ingredient.name}</h3>
+        </div>
+        <span className={`status-pill status-pill--${ingredient.status.toLowerCase()}`}>
+          {ingredient.status.replaceAll("_", " ")}
+        </span>
+      </div>
+
+      <div className="dossier-panel__grid">
+        <div className="dossier-panel__item">
+          <span>Brand</span>
+          <strong>{ingredient.brand ?? "Not specified"}</strong>
+        </div>
+        <div className="dossier-panel__item">
+          <span>Supplier</span>
+          <strong>{ingredient.supplierName ?? "Not specified"}</strong>
+        </div>
+        <div className="dossier-panel__item">
+          <span>Supplier reference</span>
+          <strong>{ingredient.supplierReference ?? "Not specified"}</strong>
+        </div>
+        <div className="dossier-panel__item">
+          <span>Recorded</span>
+          <strong>{formatDateTime(ingredient.createdAt)}</strong>
+        </div>
+        <div className="dossier-panel__item">
+          <span>Verified by</span>
+          <strong>{ingredient.verifiedBy ?? "Pending verification"}</strong>
+        </div>
+        <div className="dossier-panel__item">
+          <span>Verified at</span>
+          <strong>{formatDateTime(ingredient.verifiedAt)}</strong>
+        </div>
+      </div>
+
+      {ingredient.composition && (
+        <div className="dossier-panel__section">
+          <h4>Composition / supplier declaration</h4>
+          <p className="calc-disclaimer">{ingredient.composition}</p>
+        </div>
+      )}
+
+      <div className="dossier-panel__section">
+        <h4>14 regulated allergen assertions</h4>
+        <div className="assertion-list">
+          {ALLERGENS.map(allergen => {
+            const assertion = assertionById.get(allergen.id);
+            const state = assertion?.state ?? "UNKNOWN";
+            return (
+              <div className="assertion-row" key={allergen.id}>
+                <div>
+                  <strong>{allergen.label}</strong>
+                  {(assertion?.sourceId || assertion?.evidenceScope) && (
+                    <div className="history-item__meta">
+                      {[assertion.sourceId, assertion.evidenceScope].filter(Boolean).join(" · ")}
+                    </div>
+                  )}
+                </div>
+                <span className={`allergen-state allergen-state--${state.toLowerCase()}`}>
+                  {stateGlyphs[state] ?? "•"} {state.replaceAll("_", " ")}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="dossier-panel__section">
+        <h4>Revision history ({orderedRevisions.length})</h4>
+        <div className="history-list">
+          {orderedRevisions.map(rev => (
+            <div className="history-item" key={rev.id}>
+              <div className="history-item__head">
+                <strong>Version {rev.version} · {rev.name}</strong>
+                <span className={`status-pill status-pill--${rev.status.toLowerCase()}`}>
+                  {rev.status.replaceAll("_", " ")}
+                </span>
+              </div>
+              <div className="history-item__meta">
+                Recorded {formatDateTime(rev.createdAt)}
+                {rev.verifiedBy ? ` · Verified by ${rev.verifiedBy}` : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
 
-export function IngredientRecordDetails({ ingredient, revisions }: { ingredient: IngredientRevision; revisions: readonly IngredientRevision[] }) {
-  const history = revisions.filter(row => row.ingredientId === ingredient.ingredientId);
-  const [selectedId, setSelectedId] = useState(ingredient.id);
-  const item = history.find(row => row.id === selectedId) ?? ingredient;
-  return <section className="record-details" aria-label={"Details for " + item.name + " version " + item.version}>
-    <div className="record-details__heading"><div><div className="eyebrow">INGREDIENT REVISION · v{item.version}</div><h3>{item.name}</h3></div><span className="status-pill status-pill--neutral">{item.status.replaceAll("_"," ")}</span></div>
-    <div className="record-details__grid">
-      <div><span>Stable ingredient ID</span><code>{item.ingredientId}</code></div><div><span>Revision ID</span><code>{item.id}</code></div>
-      <div><span>Brand</span><strong>{item.brand || "Not specified"}</strong></div><div><span>Supplier</span><strong>{item.supplierName || "Not specified"}</strong></div>
-      <div><span>Supplier reference</span><strong>{item.supplierReference || "Not specified"}</strong></div><div><span>Created</span><strong>{dateLabel(item.createdAt)}</strong></div>
-    </div>
-    <div className="record-details__section"><h4>Composition / ingredient declaration</h4><p className="record-details__prose">{item.composition || "No composition declaration recorded."}</p></div>
-    <div className="record-details__section"><h4>Allergen assertions · {item.assertions.length} / 14</h4><div className="record-details__assertions">
-      {item.assertions.map(assertion => <div className="record-details__assertion" key={assertion.allergenId}><strong>{ALLERGENS.find(allergen => allergen.id === assertion.allergenId)?.label ?? assertion.allergenId}</strong><span>{assertion.state.replaceAll("_"," ")}</span><small>{assertion.sourceId ? "Evidence: " + assertion.sourceId : "No evidence source recorded"}{assertion.evidenceScope ? " · Scope: " + assertion.evidenceScope : ""}</small></div>)}
-    </div></div>
-    <div className="record-details__section"><h4>Revision history · {history.length} version(s)</h4><History rows={history} selected={item.id} onSelect={setSelectedId} /></div>
-    <p className="record-details__note">Select a version above to inspect its exact stored data. Historical revisions are read-only; evidence and status belong to the selected revision.</p>
-  </section>;
-}
+export function RecipeRecordDetails({
+  recipe,
+  revisions,
+  ingredients
+}: {
+  recipe: RecipeRevision;
+  revisions: readonly RecipeRevision[];
+  ingredients: readonly IngredientRevision[];
+}) {
+  const orderedRevisions = [...revisions].sort((a, b) => b.version - a.version);
+  const ingredientById = new Map(ingredients.map(item => [item.id, item]));
+  const revisionById = new Map(revisions.map(item => [item.id, item]));
 
-export function RecipeRecordDetails({ recipe, revisions, ingredients }: { recipe: RecipeRevision; revisions: readonly RecipeRevision[]; ingredients: readonly IngredientRevision[] }) {
-  const history = revisions.filter(row => row.recipeId === recipe.recipeId);
-  const [selectedId, setSelectedId] = useState(recipe.id);
-  const item = history.find(row => row.id === selectedId) ?? recipe;
-  const ingredientById = new Map(ingredients.map(row => [row.id,row]));
-  const recipeById = new Map(revisions.map(row => [row.id,row]));
-  return <section className="record-details" aria-label={"Details for " + item.name + " version " + item.version}>
-    <div className="record-details__heading"><div><div className="eyebrow">RECIPE REVISION · v{item.version}</div><h3>{item.name}</h3></div><span className="status-pill status-pill--neutral">{item.status.replaceAll("_"," ")}</span></div>
-    <div className="record-details__grid">
-      <div><span>Stable recipe ID</span><code>{item.recipeId}</code></div><div><span>Revision ID</span><code>{item.id}</code></div>
-      <div><span>Created</span><strong>{dateLabel(item.createdAt)}</strong></div><div><span>Calculation engine</span><strong>v{item.calculationVersion}</strong></div>
-    </div>
-    <div className="record-details__section"><h4>Exact composition · {item.lines.length} component(s)</h4>
-      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Component</th><th>Exact revision ID</th><th>Quantity</th><th>Unit</th><th>Status</th></tr></thead><tbody>
-        {item.lines.map((line,index) => {
-          const ingredient = line.kind === "INGREDIENT" ? ingredientById.get(line.ingredientRevisionId) : undefined;
-          const subRecipe = line.kind === "SUB_RECIPE" ? recipeById.get(line.recipeRevisionId) : undefined;
-          const revisionId = line.kind === "INGREDIENT" ? line.ingredientRevisionId : line.recipeRevisionId;
-          const resolved = line.kind === "INGREDIENT" ? ingredient : subRecipe;
-          return <tr key={line.kind + "-" + revisionId + "-" + index}><td>{line.kind === "INGREDIENT" ? ingredient?.name ?? "Unresolved ingredient" : subRecipe?.name ?? "Unresolved sub-recipe"}</td><td><code>{revisionId}</code>{resolved && <div className="record-subtitle">v{resolved.version}</div>}</td><td>{line.quantity}</td><td>{line.unit}</td><td>{resolved ? resolved.status.replaceAll("_"," ") : "UNRESOLVED"}</td></tr>;
-        })}
-      </tbody></table></div>
-      <p className="record-details__note">Components resolve only by their stored revision IDs. A newer revision is never substituted for a missing historical reference.</p>
-    </div>
-    <div className="record-details__section"><h4>Calculated allergen profile</h4><RecipeAllergenResults recipe={item} ingredients={ingredients} /></div>
-    <div className="record-details__section"><h4>Revision history · {history.length} version(s)</h4><History rows={history} selected={item.id} onSelect={setSelectedId} /></div>
-    <p className="record-details__note">Select a version above to inspect its stored composition and calculation snapshot. This view is read-only and does not recalculate or approve the recipe.</p>
-  </section>;
+  return (
+    <section className="dossier-panel" aria-label={`Details and history for ${recipe.name}`}>
+      <div className="dossier-panel__head">
+        <div>
+          <div className="dossier-header__eyebrow">RECIPE DOSSIER · REVISION v{recipe.version}</div>
+          <h3>{recipe.name}</h3>
+        </div>
+        <span className={`status-pill status-pill--${recipe.status.toLowerCase()}`}>
+          {recipe.status.replaceAll("_", " ")}
+        </span>
+      </div>
+
+      <div className="dossier-panel__grid">
+        <div className="dossier-panel__item">
+          <span>Calculation engine</span>
+          <strong>v{recipe.calculationVersion}</strong>
+        </div>
+        <div className="dossier-panel__item">
+          <span>Recorded</span>
+          <strong>{formatDateTime(recipe.createdAt)}</strong>
+        </div>
+        <div className="dossier-panel__item">
+          <span>Approved by</span>
+          <strong>{recipe.approvedBy ?? "Not approved"}</strong>
+        </div>
+        <div className="dossier-panel__item">
+          <span>Approved at</span>
+          <strong>{formatDateTime(recipe.approvedAt)}</strong>
+        </div>
+      </div>
+
+      <div className="dossier-panel__section">
+        <h4>Component lines ({recipe.lines.length})</h4>
+        <div className="history-list">
+          {recipe.lines.map((line, index) => {
+            if (line.kind === "INGREDIENT") {
+              const ing = ingredientById.get(line.ingredientRevisionId);
+              return (
+                <div className="assertion-row" key={`${line.ingredientRevisionId}-${index}`}>
+                  <span>
+                    <strong>{ing ? `${ing.name} (v${ing.version})` : `Ingredient ${line.ingredientRevisionId.slice(0, 8)}`}</strong>
+                  </span>
+                  <span className="ledger-table__mono">{line.quantity} {line.unit}</span>
+                </div>
+              );
+            }
+            const sub = revisionById.get(line.recipeRevisionId);
+            return (
+              <div className="assertion-row" key={`${line.recipeRevisionId}-${index}`}>
+                <span>
+                  <strong>{sub ? `${sub.name} (v${sub.version})` : `Sub-recipe ${line.recipeRevisionId.slice(0, 8)}`}</strong>
+                </span>
+                <span className="ledger-table__mono">{line.quantity} {line.unit}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="dossier-panel__section">
+        <h4>Revision history ({orderedRevisions.length})</h4>
+        <div className="history-list">
+          {orderedRevisions.map(rev => (
+            <div className="history-item" key={rev.id}>
+              <div className="history-item__head">
+                <strong>Version {rev.version} · {rev.name}</strong>
+                <span className={`status-pill status-pill--${rev.status.toLowerCase()}`}>
+                  {rev.status.replaceAll("_", " ")}
+                </span>
+              </div>
+              <div className="history-item__meta">
+                Recorded {formatDateTime(rev.createdAt)}
+                {rev.approvedBy ? ` · Approved by ${rev.approvedBy}` : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }

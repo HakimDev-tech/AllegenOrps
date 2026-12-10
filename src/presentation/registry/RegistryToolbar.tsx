@@ -1,25 +1,10 @@
 import type { RegistrySort } from "./registry-utils";
 
-export interface RegistryFilterOption {
-  value: string;
+export interface RegistryFacet {
   label: string;
+  active: boolean;
+  onClick: () => void;
 }
-
-export interface RegistryFacetControl {
-  key: string;
-  label: string;
-  value: string;
-  options: RegistryFilterOption[];
-  onChange: (value: string) => void;
-}
-
-const SORT_OPTIONS: RegistryFilterOption[] = [
-  { value: "name-asc", label: "Name A–Z" },
-  { value: "name-desc", label: "Name Z–A" },
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "status", label: "Status" }
-];
 
 export function RegistryToolbar({
   id,
@@ -30,7 +15,7 @@ export function RegistryToolbar({
   onStatusChange,
   sort,
   onSortChange,
-  facets = [],
+  facets,
   total,
   shown,
   onReset,
@@ -40,44 +25,75 @@ export function RegistryToolbar({
   query: string;
   onQueryChange: (value: string) => void;
   status: string;
-  statusOptions: RegistryFilterOption[];
+  statusOptions: readonly { value: string; label: string }[];
   onStatusChange: (value: string) => void;
   sort: RegistrySort;
   onSortChange: (value: RegistrySort) => void;
-  facets?: RegistryFacetControl[];
+  facets: readonly RegistryFacet[];
   total: number;
   shown: number;
   onReset: () => void;
   active: boolean;
 }) {
-  return <section className="registry-toolbar" aria-label="Search, filter and sort records">
-    <div className="registry-toolbar__controls">
-      <label className="registry-control registry-control--search" htmlFor={id + "-search"}>
-        <span>Search records</span>
-        <input id={id + "-search"} type="search" value={query} onChange={event => onQueryChange(event.target.value)} placeholder="Search by name or details…" />
-      </label>
-      <label className="registry-control" htmlFor={id + "-status"}>
-        <span>Status</span>
-        <select id={id + "-status"} value={status} onChange={event => onStatusChange(event.target.value)}>
-          {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-      </label>
-      {facets.map(facet => <label className="registry-control" htmlFor={id + "-" + facet.key} key={facet.key}>
-        <span>{facet.label}</span>
-        <select id={id + "-" + facet.key} value={facet.value} onChange={event => facet.onChange(event.target.value)}>
-          {facet.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-      </label>)}
-      <label className="registry-control" htmlFor={id + "-sort"}>
-        <span>Sort by</span>
-        <select id={id + "-sort"} value={sort} onChange={event => onSortChange(event.target.value as RegistrySort)}>
-          {SORT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-      </label>
-    </div>
-    <div className="registry-toolbar__summary">
-      <span><strong>{shown}</strong> of <strong>{total}</strong> current records</span>
-      {active && <button type="button" className="button button--quiet" onClick={onReset}>Clear filters</button>}
-    </div>
-  </section>;
+  return (
+    <section className="ledger-toolbar" aria-label="Registry search and filters">
+      <div className="ledger-toolbar__top">
+        <label className="field ledger-toolbar__search" htmlFor={`${id}-search`}>
+          <span>Search register</span>
+          <input
+            id={`${id}-search`}
+            type="search"
+            value={query}
+            onChange={event => onQueryChange(event.target.value)}
+            placeholder="Filter by name, supplier, or reference…"
+          />
+        </label>
+
+        <div className="ledger-toolbar__controls">
+          <label className="field" htmlFor={`${id}-status`}>
+            <span>Status</span>
+            <select id={`${id}-status`} value={status} onChange={event => onStatusChange(event.target.value)}>
+              {statusOptions.map(option => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field" htmlFor={`${id}-sort`}>
+            <span>Sort order</span>
+            <select id={`${id}-sort`} value={sort} onChange={event => onSortChange(event.target.value as RegistrySort)}>
+              <option value="NAME_ASC">Name (A–Z)</option>
+              <option value="UPDATED_DESC">Newest revision</option>
+              <option value="STATUS">Status</option>
+            </select>
+          </label>
+
+          {active && (
+            <button type="button" className="btn btn--quiet btn--sm" onClick={onReset}>
+              Reset filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="ledger-toolbar__facets">
+        <div className="ledger-facet-group" role="group" aria-label="Quick status filters">
+          {facets.map(facet => (
+            <button
+              key={facet.label}
+              type="button"
+              className={`ledger-facet ${facet.active ? "ledger-facet--active" : ""}`}
+              aria-pressed={facet.active}
+              onClick={facet.onClick}
+            >
+              {facet.label}
+            </button>
+          ))}
+        </div>
+        <span className="ledger-toolbar__summary">
+          Showing {shown} of {total} {total === 1 ? "record" : "records"}
+        </span>
+      </div>
+    </section>
+  );
 }

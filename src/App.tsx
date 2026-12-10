@@ -1,435 +1,1054 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ALLERGENS } from "./domain/allergens/catalog";
+import type { CrossContactRecord } from "./domain/cross-contact/cross-contact";
 import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
-import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
-import { CrossContactRepository, IngredientRepository, RecipeRepository } from "./infrastructure/persistence";
+import { calculateRecipeRevision, submitRecipeForReview } from "./application/recipes/create-use-cases";
+import {
+  IndexedDbCrossContactRepository,
+  IndexedDbIngredientRepository,
+  IndexedDbRecipeRepository,
+  listCurrentRecords
+} from "./infrastructure/persistence";
+import { CrossContactPage } from "./presentation/cross-contact/CrossContactPage";
+import { DataManagementPage } from "./presentation/data/DataManagementPage";
+import { ExportCenterPage } from "./presentation/exports/ExportCenterPage";
 import { IngredientCreateForm } from "./presentation/ingredients/IngredientCreateForm";
 import { IngredientRevisionForm } from "./presentation/ingredients/IngredientRevisionForm";
+import { RecipeAllergenResults } from "./presentation/recipes/RecipeAllergenResults";
 import { RecipeCreateForm } from "./presentation/recipes/RecipeCreateForm";
 import { RecipeRevisionForm } from "./presentation/recipes/RecipeRevisionForm";
-import { RecipeAllergenResults } from "./presentation/recipes/RecipeAllergenResults";
-import { calculateRecipeRevision } from "./application/recipes/create-use-cases";
-import { submitRecipe } from "./application/recipes/review-use-cases";
-import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
-import { DataManagementPage } from "./presentation/data/DataManagementPage";
-import { CrossContactPage } from "./presentation/cross-contact/CrossContactPage";
-import { ExportCenterPage } from "./presentation/exports/ExportCenterPage";
+import { IngredientRecordDetails, RecipeRecordDetails } from "./presentation/records/RecordDetails";
 import { RegistryToolbar } from "./presentation/registry/RegistryToolbar";
 import { filterRegistryRecords, type RegistrySort } from "./presentation/registry/registry-utils";
-import { IngredientRecordDetails, RecipeRecordDetails } from "./presentation/records/RecordDetails";
-import "./presentation/styles.css";
+import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
 
-type Page = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
-type LoadState = "loading" | "ready" | "error";
-interface AppProps { database: IDBDatabase }
+type RouteId = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
 
-function pageFromHash(): Page {
-  const path = window.location.hash.replace(/^#\/?/, "");
-  return path === "ingredients" || path === "recipes" || path === "reviews" || path === "cross-contact" || path === "exports" || path === "data" ? path : "overview";
+const ROUTES: readonly RouteId[] = ["overview", "ingredients", "recipes", "reviews", "cross-contact", "exports", "data"];
+
+function parseRoute(hash: string): RouteId {
+  const clean = hash.replace(/^#/, "");
+  return (ROUTES as readonly string[]).includes(clean) ? (clean as RouteId) : "overview";
 }
-function latestByAggregate<T extends { version: number }>(rows: readonly T[], getKey: (row: T) => string): T[] {
-  const latest = new Map<string, T>();
-  for (const row of rows) {
-    const key = getKey(row);
-    const current = latest.get(key);
-    if (!current || row.version > current.version) latest.set(key, row);
+
+function formatStatusLabel(status: string): string {
+  return status.replaceAll("_", " ");
+}
+
+function statusClass(status: string): string {
+  return `status-pill status-pill--${status.toLowerCase()}`;
+}
+
+function formatDate(iso: string): string {
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return iso;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  }).format(new Date(parsed));
+}
+
+function NavIcon({ route }: { route: RouteId }) {
+  const common = {
+    className: "rail-link__icon",
+    viewBox: "0 0 20 20",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true
+  };
+  switch (route) {
+    case "overview":
+      return <svg {...common}><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></svg>;
+    case "reviews":
+      return <svg {...common}><path d="M9 11l2 2 4-4" /><rect x="3" y="3" width="14" height="14" rx="2" /></svg>;
+    case "ingredients":
+      return <svg {...common}><path d="M5 4h10M5 9h10M5 14h6" /><circle cx="15" cy="14" r="2" /></svg>;
+    case "recipes":
+      return <svg {...common}><path d="M4 5h12v11H4z" /><path d="M7 3v4M13 3v4M7 10h6M7 13h4" /></svg>;
+    case "cross-contact":
+      return <svg {...common}><path d="M10 3l7 13H3L10 3z" /><path d="M10 8v4M10 14h.01" /></svg>;
+    case "exports":
+      return <svg {...common}><path d="M10 3v9m0 0l-3-3m3 3l3-3M4 15v2h12v-2" /></svg>;
+    case "data":
+      return <svg {...common}><ellipse cx="10" cy="5" rx="6" ry="2.5" /><path d="M4 5v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5M4 10v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-5" /></svg>;
   }
-  return [...latest.values()].sort((a, b) => getKey(a).localeCompare(getKey(b)));
 }
-function StatusPill({ status }: { status: string }) {
-  const tone = status === "APPROVED" || status === "VERIFIED" ? "positive" : status === "REJECTED" ? "negative" : status === "REVIEW_REQUIRED" ? "warning" : "neutral";
-  return <span className={"status-pill status-pill--" + tone}>{status.replaceAll("_", " ")}</span>;
-}
-function PageHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
-  return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div></div>;
-}
-function EmptyState({ title, detail }: { title: string; detail: string }) {
-  return <div className="empty-state"><span className="empty-state__mark" aria-hidden="true">＋</span><h3>{title}</h3><p>{detail}</p></div>;
-}
-function App({ database }: AppProps) {
-  const repositories = useMemo(() => ({ ingredients: new IngredientRepository(database), recipes: new RecipeRepository(database), crossContacts: new CrossContactRepository(database) }), [database]);
-  const [page, setPage] = useState<Page>(pageFromHash);
-  const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [ingredients, setIngredients] = useState<IngredientRevision[]>([]);
-  const [recipes, setRecipes] = useState<RecipeRevision[]>([]);
-  const [crossContactRows, setCrossContactRows] = useState<CrossContactRevision[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [showIngredientForm, setShowIngredientForm] = useState(false);
-  const [revisionTarget, setRevisionTarget] = useState<IngredientRevision | null>(null);
-  const [showRecipeForm, setShowRecipeForm] = useState(false);
-  const [recipeRevisionTarget, setRecipeRevisionTarget] = useState<RecipeRevision | null>(null);
-  const [calculatingRecipeId, setCalculatingRecipeId] = useState<string | null>(null);
-  const [submittingRecipeId, setSubmittingRecipeId] = useState<string | null>(null);
-  const [expandedRecipeId, setExpandedRecipeId] = useState<string | null>(null);
-  const [expandedRecipeDetailsId, setExpandedRecipeDetailsId] = useState<string | null>(null);
-  const [expandedIngredientDetailsId, setExpandedIngredientDetailsId] = useState<string | null>(null);
-  const [recipeActionError, setRecipeActionError] = useState<string | null>(null);
-  const [calculationNotice, setCalculationNotice] = useState<{ name: string; version: number; unresolvedIds: readonly string[] } | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+export function App({ database }: { database: IDBDatabase }) {
+  const [route, setRoute] = useState<RouteId>(() => parseRoute(window.location.hash));
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [allIngredients, setAllIngredients] = useState<IngredientRevision[]>([]);
+  const [allRecipes, setAllRecipes] = useState<RecipeRevision[]>([]);
+  const [crossContacts, setCrossContacts] = useState<CrossContactRecord[]>([]);
+  const mainRef = useRef<HTMLElement>(null);
+
+  const ingredientRepo = useMemo(() => new IndexedDbIngredientRepository(database), [database]);
+  const recipeRepo = useMemo(() => new IndexedDbRecipeRepository(database), [database]);
+  const crossContactRepo = useMemo(() => new IndexedDbCrossContactRepository(database), [database]);
+
+  const loadAll = useCallback(async () => {
+    setLoadState(current => (current === "ready" ? "ready" : "loading"));
+    setLoadError(null);
+    try {
+      const [ingredients, recipes, hazards] = await Promise.all([
+        ingredientRepo.listAllRevisions(),
+        recipeRepo.listAllRevisions(),
+        crossContactRepo.listAll()
+      ]);
+      setAllIngredients(ingredients);
+      setAllRecipes(recipes);
+      setCrossContacts(hazards);
+      setLoadState("ready");
+    } catch (cause) {
+      setLoadError(cause instanceof Error ? cause.message : "Could not read local IndexedDB records.");
+      setLoadState("error");
+    }
+  }, [ingredientRepo, recipeRepo, crossContactRepo]);
 
   useEffect(() => {
-    const onHashChange = () => setPage(pageFromHash());
+    void loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(parseRoute(window.location.hash));
+      mainRef.current?.focus();
+    };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
-  useEffect(() => {
-    let active = true;
-    // Keep the current page mounted during background refreshes. Switching to
-    // "loading" after the first successful load unmounts page-local state and
-    // drops success notices (notably the workspace-restore confirmation).
-    setLoadState(current => current === "ready" ? "ready" : "loading");
-    Promise.all([repositories.ingredients.listAll(), repositories.recipes.listAll(), repositories.crossContacts.listAll()])
-      .then(([ingredientRows, recipeRows, crossContactRecords]) => {
-        if (!active) return;
-        setIngredients(ingredientRows); setRecipes(recipeRows); setCrossContactRows(crossContactRecords); setError(null); setLoadState("ready");
-      })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        setError(cause instanceof Error ? cause.message : "The local database could not be read.");
-        setLoadState("error");
-      });
-    return () => { active = false; };
-  }, [repositories, refreshKey]);
 
-  const currentIngredients = useMemo(() => latestByAggregate(ingredients, item => item.ingredientId), [ingredients]);
-  const currentRecipes = useMemo(() => latestByAggregate(recipes, item => item.recipeId), [recipes]);
-  const currentCrossContacts = useMemo(() => latestByAggregate(crossContactRows, item => item.recordId), [crossContactRows]);
-  const pendingIngredients = currentIngredients.filter(item => item.status === "UNVERIFIED" || item.status === "REVIEW_REQUIRED");
-  const pendingRecipes = currentRecipes.filter(item => item.status === "REVIEW_REQUIRED");
-  const pendingCrossContacts = currentCrossContacts.filter(item => item.status === "DRAFT" || item.status === "REVIEW_REQUIRED");
-  async function handleCalculateRecipe(recipe: RecipeRevision) {
-    if (calculatingRecipeId) return;
-    setCalculatingRecipeId(recipe.id);
-    setRecipeActionError(null);
-    setActionNotice(null);
-    setCalculationNotice(null);
-    try {
-      const result = await calculateRecipeRevision({
-        revisionId: recipe.id,
-        newRevisionId: crypto.randomUUID(),
-        actorId: "local-operator",
-        eventId: crypto.randomUUID(),
-        calculatedAt: new Date().toISOString()
-      }, repositories);
-      setExpandedRecipeId(result.revision.id);
-      setCalculationNotice({
-        name: result.revision.name,
-        version: result.revision.version,
-        unresolvedIds: result.unresolvedDependencyIds
-      });
-      setActionNotice(`Allergen calculation saved for ${result.revision.name} · v${result.revision.version}.`);
-      setRefreshKey(value => value + 1);
-    } catch (cause) {
-      setRecipeActionError(cause instanceof Error ? cause.message : "The allergen calculation could not be saved.");
-    } finally {
-      setCalculatingRecipeId(null);
-    }
-  }
-
-  async function handleSubmitRecipe(recipe: RecipeRevision) {
-    if (submittingRecipeId) return;
-    setSubmittingRecipeId(recipe.id);
-    setRecipeActionError(null);
-    setActionNotice(null);
-    try {
-      await submitRecipe({
-        revisionId: recipe.id,
-        actor: { reviewerId: "local-operator", reviewedAt: new Date().toISOString() },
-        eventId: crypto.randomUUID()
-      }, repositories);
-      setActionNotice(`Recipe "${recipe.name}" submitted for human review.`);
-      setRefreshKey(value => value + 1);
-    } catch (cause) {
-      setRecipeActionError(cause instanceof Error ? cause.message : "The recipe could not be submitted for review.");
-    } finally {
-      setSubmittingRecipeId(null);
-    }
-  }
-
-  const navigation: { id: Page; label: string; number?: number }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "ingredients", label: "Ingredients", number: currentIngredients.length },
-    { id: "recipes", label: "Recipes", number: currentRecipes.length },
-    { id: "reviews", label: "Review queue", number: pendingIngredients.length + pendingRecipes.length },
-    { id: "cross-contact", label: "Cross-contact", number: currentCrossContacts.length },
-    { id: "exports", label: "Exports" },
-    { id: "data", label: "Data & backup" }
-  ];
-
-  return <div className="app-frame">
-    <a className="skip-link" href="#main-content">Skip to main content</a>
-    <aside className="sidebar">
-      <a className="brand" href="#/overview"><span className="brand__symbol">A</span><span className="brand__wordmark">allergen<span>ops</span><small>FOOD OPERATIONS</small></span></a>
-      <div className="sidebar__section-label">WORKSPACE</div>
-      <nav className="primary-nav" aria-label="Main navigation">
-        {navigation.map(item => <a key={item.id} href={"#/" + item.id} className={page === item.id ? "nav-link nav-link--active" : "nav-link"} aria-current={page === item.id ? "page" : undefined}>
-          <span className={"nav-icon nav-icon--" + item.id} aria-hidden="true" /><span>{item.label}</span>{item.number !== undefined && <span className="nav-count">{item.number}</span>}
-        </a>)}
-      </nav>
-      <div className="sidebar__footer"><div className="local-indicator"><span /> Local database connected</div><p>Offline-first workspace<br />Data stays on this device</p><span className="sidebar__version">ALLERGENOPS · PREVIEW 0.1</span></div>
-    </aside>
-    <main id="main-content" className="main-panel" tabIndex={-1}>
-      <header className="topbar"><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb__slash">/</span><strong>{navigation.find(item => item.id === page)?.label}</strong></div><div className="topbar__right"><span className="environment-tag">LOCAL WORKSPACE</span><span className="avatar" aria-label="Local operator">OP</span></div></header>
-      <div className="page-content">
-        {actionNotice && <div className="notice notice--success action-notice" role="status" aria-live="polite"><span>{actionNotice}</span><button type="button" className="button button--quiet" onClick={() => setActionNotice(null)} aria-label="Dismiss notification">Dismiss</button></div>}
-        {loadState === "loading" && <div className="notice notice--info" role="status">Loading local records…</div>}
-        {loadState === "error" && <div className="notice notice--error" role="alert"><strong>Could not load workspace data.</strong><span>{error}</span><button type="button" className="button button--quiet" onClick={() => setRefreshKey(value => value + 1)}>Retry loading workspace</button></div>}
-        {loadState === "ready" && <>
-          {page === "overview" && <OverviewPage ingredients={currentIngredients} recipes={currentRecipes} crossContacts={currentCrossContacts} pendingIngredients={pendingIngredients.length} pendingRecipes={pendingRecipes.length} pendingCrossContacts={pendingCrossContacts.length} />}
-          {page === "ingredients" && <IngredientsPage ingredients={currentIngredients} allIngredients={ingredients} expandedIngredientDetailsId={expandedIngredientDetailsId} onToggleDetails={id => setExpandedIngredientDetailsId(current => current === id ? null : id)} onAdd={() => { setRevisionTarget(null); setShowIngredientForm(true); }} onRevise={setRevisionTarget} />}
-          {page === "ingredients" && showIngredientForm && <IngredientCreateForm repository={repositories.ingredients} onCancel={() => setShowIngredientForm(false)} onCreated={() => { setShowIngredientForm(false); setActionNotice("Ingredient record created. It remains unverified until a human review."); setRefreshKey(value => value + 1); }} />}
-          {page === "ingredients" && revisionTarget && <IngredientRevisionForm ingredient={revisionTarget} recipeRevisions={recipes} ingredients={repositories.ingredients} recipes={repositories.recipes} onCancel={() => setRevisionTarget(null)} onSaved={() => { setRevisionTarget(null); setActionNotice("Ingredient revision saved. Dependent recipes were propagated as uncalculated drafts. Recalculate and submit them for a new human review."); setRefreshKey(value => value + 1); }} />}
-          {page === "recipes" && <RecipesPage
-            recipes={currentRecipes}
-            allRecipes={recipes}
-            ingredients={ingredients}
-            onAdd={() => { setRecipeRevisionTarget(null); setShowRecipeForm(true); }}
-            onRevise={recipe => { setShowRecipeForm(false); setRecipeRevisionTarget(recipe); }}
-            onCalculate={handleCalculateRecipe}
-            onSubmit={handleSubmitRecipe}
-            submittingRecipeId={submittingRecipeId}
-            calculatingRecipeId={calculatingRecipeId}
-            expandedRecipeId={expandedRecipeId}
-            expandedRecipeDetailsId={expandedRecipeDetailsId}
-            onToggleDetails={id => { setExpandedRecipeId(null); setExpandedRecipeDetailsId(current => current === id ? null : id); }}
-            onToggleResults={id => { setExpandedRecipeDetailsId(null); setExpandedRecipeId(current => current === id ? null : id); }}
-            actionError={recipeActionError}
-            calculationNotice={calculationNotice}
-            onDismissNotice={() => setCalculationNotice(null)}
-          />}
-          {page === "recipes" && showRecipeForm && <RecipeCreateForm ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setShowRecipeForm(false)} onCreated={() => { setShowRecipeForm(false); setActionNotice("Recipe draft created. Allergen calculation and approval remain separate steps."); setRefreshKey(value => value + 1); }} />}
-          {page === "recipes" && recipeRevisionTarget && <RecipeRevisionForm key={recipeRevisionTarget.id} source={recipeRevisionTarget} ingredients={currentIngredients} recipes={currentRecipes} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onCancel={() => setRecipeRevisionTarget(null)} onSaved={revision => { setRecipeRevisionTarget(null); setActionNotice(`Recipe revision ${revision.name} · v${revision.version} saved as DRAFT. Recalculation and human approval are still required.`); setRefreshKey(value => value + 1); }} />}
-          {page === "reviews" && <ReviewQueue ingredients={pendingIngredients} recipes={pendingRecipes} allIngredients={ingredients} ingredientRepository={repositories.ingredients} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
-          {page === "cross-contact" && <CrossContactPage records={crossContactRows} recipes={currentRecipes} repository={repositories.crossContacts} recipeRepository={repositories.recipes} onChanged={() => setRefreshKey(value => value + 1)} />}
-          {page === "exports" && <ExportCenterPage ingredients={ingredients} recipes={currentRecipes} crossContacts={crossContactRows} />}
-          {page === "data" && <DataManagementPage database={database} onRestored={() => setRefreshKey(value => value + 1)} />}
-        </>}
-        <footer className="page-footer"><span>AllergenOps is an operational record-keeping tool.</span><span>It does not certify food safety or assess individual medical risk.</span></footer>
-      </div>
-    </main>
-  </div>;
-}
-function Metric({ label, value, detail, accent }: { label: string; value: number; detail: string; accent?: "amber" | "blue" }) {
-  return <article className="metric-card"><div className="metric-card__top"><span>{label}</span><span className={accent ? "metric-dot metric-dot--" + accent : "metric-dot"} /></div><strong>{value}</strong><p>{detail}</p></article>;
-}
-function OverviewPage({ ingredients, recipes, crossContacts, pendingIngredients, pendingRecipes, pendingCrossContacts }: { ingredients: IngredientRevision[]; recipes: RecipeRevision[]; crossContacts: CrossContactRevision[]; pendingIngredients: number; pendingRecipes: number; pendingCrossContacts: number }) {
-  const approvedRecipes = recipes.filter(item => item.status === "APPROVED").length;
-  const verifiedIngredients = ingredients.filter(item => item.status === "VERIFIED").length;
-  const activeCrossContacts = crossContacts.filter(item => item.status === "ACTIVE").length;
-  const records = [
-    ...ingredients.map(item => ({ id: item.id, name: item.name, type: "Ingredient", page: "ingredients" as const, version: item.version, status: item.status, date: item.createdAt })),
-    ...recipes.map(item => ({ id: item.id, name: item.name, type: "Recipe", page: "recipes" as const, version: item.version, status: item.status, date: item.createdAt })),
-    ...crossContacts.map(item => ({ id: item.id, name: item.title, type: "Cross-contact", page: "cross-contact" as const, version: item.version, status: item.status, date: item.createdAt }))
-  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-  return <>
-    <PageHeading eyebrow="WORKSPACE / OVERVIEW" title="Operational overview" description="A current view of ingredient, recipe and cross-contact records, including outstanding human reviews." />
-    <section className="metric-grid" aria-label="Workspace metrics">
-      <Metric label="Ingredient records" value={ingredients.length} detail={verifiedIngredients + " verified records"} />
-      <Metric label="Current recipes" value={recipes.length} detail={approvedRecipes + " approved recipes"} />
-      <Metric label="Ingredient checks" value={pendingIngredients} detail="Awaiting verification" accent="amber" />
-      <Metric label="Recipe reviews" value={pendingRecipes} detail="Awaiting human review" accent="blue" />
-      <Metric label="Cross-contact records" value={crossContacts.length} detail={activeCrossContacts + " active declarations"} />
-    </section>
-    <section className="content-section"><div className="section-heading"><div><div className="eyebrow">ATTENTION REQUIRED</div><h2>Review workload</h2></div><a href="#/reviews" className="text-link">Open review queue <span aria-hidden="true">→</span></a></div>
-      <div className="workload-panel">
-        <div className="workload-item"><div className="workload-icon workload-icon--ingredient">I</div><div><strong>Ingredient verification</strong><p>Check supplier evidence and record all 14 regulated allergens.</p></div><span className="workload-value">{pendingIngredients}</span></div>
-        <div className="workload-divider" />
-        <div className="workload-item"><div className="workload-icon workload-icon--recipe">R</div><div><strong>Recipe approval</strong><p>Review the calculated allergen profile and dependency status.</p></div><span className="workload-value">{pendingRecipes}</span></div>
-        <div className="workload-divider" />
-        <div className="workload-item"><div className="workload-icon workload-icon--cross-contact">C</div><div><strong>Cross-contact review</strong><p>Review draft declarations and records requiring a new human review.</p></div><span className="workload-value">{pendingCrossContacts}</span></div>
-      </div>
-    </section>
-    <section className="content-section"><div className="section-heading"><div><div className="eyebrow">LATEST RECORDS</div><h2>Recently added</h2></div></div>
-      <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Record</th><th>Type</th><th>Version</th><th>Status</th><th>Created</th></tr></thead><tbody>
-        {records.map(item => <tr key={item.id}><td><a className="record-name record-link" href={"#/" + item.page}>{item.name}</a></td><td>{item.type}</td><td>v{item.version}</td><td><StatusPill status={item.status} /></td><td>{new Date(item.date).toLocaleDateString()}</td></tr>)}
-        {records.length === 0 && <tr><td colSpan={5}><EmptyState title="No records yet" detail="Your ingredient, recipe and cross-contact records will appear here once created." /></td></tr>}
-      </tbody></table></div>
-    </section>
-  </>;
-}
-function IngredientsPage({ ingredients, allIngredients, expandedIngredientDetailsId, onToggleDetails, onAdd, onRevise }: { ingredients: IngredientRevision[]; allIngredients: IngredientRevision[]; expandedIngredientDetailsId: string | null; onToggleDetails: (id: string) => void; onAdd: () => void; onRevise: (ingredient: IngredientRevision) => void }) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("ALL");
-  const [supplier, setSupplier] = useState("ALL");
-  const [sort, setSort] = useState<RegistrySort>("name-asc");
-  const suppliers = useMemo(
-    () => [...new Set(ingredients.map(item => item.supplierName?.trim() || "UNSPECIFIED"))]
-      .sort((a, b) => a.localeCompare(b, "en-GB", { sensitivity: "base" })),
-    [ingredients]
+  const currentIngredients = useMemo(
+    () => listCurrentRecords(allIngredients, item => item.ingredientId),
+    [allIngredients]
   );
-  const filteredIngredients = useMemo(() => filterRegistryRecords(ingredients, {
-    query,
-    status,
-    facets: { supplier },
-    sort,
-    getStatus: item => item.status,
-    getFacets: item => ({ supplier: item.supplierName?.trim() || "UNSPECIFIED" }),
-    getSearchText: item => [
-      item.name, item.brand ?? "", item.supplierName ?? "", item.supplierReference ?? "",
-      item.composition,
-      ...item.assertions.map(assertion => [assertion.state, assertion.sourceId ?? "", assertion.evidenceScope ?? ""].join(" "))
-    ].join(" "),
-    getName: item => item.name,
-    getDate: item => item.createdAt
-  }), [ingredients, query, status, supplier, sort]);
-  const reset = () => { setQuery(""); setStatus("ALL"); setSupplier("ALL"); setSort("name-asc"); };
-  const active = Boolean(query.trim()) || status !== "ALL" || supplier !== "ALL" || sort !== "name-asc";
+  const currentRecipes = useMemo(
+    () => listCurrentRecords(allRecipes, item => item.recipeId),
+    [allRecipes]
+  );
 
-  return <>
-    <PageHeading eyebrow="WORKSPACE / INGREDIENTS" title="Ingredients" description="Versioned ingredient records and their current verification state." />
-    <div className="list-toolbar"><div className="list-summary">Manage current ingredient revisions</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Add ingredient</button></div>
-    <RegistryToolbar
-      id="ingredients"
-      query={query}
-      onQueryChange={setQuery}
-      status={status}
-      statusOptions={[
-        { value: "ALL", label: "All statuses" },
-        { value: "UNVERIFIED", label: "Unverified" },
-        { value: "VERIFIED", label: "Verified" },
-        { value: "REVIEW_REQUIRED", label: "Review required" },
-        { value: "REJECTED", label: "Rejected" },
-        { value: "ARCHIVED", label: "Archived" }
-      ]}
-      onStatusChange={setStatus}
-      sort={sort}
-      onSortChange={setSort}
-      facets={[{
-        key: "supplier",
-        label: "Supplier",
-        value: supplier,
-        options: [
-          { value: "ALL", label: "All suppliers" },
-          ...suppliers.map(value => ({ value, label: value === "UNSPECIFIED" ? "Unspecified supplier" : value }))
-        ],
-        onChange: setSupplier
-      }]}
-      total={ingredients.length}
-      shown={filteredIngredients.length}
-      onReset={reset}
-      active={active}
-    />
-    {ingredients.length === 0
-      ? <EmptyState title="No ingredients recorded" detail="Create the first ingredient record to begin building your verified ingredient register." />
-      : filteredIngredients.length === 0
-        ? <div className="compact-empty" role="status">No ingredients match the current search and filters. Clear filters to see the full register.</div>
-        : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Ingredient</th><th>Supplier</th><th>Version</th><th>Allergen assertions</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-          {filteredIngredients.map(item => <Fragment key={item.id}>
-            <tr><td><div className="record-name">{item.name}</div>{item.brand && <div className="record-subtitle">{item.brand}</div>}</td><td>{item.supplierName || "Not specified"}</td><td>v{item.version}</td><td>{item.assertions.length} / 14</td><td><StatusPill status={item.status} /></td><td><div className="recipe-row-actions"><button type="button" className="button button--quiet" onClick={() => onToggleDetails(item.id)} aria-expanded={expandedIngredientDetailsId === item.id}>{expandedIngredientDetailsId === item.id ? "Hide details" : "Details & history"}</button><button type="button" className="button button--quiet" onClick={() => onRevise(item)} disabled={item.status === "ARCHIVED"}>New revision</button></div></td></tr>
-            {expandedIngredientDetailsId === item.id && <tr className="record-details-row"><td colSpan={6}><IngredientRecordDetails ingredient={item} revisions={allIngredients} /></td></tr>}
-          </Fragment>)}</tbody></table></div>}
-  </>;
+  const pendingIngredientReviews = useMemo(
+    () => currentIngredients.filter(item => item.status === "UNVERIFIED"),
+    [currentIngredients]
+  );
+  const pendingRecipeReviews = useMemo(
+    () => currentRecipes.filter(item => item.status === "REVIEW_REQUIRED"),
+    [currentRecipes]
+  );
+  const pendingReviewCount = pendingIngredientReviews.length + pendingRecipeReviews.length;
+
+  return (
+    <div className="app-frame">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+
+      <header className="masthead">
+        <a className="masthead__brand" href="#overview">
+          <img className="masthead__mark" src="/allergenops-icon.svg" alt="" width="32" height="32" />
+          <div className="masthead__titles">
+            <span className="masthead__title">AllergenOps</span>
+            <span className="masthead__subtitle">UK 14-Allergen Operational Ledger</span>
+          </div>
+        </a>
+        <div className="masthead__meta">
+          <span className="masthead__pill">OFFLINE · INDEXEDDB</span>
+          <a
+            href="#reviews"
+            className={pendingReviewCount > 0 ? "masthead__action masthead__action--alert" : "masthead__action"}
+          >
+            {pendingReviewCount > 0 ? `${pendingReviewCount} pending review` : "Review queue clear"}
+          </a>
+          <a href="#data" className="masthead__action">Backup</a>
+        </div>
+      </header>
+
+      <div className="workspace-shell">
+        <aside className="ledger-rail" aria-label="Workspace navigation">
+          <div className="rail-group">
+            <div className="rail-group__label">Operations</div>
+            <nav className="rail-nav">
+              <a href="#overview" className={`rail-link ${route === "overview" ? "rail-link--active" : ""}`} aria-current={route === "overview" ? "page" : undefined}>
+                <span className="rail-link__left"><NavIcon route="overview" /><span>Overview</span></span>
+              </a>
+              <a href="#reviews" className={`rail-link ${route === "reviews" ? "rail-link--active" : ""}`} aria-current={route === "reviews" ? "page" : undefined}>
+                <span className="rail-link__left"><NavIcon route="reviews" /><span>Review queue</span></span>
+                <span className={`rail-link__badge ${pendingReviewCount > 0 ? "rail-link__badge--alert" : ""}`}>
+                  {pendingReviewCount}
+                </span>
+              </a>
+            </nav>
+          </div>
+
+          <div className="rail-group">
+            <div className="rail-group__label">Registers</div>
+            <nav className="rail-nav">
+              <a href="#ingredients" className={`rail-link ${route === "ingredients" ? "rail-link--active" : ""}`} aria-current={route === "ingredients" ? "page" : undefined}>
+                <span className="rail-link__left"><NavIcon route="ingredients" /><span>Ingredients</span></span>
+                <span className="rail-link__badge">{currentIngredients.length}</span>
+              </a>
+              <a href="#recipes" className={`rail-link ${route === "recipes" ? "rail-link--active" : ""}`} aria-current={route === "recipes" ? "page" : undefined}>
+                <span className="rail-link__left"><NavIcon route="recipes" /><span>Recipes</span></span>
+                <span className="rail-link__badge">{currentRecipes.length}</span>
+              </a>
+              <a href="#cross-contact" className={`rail-link ${route === "cross-contact" ? "rail-link--active" : ""}`} aria-current={route === "cross-contact" ? "page" : undefined}>
+                <span className="rail-link__left"><NavIcon route="cross-contact" /><span>Cross-contact</span></span>
+                <span className="rail-link__badge">{crossContacts.filter(item => item.status === "ACTIVE").length}</span>
+              </a>
+            </nav>
+          </div>
+
+          <div className="rail-group">
+            <div className="rail-group__label">Compliance & Data</div>
+            <nav className="rail-nav">
+              <a href="#exports" className={`rail-link ${route === "exports" ? "rail-link--active" : ""}`} aria-current={route === "exports" ? "page" : undefined}>
+                <span className="rail-link__left"><NavIcon route="exports" /><span>Exports & print</span></span>
+              </a>
+              <a href="#data" className={`rail-link ${route === "data" ? "rail-link--active" : ""}`} aria-current={route === "data" ? "page" : undefined}>
+                <span className="rail-link__left"><NavIcon route="data" /><span>Backup & restore</span></span>
+              </a>
+            </nav>
+          </div>
+
+          <div className="rail-footer">
+            <strong>Operational scope</strong>
+            Tracks supplier evidence and deterministic recipe composition. Not a certification or guarantee of allergen absence.
+          </div>
+        </aside>
+
+        <main id="main-content" className="main-stage" ref={mainRef} tabIndex={-1}>
+          {loadState === "loading" && (
+            <div className="loading-dossier" role="status">
+              <div className="empty-dossier__title">Loading local ledger…</div>
+              <p className="empty-dossier__desc">Reading versioned ingredients, recipes, and cross-contact records from IndexedDB.</p>
+            </div>
+          )}
+
+          {loadState === "error" && (
+            <div className="error-dossier" role="alert">
+              <div className="empty-dossier__title">Could not open local records</div>
+              <p className="empty-dossier__desc">{loadError ?? "Unknown IndexedDB error."}</p>
+              <button type="button" className="btn btn--primary" onClick={() => void loadAll()}>Retry</button>
+            </div>
+          )}
+
+          {loadState === "ready" && route === "overview" && (
+            <OverviewPage
+              ingredients={currentIngredients}
+              recipes={currentRecipes}
+              crossContacts={crossContacts}
+            />
+          )}
+
+          {loadState === "ready" && route === "ingredients" && (
+            <IngredientsPage
+              currentIngredients={currentIngredients}
+              allIngredients={allIngredients}
+              currentRecipes={currentRecipes}
+              ingredientRepo={ingredientRepo}
+              recipeRepo={recipeRepo}
+              onChanged={() => void loadAll()}
+            />
+          )}
+
+          {loadState === "ready" && route === "recipes" && (
+            <RecipesPage
+              currentRecipes={currentRecipes}
+              allRecipes={allRecipes}
+              currentIngredients={currentIngredients}
+              allIngredients={allIngredients}
+              ingredientRepo={ingredientRepo}
+              recipeRepo={recipeRepo}
+              onChanged={() => void loadAll()}
+            />
+          )}
+
+          {loadState === "ready" && route === "reviews" && (
+            <ReviewQueue
+              ingredients={currentIngredients}
+              recipes={currentRecipes}
+              allIngredients={allIngredients}
+              ingredientRepository={ingredientRepo}
+              recipeRepository={recipeRepo}
+              onChanged={() => void loadAll()}
+            />
+          )}
+
+          {loadState === "ready" && route === "cross-contact" && (
+            <CrossContactPage
+              records={crossContacts}
+              recipes={currentRecipes}
+              repository={crossContactRepo}
+              recipeRepository={recipeRepo}
+              onChanged={() => void loadAll()}
+            />
+          )}
+
+          {loadState === "ready" && route === "exports" && (
+            <ExportCenterPage
+              ingredients={currentIngredients}
+              recipes={currentRecipes}
+              crossContacts={crossContacts}
+            />
+          )}
+
+          {loadState === "ready" && route === "data" && (
+            <DataManagementPage database={database} onRestored={() => void loadAll()} />
+          )}
+        </main>
+      </div>
+    </div>
+  );
 }
-function RecipesPage({ recipes, allRecipes, ingredients, onAdd, onRevise, onCalculate, onSubmit, submittingRecipeId, calculatingRecipeId, expandedRecipeId, expandedRecipeDetailsId, onToggleDetails, onToggleResults, actionError, calculationNotice, onDismissNotice }: {
-  recipes: RecipeRevision[];
-  allRecipes: RecipeRevision[];
+
+function OverviewPage({
+  ingredients,
+  recipes,
+  crossContacts
+}: {
   ingredients: IngredientRevision[];
-  onAdd: () => void;
-  onRevise: (recipe: RecipeRevision) => void;
-  onCalculate: (recipe: RecipeRevision) => void;
-  onSubmit: (recipe: RecipeRevision) => void;
-  submittingRecipeId: string | null;
-  calculatingRecipeId: string | null;
-  expandedRecipeId: string | null;
-  expandedRecipeDetailsId: string | null;
-  onToggleDetails: (id: string) => void;
-  onToggleResults: (id: string) => void;
-  actionError: string | null;
-  calculationNotice: { name: string; version: number; unresolvedIds: readonly string[] } | null;
-  onDismissNotice: () => void;
+  recipes: RecipeRevision[];
+  crossContacts: CrossContactRecord[];
 }) {
+  const unverifiedIngredients = ingredients.filter(item => item.status === "UNVERIFIED").length;
+  const reviewRequiredRecipes = recipes.filter(item => item.status === "REVIEW_REQUIRED").length;
+  const totalPending = unverifiedIngredients + reviewRequiredRecipes;
+
+  const verifiedIngredients = ingredients.filter(item => item.status === "VERIFIED").length;
+  const approvedRecipes = recipes.filter(item => item.status === "APPROVED").length;
+  const draftRecipes = recipes.filter(item => item.status === "DRAFT").length;
+
+  const activeCrossContacts = crossContacts.filter(item => item.status === "ACTIVE").length;
+  const retiredCrossContacts = crossContacts.filter(item => item.status === "RETIRED").length;
+
+  const recentActivity = [
+    ...ingredients.map(item => ({
+      kind: "Ingredient" as const,
+      id: item.id,
+      name: item.name,
+      version: item.version,
+      status: item.status,
+      createdAt: item.createdAt,
+      href: "#ingredients"
+    })),
+    ...recipes.map(item => ({
+      kind: "Recipe" as const,
+      id: item.id,
+      name: item.name,
+      version: item.version,
+      status: item.status,
+      createdAt: item.createdAt,
+      href: "#recipes"
+    }))
+  ]
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 6);
+
+  const flaggedAllergens = ALLERGENS.map(allergen => {
+    const containsCount = recipes.filter(r =>
+      r.calculatedAssertions.some(a => a.allergenId === allergen.id && a.state === "CONTAINS")
+    ).length;
+    const unknownCount = ingredients.filter(ing =>
+      (ing.assertions.find(a => a.allergenId === allergen.id)?.state ?? "UNKNOWN") === "UNKNOWN"
+    ).length;
+    return { allergen, containsCount, unknownCount };
+  }).filter(item => item.containsCount > 0 || item.unknownCount > 0);
+
+  return (
+    <>
+      <header className="dossier-header">
+        <div>
+          <div className="dossier-header__eyebrow">OPERATIONAL READINESS · ENGLAND 14-ALLERGEN SCOPE</div>
+          <h1 className="dossier-header__title">Compliance & Operations Overview</h1>
+          <p className="dossier-header__desc">
+            Live status of supplier ingredient evidence, deterministic recipe calculations, human review gates, and separate facility cross-contact records.
+          </p>
+        </div>
+        <div className="dossier-header__actions">
+          <a href="#ingredients" className="btn btn--secondary">Ingredients</a>
+          <a href="#recipes" className="btn btn--secondary">Recipes</a>
+          <a href="#exports" className="btn btn--primary">Exports & print</a>
+        </div>
+      </header>
+
+      <section className="readiness-grid" aria-label="Operational readiness summary">
+        <article className={`readiness-hero ${totalPending === 0 ? "readiness-hero--clear" : ""}`}>
+          <div>
+            <div className="readiness-card__eyebrow">Human Review Gate</div>
+            <div className="readiness-stat">
+              <span className="readiness-stat__value">{totalPending}</span>
+              <span className="readiness-stat__label">
+                {totalPending === 0 ? "All active revisions reviewed" : "Revisions awaiting human sign-off"}
+              </span>
+            </div>
+          </div>
+          <div className="readiness-list">
+            <div className="readiness-row">
+              <span>Unverified ingredients</span>
+              <strong>{unverifiedIngredients}</strong>
+            </div>
+            <div className="readiness-row">
+              <span>Recipes marked REVIEW_REQUIRED</span>
+              <strong>{reviewRequiredRecipes}</strong>
+            </div>
+          </div>
+          <div>
+            <a href="#reviews" className={totalPending > 0 ? "btn btn--primary btn--sm" : "btn btn--secondary btn--sm"}>
+              {totalPending > 0 ? "Open review queue" : "Inspect review queue"}
+            </a>
+          </div>
+        </article>
+
+        <article className="readiness-card">
+          <div>
+            <div className="readiness-card__eyebrow">Approved Baseline</div>
+            <div className="readiness-stat">
+              <span className="readiness-stat__value">{approvedRecipes}</span>
+              <span className="readiness-stat__label">Approved recipes</span>
+            </div>
+          </div>
+          <div className="readiness-list">
+            <div className="readiness-row">
+              <span>Verified ingredients</span>
+              <strong>{verifiedIngredients} / {ingredients.length}</strong>
+            </div>
+            <div className="readiness-row">
+              <span>Draft recipes (uncalculated)</span>
+              <strong>{draftRecipes}</strong>
+            </div>
+          </div>
+          <div>
+            <a href="#recipes" className="btn btn--secondary btn--sm">Manage recipes</a>
+          </div>
+        </article>
+
+        <article className="readiness-card">
+          <div>
+            <div className="readiness-card__eyebrow">Cross-Contact Boundary</div>
+            <div className="readiness-stat">
+              <span className="readiness-stat__value">{activeCrossContacts}</span>
+              <span className="readiness-stat__label">Active facility hazards</span>
+            </div>
+          </div>
+          <div className="readiness-list">
+            <div className="readiness-row">
+              <span>Retired hazard records</span>
+              <strong>{retiredCrossContacts}</strong>
+            </div>
+            <div className="readiness-row">
+              <span>Tracked separately from composition</span>
+              <strong>YES</strong>
+            </div>
+          </div>
+          <div>
+            <a href="#cross-contact" className="btn btn--secondary btn--sm">Open hazard register</a>
+          </div>
+        </article>
+      </section>
+
+      {flaggedAllergens.length > 0 && (
+        <section className="section-block" aria-labelledby="overview-allergens-heading">
+          <div className="section-block__head">
+            <h2 id="overview-allergens-heading" className="section-block__title">14-Allergen Signal Summary</h2>
+            <span className="section-block__sub">Categories with active CONTAINS recipes or UNKNOWN ingredient assertions</span>
+          </div>
+          <div className="assertion-list">
+            {flaggedAllergens.map(({ allergen, containsCount, unknownCount }) => (
+              <div className="assertion-row" key={allergen.id}>
+                <strong>{allergen.label}</strong>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                  {containsCount > 0 && (
+                    <span className="allergen-state allergen-state--contains">■ {containsCount} recipes</span>
+                  )}
+                  {unknownCount > 0 && (
+                    <span className="allergen-state allergen-state--unknown">? {unknownCount} unknown</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="section-block" aria-labelledby="overview-recent-heading">
+        <div className="section-block__head">
+          <h2 id="overview-recent-heading" className="section-block__title">Recent Versioned Records</h2>
+          <span className="section-block__sub">Latest immutable revisions recorded in local IndexedDB</span>
+        </div>
+
+        {recentActivity.length === 0 ? (
+          <div className="empty-dossier">
+            <div className="empty-dossier__title">No ingredient or recipe revisions yet</div>
+            <p className="empty-dossier__desc">
+              Start by recording your first supplier ingredient and its 14 regulated allergen assertions, then compose recipes from verified revisions.
+            </p>
+            <a href="#ingredients" className="btn btn--primary">Add first ingredient</a>
+          </div>
+        ) : (
+          <div className="ledger-table-wrap">
+            <table className="ledger-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Record name</th>
+                  <th>Revision</th>
+                  <th>Status</th>
+                  <th>Recorded</th>
+                  <th style={{ textAlign: "right" }}>Register</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentActivity.map(item => (
+                  <tr key={`${item.kind}-${item.id}`}>
+                    <td className="ledger-table__mono">{item.kind}</td>
+                    <td><span className="ledger-table__primary">{item.name}</span></td>
+                    <td className="ledger-table__mono">v{item.version}</td>
+                    <td><span className={statusClass(item.status)}>{formatStatusLabel(item.status)}</span></td>
+                    <td className="ledger-table__mono">{formatDate(item.createdAt)}</td>
+                    <td style={{ textAlign: "right" }}>
+                      <a href={item.href} className="btn btn--quiet btn--sm">Open</a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+function IngredientsPage({
+  currentIngredients,
+  allIngredients,
+  currentRecipes,
+  ingredientRepo,
+  recipeRepo,
+  onChanged
+}: {
+  currentIngredients: IngredientRevision[];
+  allIngredients: IngredientRevision[];
+  currentRecipes: RecipeRevision[];
+  ingredientRepo: IndexedDbIngredientRepository;
+  recipeRepo: IndexedDbRecipeRepository;
+  onChanged: () => void;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [revising, setRevising] = useState<IngredientRevision | null>(null);
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
+
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
-  const [composition, setComposition] = useState("ALL");
-  const [sort, setSort] = useState<RegistrySort>("name-asc");
-  const ingredientNames = useMemo(() => new Map<string, string>(ingredients.map(item => [item.id, item.name] as const)), [ingredients]);
-  const recipeNames = useMemo(() => new Map<string, string>(allRecipes.map(item => [item.id, item.name] as const)), [allRecipes]);
-  const filteredRecipes = useMemo(() => filterRegistryRecords(recipes, {
-    query,
-    status,
-    facets: { composition },
-    sort,
-    getStatus: item => item.status,
-    getFacets: item => {
-      const hasIngredients = item.lines.some(line => line.kind === "INGREDIENT");
-      const hasSubRecipes = item.lines.some(line => line.kind === "SUB_RECIPE");
-      return { composition: hasIngredients && hasSubRecipes ? "MIXED" : hasIngredients ? "INGREDIENTS" : hasSubRecipes ? "SUB_RECIPES" : "EMPTY" };
-    },
-    getSearchText: item => [
-      item.name,
-      ...item.lines.map(line => line.kind === "INGREDIENT"
-        ? ingredientNames.get(line.ingredientRevisionId) ?? line.ingredientRevisionId
-        : recipeNames.get(line.recipeRevisionId) ?? line.recipeRevisionId),
-      ...item.calculatedAssertions.map(assertion => assertion.state)
-    ].join(" "),
-    getName: item => item.name,
-    getDate: item => item.createdAt
-  }), [recipes, allRecipes, ingredients, query, status, composition, sort, ingredientNames, recipeNames]);
-  const reset = () => { setQuery(""); setStatus("ALL"); setComposition("ALL"); setSort("name-asc"); };
-  const active = Boolean(query.trim()) || status !== "ALL" || composition !== "ALL" || sort !== "name-asc";
+  const [sort, setSort] = useState<RegistrySort>("NAME_ASC");
 
-  return <><PageHeading eyebrow="WORKSPACE / RECIPES" title="Recipes" description="Versioned recipes, ingredient composition and deterministic allergen calculations." />
-    <div className="list-toolbar"><div className="list-summary">Manage current recipe revisions</div><button type="button" className="button button--primary" onClick={onAdd}>＋ Create recipe</button></div>
-    <RegistryToolbar
-      id="recipes"
-      query={query}
-      onQueryChange={setQuery}
-      status={status}
-      statusOptions={[
-        { value: "ALL", label: "All statuses" },
-        { value: "DRAFT", label: "Draft" },
-        { value: "REVIEW_REQUIRED", label: "Review required" },
-        { value: "APPROVED", label: "Approved" },
-        { value: "REJECTED", label: "Rejected" },
-        { value: "SUPERSEDED", label: "Superseded" }
-      ]}
-      onStatusChange={setStatus}
-      sort={sort}
-      onSortChange={setSort}
-      facets={[{
-        key: "composition",
-        label: "Composition",
-        value: composition,
-        options: [
-          { value: "ALL", label: "All compositions" },
-          { value: "INGREDIENTS", label: "Ingredients only" },
-          { value: "SUB_RECIPES", label: "Sub-recipes only" },
-          { value: "MIXED", label: "Mixed composition" },
-          { value: "EMPTY", label: "No components" }
-        ],
-        onChange: setComposition
-      }]}
-      total={recipes.length}
-      shown={filteredRecipes.length}
-      onReset={reset}
-      active={active}
-    />
-    {calculationNotice && <div className={calculationNotice.unresolvedIds.length ? "notice notice--warning calculation-feedback" : "notice notice--success calculation-feedback"} role="status">
-      <div><strong>{calculationNotice.name} · v{calculationNotice.version} calculated.</strong>
-        <span>{calculationNotice.unresolvedIds.length ? `${calculationNotice.unresolvedIds.length} unresolved dependency reference(s) were retained as UNKNOWN. Repair the recipe composition before submitting it for review.` : "No missing dependency references were detected. UNKNOWN allergen assertions or unverified ingredients may still block approval."}</span>
-        {calculationNotice.unresolvedIds.length > 0 && <ul>{calculationNotice.unresolvedIds.map(id => <li key={id}><code>{id}</code></li>)}</ul>}
-      </div>
-      <button type="button" className="button button--quiet" onClick={onDismissNotice}>Dismiss</button>
-    </div>}
-    {actionError && <div className="notice notice--error" role="alert"><strong>Recipe action failed.</strong><span>{actionError}</span></div>}
-    {recipes.length === 0
-      ? <EmptyState title="No recipes recorded" detail="Create a draft recipe and add its ingredient or approved sub-recipe components." />
-      : filteredRecipes.length === 0
-        ? <div className="compact-empty" role="status">No recipes match the current search and filters. Clear filters to see the full register.</div>
-        : <div className="record-table-wrap"><table className="record-table"><thead><tr><th>Recipe</th><th>Components</th><th>Version</th><th>Calculated allergens</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-          {filteredRecipes.map(item => <Fragment key={item.id}>
-            <tr>
-              <td className="record-name">{item.name}</td><td>{item.lines.length}</td><td>v{item.version}</td>
-              <td>{item.calculatedAssertions.length} / 14</td><td><StatusPill status={item.status} /></td>
-              <td><div className="recipe-row-actions">
-                <button type="button" className="button button--quiet" onClick={() => onToggleDetails(item.id)} aria-expanded={expandedRecipeDetailsId === item.id}>{expandedRecipeDetailsId === item.id ? "Hide details" : "Details & history"}</button><button type="button" className="button button--quiet" onClick={() => onToggleResults(item.id)} aria-expanded={expandedRecipeId === item.id}>{expandedRecipeId === item.id ? "Hide results" : "View results"}</button>{item.status !== "REVIEW_REQUIRED" && item.status !== "SUPERSEDED" && <button type="button" className="button button--quiet" onClick={() => onRevise(item)}>New revision</button>}
-                {item.status === "DRAFT" && <><button type="button" className="button button--quiet" onClick={() => onCalculate(item)} disabled={calculatingRecipeId !== null || submittingRecipeId !== null}>{calculatingRecipeId === item.id ? "Calculating…" : item.calculatedAssertions.length ? "Recalculate" : "Calculate allergens"}</button>{item.calculatedAssertions.length === 14 && <button type="button" className="button button--primary" onClick={() => onSubmit(item)} disabled={submittingRecipeId !== null || calculatingRecipeId !== null}>{submittingRecipeId === item.id ? "Submitting…" : "Submit for review"}</button>}</>}
-              </div></td>
-            </tr>
-            {expandedRecipeDetailsId === item.id && <tr className="record-details-row"><td colSpan={6}><RecipeRecordDetails recipe={item} revisions={allRecipes} ingredients={ingredients} /></td></tr>}{expandedRecipeId === item.id && <tr className="recipe-results-row"><td colSpan={6}><RecipeAllergenResults recipe={item} ingredients={ingredients} /></td></tr>}
-          </Fragment>)}
-        </tbody></table></div>}
-  </>;
+  const filtered = useMemo(
+    () =>
+      filterRegistryRecords(
+        currentIngredients,
+        {
+          query,
+          status,
+          sort,
+          getName: item => item.name,
+          getStatus: item => item.status,
+          getDate: item => item.createdAt,
+          getSearchText: item => `${item.name} ${item.brand ?? ""} ${item.supplierName ?? ""} ${item.supplierReference ?? ""}`
+        }
+      ),
+    [currentIngredients, query, status, sort]
+  );
+
+  const inspected = inspectingId ? currentIngredients.find(item => item.id === inspectingId) ?? null : null;
+  const activeFilter = Boolean(query.trim()) || status !== "ALL" || sort !== "NAME_ASC";
+
+  return (
+    <>
+      <header className="dossier-header">
+        <div>
+          <div className="dossier-header__eyebrow">SUPPLIER EVIDENCE REGISTER</div>
+          <h1 className="dossier-header__title">Ingredients</h1>
+          <p className="dossier-header__desc">
+            Immutable ingredient revisions with 14-allergen assertions and supplier evidence references. Revising an ingredient propagates REVIEW_REQUIRED to dependent recipes.
+          </p>
+        </div>
+        <div className="dossier-header__actions">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              setRevising(null);
+              setInspectingId(null);
+              setCreating(true);
+            }}
+          >
+            + Add ingredient
+          </button>
+        </div>
+      </header>
+
+      {creating && (
+        <IngredientCreateForm
+          repository={ingredientRepo}
+          onCancel={() => setCreating(false)}
+          onCreated={() => {
+            setCreating(false);
+            onChanged();
+          }}
+        />
+      )}
+
+      {revising && (
+        <IngredientRevisionForm
+          ingredient={revising}
+          recipeRevisions={currentRecipes}
+          ingredients={ingredientRepo}
+          recipes={recipeRepo}
+          onCancel={() => setRevising(null)}
+          onSaved={() => {
+            setRevising(null);
+            onChanged();
+          }}
+        />
+      )}
+
+      {inspected && (
+        <div className="section-block">
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button type="button" className="btn btn--quiet btn--sm" onClick={() => setInspectingId(null)}>
+              Close dossier
+            </button>
+          </div>
+          <IngredientRecordDetails
+            ingredient={inspected}
+            revisions={allIngredients.filter(item => item.ingredientId === inspected.ingredientId)}
+          />
+        </div>
+      )}
+
+      <RegistryToolbar
+        id="ingredient-registry"
+        query={query}
+        onQueryChange={setQuery}
+        status={status}
+        statusOptions={[
+          { value: "ALL", label: "All statuses" },
+          { value: "VERIFIED", label: "Verified" },
+          { value: "UNVERIFIED", label: "Unverified" },
+          { value: "REJECTED", label: "Rejected" },
+          { value: "ARCHIVED", label: "Archived" }
+        ]}
+        onStatusChange={setStatus}
+        sort={sort}
+        onSortChange={setSort}
+        facets={[
+          { label: "Needs review", active: status === "UNVERIFIED", onClick: () => setStatus(status === "UNVERIFIED" ? "ALL" : "UNVERIFIED") },
+          { label: "Verified only", active: status === "VERIFIED", onClick: () => setStatus(status === "VERIFIED" ? "ALL" : "VERIFIED") }
+        ]}
+        total={currentIngredients.length}
+        shown={filtered.length}
+        active={activeFilter}
+        onReset={() => {
+          setQuery("");
+          setStatus("ALL");
+          setSort("NAME_ASC");
+        }}
+      />
+
+      {filtered.length === 0 ? (
+        <div className="empty-dossier">
+          <div className="empty-dossier__title">
+            {currentIngredients.length === 0 ? "No ingredients recorded" : "No matching ingredients"}
+          </div>
+          <p className="empty-dossier__desc">
+            {currentIngredients.length === 0
+              ? "Add your first supplier ingredient to establish a traceable allergen evidence baseline."
+              : "Adjust your search terms or status filter to view other ingredient revisions."}
+          </p>
+        </div>
+      ) : (
+        <div className="ledger-table-wrap">
+          <table className="ledger-table">
+            <thead>
+              <tr>
+                <th>Ingredient</th>
+                <th>Supplier & reference</th>
+                <th>Revision</th>
+                <th>Status</th>
+                <th>Recorded</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(item => {
+                const isSelected = inspectingId === item.id;
+                return (
+                  <tr key={item.id} className={isSelected ? "ledger-row--selected" : undefined}>
+                    <td>
+                      <span className="ledger-table__primary">{item.name}</span>
+                      {item.brand && <span className="ledger-table__sub">{item.brand}</span>}
+                    </td>
+                    <td>
+                      <span className="ledger-table__primary">{item.supplierName ?? "—"}</span>
+                      {item.supplierReference && <span className="ledger-table__sub">{item.supplierReference}</span>}
+                    </td>
+                    <td className="ledger-table__mono">v{item.version}</td>
+                    <td><span className={statusClass(item.status)}>{formatStatusLabel(item.status)}</span></td>
+                    <td className="ledger-table__mono">{formatDate(item.createdAt)}</td>
+                    <td>
+                      <div className="ledger-table__actions">
+                        <button
+                          type="button"
+                          className="btn btn--quiet btn--sm"
+                          onClick={() => setInspectingId(isSelected ? null : item.id)}
+                        >
+                          {isSelected ? "Hide dossier" : "Details & history"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--secondary btn--sm"
+                          onClick={() => {
+                            setCreating(false);
+                            setInspectingId(null);
+                            setRevising(item);
+                          }}
+                        >
+                          Revise
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
 }
-export default App;
+
+function RecipesPage({
+  currentRecipes,
+  allRecipes,
+  currentIngredients,
+  allIngredients,
+  ingredientRepo,
+  recipeRepo,
+  onChanged
+}: {
+  currentRecipes: RecipeRevision[];
+  allRecipes: RecipeRevision[];
+  currentIngredients: IngredientRevision[];
+  allIngredients: IngredientRevision[];
+  ingredientRepo: IndexedDbIngredientRepository;
+  recipeRepo: IndexedDbRecipeRepository;
+  onChanged: () => void;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [revising, setRevising] = useState<RecipeRevision | null>(null);
+  const [viewingResultsId, setViewingResultsId] = useState<string | null>(null);
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("ALL");
+  const [sort, setSort] = useState<RegistrySort>("NAME_ASC");
+
+  const filtered = useMemo(
+    () =>
+      filterRegistryRecords(
+        currentRecipes,
+        {
+          query,
+          status,
+          sort,
+          getName: item => item.name,
+          getStatus: item => item.status,
+          getDate: item => item.createdAt,
+          getSearchText: item => `${item.name} ${item.status}`
+        }
+      ),
+    [currentRecipes, query, status, sort]
+  );
+
+  const resultsRecipe = viewingResultsId ? currentRecipes.find(item => item.id === viewingResultsId) ?? null : null;
+  const inspectedRecipe = inspectingId ? currentRecipes.find(item => item.id === inspectingId) ?? null : null;
+  const activeFilter = Boolean(query.trim()) || status !== "ALL" || sort !== "NAME_ASC";
+
+  async function handleCalculate(recipe: RecipeRevision) {
+    setBusyId(recipe.id);
+    setActionError(null);
+    try {
+      const nextId = crypto.randomUUID();
+      await calculateRecipeRevision(
+        {
+          recipeRevisionId: recipe.id,
+          newRevisionId: nextId,
+          actorId: "local-operator",
+          eventId: crypto.randomUUID(),
+          createdAt: new Date().toISOString()
+        },
+        { ingredients: ingredientRepo, recipes: recipeRepo }
+      );
+      setViewingResultsId(nextId);
+      onChanged();
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not calculate recipe allergens.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleSubmitForReview(recipe: RecipeRevision) {
+    setBusyId(recipe.id);
+    setActionError(null);
+    try {
+      await submitRecipeForReview(
+        {
+          recipeRevisionId: recipe.id,
+          actorId: "local-operator",
+          eventId: crypto.randomUUID(),
+          createdAt: new Date().toISOString()
+        },
+        { recipes: recipeRepo }
+      );
+      onChanged();
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not submit recipe for review.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <>
+      <header className="dossier-header">
+        <div>
+          <div className="dossier-header__eyebrow">DETERMINISTIC COMPOSITION REGISTER</div>
+          <h1 className="dossier-header__title">Recipes</h1>
+          <p className="dossier-header__desc">
+            Compose versioned recipes from ingredient revisions and approved sub-recipes. Calculating allergens creates an immutable snapshot ready for human review.
+          </p>
+        </div>
+        <div className="dossier-header__actions">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => {
+              setRevising(null);
+              setViewingResultsId(null);
+              setInspectingId(null);
+              setCreating(true);
+            }}
+          >
+            + Create recipe
+          </button>
+        </div>
+      </header>
+
+      {actionError && (
+        <div className="notice notice--error" role="alert">
+          <strong>Action failed</strong>
+          <span>{actionError}</span>
+        </div>
+      )}
+
+      {creating && (
+        <RecipeCreateForm
+          ingredients={currentIngredients}
+          recipes={currentRecipes}
+          ingredientRepository={ingredientRepo}
+          recipeRepository={recipeRepo}
+          onCancel={() => setCreating(false)}
+          onCreated={() => {
+            setCreating(false);
+            onChanged();
+          }}
+        />
+      )}
+
+      {revising && (
+        <RecipeRevisionForm
+          source={revising}
+          ingredients={currentIngredients}
+          recipes={currentRecipes}
+          ingredientRepository={ingredientRepo}
+          recipeRepository={recipeRepo}
+          onCancel={() => setRevising(null)}
+          onSaved={() => {
+            setRevising(null);
+            onChanged();
+          }}
+        />
+      )}
+
+      {resultsRecipe && (
+        <div className="section-block">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span className="section-block__sub">Inspecting calculated matrix for {resultsRecipe.name} · v{resultsRecipe.version}</span>
+            <button type="button" className="btn btn--quiet btn--sm" onClick={() => setViewingResultsId(null)}>
+              Close matrix
+            </button>
+          </div>
+          <RecipeAllergenResults recipe={resultsRecipe} ingredients={allIngredients} />
+        </div>
+      )}
+
+      {inspectedRecipe && (
+        <div className="section-block">
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button type="button" className="btn btn--quiet btn--sm" onClick={() => setInspectingId(null)}>
+              Close dossier
+            </button>
+          </div>
+          <RecipeRecordDetails
+            recipe={inspectedRecipe}
+            revisions={allRecipes.filter(item => item.recipeId === inspectedRecipe.recipeId)}
+            ingredients={allIngredients}
+          />
+        </div>
+      )}
+
+      <RegistryToolbar
+        id="recipe-registry"
+        query={query}
+        onQueryChange={setQuery}
+        status={status}
+        statusOptions={[
+          { value: "ALL", label: "All statuses" },
+          { value: "APPROVED", label: "Approved" },
+          { value: "REVIEW_REQUIRED", label: "Review required" },
+          { value: "DRAFT", label: "Draft" },
+          { value: "REJECTED", label: "Rejected" },
+          { value: "ARCHIVED", label: "Archived" }
+        ]}
+        onStatusChange={setStatus}
+        sort={sort}
+        onSortChange={setSort}
+        facets={[
+          { label: "Approved", active: status === "APPROVED", onClick: () => setStatus(status === "APPROVED" ? "ALL" : "APPROVED") },
+          { label: "Review required", active: status === "REVIEW_REQUIRED", onClick: () => setStatus(status === "REVIEW_REQUIRED" ? "ALL" : "REVIEW_REQUIRED") },
+          { label: "Drafts", active: status === "DRAFT", onClick: () => setStatus(status === "DRAFT" ? "ALL" : "DRAFT") }
+        ]}
+        total={currentRecipes.length}
+        shown={filtered.length}
+        active={activeFilter}
+        onReset={() => {
+          setQuery("");
+          setStatus("ALL");
+          setSort("NAME_ASC");
+        }}
+      />
+
+      {filtered.length === 0 ? (
+        <div className="empty-dossier">
+          <div className="empty-dossier__title">
+            {currentRecipes.length === 0 ? "No recipes created yet" : "No matching recipes"}
+          </div>
+          <p className="empty-dossier__desc">
+            {currentRecipes.length === 0
+              ? "Create your first recipe from recorded ingredients to calculate its deterministic 14-allergen profile."
+              : "Adjust your search or status filter to view other recipe revisions."}
+          </p>
+        </div>
+      ) : (
+        <div className="ledger-table-wrap">
+          <table className="ledger-table">
+            <thead>
+              <tr>
+                <th>Recipe</th>
+                <th>Components</th>
+                <th>Revision</th>
+                <th>Status</th>
+                <th>Recorded</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(item => {
+                const isSelected = viewingResultsId === item.id || inspectingId === item.id;
+                const isBusy = busyId === item.id;
+                return (
+                  <tr key={item.id} className={isSelected ? "ledger-row--selected" : undefined}>
+                    <td>
+                      <span className="ledger-table__primary">{item.name}</span>
+                      <span className="ledger-table__sub">
+                        {item.calculatedAssertions.length > 0 ? "Calculated snapshot available" : "Uncalculated draft"}
+                      </span>
+                    </td>
+                    <td className="ledger-table__mono">{item.lines.length} lines</td>
+                    <td className="ledger-table__mono">v{item.version}</td>
+                    <td><span className={statusClass(item.status)}>{formatStatusLabel(item.status)}</span></td>
+                    <td className="ledger-table__mono">{formatDate(item.createdAt)}</td>
+                    <td>
+                      <div className="ledger-table__actions">
+                        <button
+                          type="button"
+                          className="btn btn--quiet btn--sm"
+                          onClick={() => {
+                            setInspectingId(null);
+                            setViewingResultsId(viewingResultsId === item.id ? null : item.id);
+                          }}
+                        >
+                          {viewingResultsId === item.id ? "Hide matrix" : "View results"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--quiet btn--sm"
+                          onClick={() => {
+                            setViewingResultsId(null);
+                            setInspectingId(inspectingId === item.id ? null : item.id);
+                          }}
+                        >
+                          {inspectingId === item.id ? "Hide dossier" : "Details & history"}
+                        </button>
+                        {item.status === "DRAFT" && item.calculatedAssertions.length === 0 && (
+                          <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
+                            disabled={isBusy}
+                            onClick={() => void handleCalculate(item)}
+                          >
+                            {isBusy ? "Calculating…" : "Calculate"}
+                          </button>
+                        )}
+                        {item.status === "DRAFT" && item.calculatedAssertions.length > 0 && (
+                          <button
+                            type="button"
+                            className="btn btn--primary btn--sm"
+                            disabled={isBusy}
+                            onClick={() => void handleSubmitForReview(item)}
+                          >
+                            {isBusy ? "Submitting…" : "Submit review"}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn--secondary btn--sm"
+                          onClick={() => {
+                            setCreating(false);
+                            setViewingResultsId(null);
+                            setInspectingId(null);
+                            setRevising(item);
+                          }}
+                        >
+                          New revision
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}

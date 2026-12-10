@@ -8,7 +8,14 @@ import type { IngredientRepository, RecipeRepository } from "../../infrastructur
 
 const STATES: readonly AllergenState[] = ["UNKNOWN", "CONTAINS", "MAY_CONTAIN", "ABSENT_VERIFIED"];
 
-export function IngredientRevisionForm({ ingredient, recipeRevisions, ingredients, recipes, onSaved, onCancel }: {
+export function IngredientRevisionForm({
+  ingredient,
+  recipeRevisions,
+  ingredients,
+  recipes,
+  onSaved,
+  onCancel
+}: {
   ingredient: IngredientRevision;
   recipeRevisions: readonly RecipeRevision[];
   ingredients: IngredientRepository;
@@ -82,32 +89,82 @@ export function IngredientRevisionForm({ ingredient, recipeRevisions, ingredient
     }
   }
 
-  return <section className="form-panel" aria-labelledby="ingredient-revision-title">
-    <div className="form-panel__heading">
-      <div><div className="eyebrow">NEW REVISION · V{ingredient.version + 1}</div><h2 id="ingredient-revision-title">Revise {ingredient.name}</h2><p className="form-hint">The previous revision remains in history. This revision returns to UNVERIFIED.</p></div>
-      <button type="button" className="button button--quiet" onClick={onCancel} disabled={saving}>Close</button>
-    </div>
-    <form onSubmit={submit}>
-      <div className="form-grid">
-        <label className="field"><span>Ingredient name *</span><input required maxLength={160} value={name} onChange={e => setName(e.target.value)} /></label>
-        <label className="field"><span>Brand</span><input maxLength={120} value={brand} onChange={e => setBrand(e.target.value)} /></label>
-        <label className="field"><span>Supplier</span><input maxLength={160} value={supplierName} onChange={e => setSupplierName(e.target.value)} /></label>
-        <label className="field"><span>Supplier reference</span><input maxLength={120} value={supplierReference} onChange={e => setSupplierReference(e.target.value)} /></label>
-        <label className="field field--wide"><span>Composition / ingredient declaration</span><textarea maxLength={10000} rows={3} value={composition} onChange={e => setComposition(e.target.value)} /></label>
+  return (
+    <section className="form-dossier" aria-labelledby="ingredient-revision-title">
+      <div className="form-dossier__head">
+        <div>
+          <div className="dossier-header__eyebrow">NEW REVISION · VERSION {ingredient.version + 1}</div>
+          <h2 id="ingredient-revision-title">Revise {ingredient.name}</h2>
+          <p className="form-hint">The previous revision remains in history. This new revision returns to UNVERIFIED.</p>
+        </div>
+        <button type="button" className="btn btn--quiet btn--sm" onClick={onCancel} disabled={saving}>Close</button>
       </div>
-      <div className="form-subheading"><h3>Allergen assertions · 14 categories</h3><p>Evidence is captured per allergen. Previous reviewer and verification timestamps are deliberately cleared.</p></div>
-      <div className="allergen-revision-list">
-        <div className="allergen-revision-head"><span>Allergen</span><span>State</span><span>Evidence source ID</span><span>Evidence scope</span></div>
-        {ALLERGENS.map(allergen => <div className="allergen-revision-row" key={allergen.id}>
-          <strong>{allergen.label}</strong>
-          <select aria-label={allergen.label + " state"} value={assertions[allergen.id].state} onChange={e => updateAssertion(allergen.id, { state: e.target.value as AllergenState })}>{STATES.map(state => <option value={state} key={state}>{state.replaceAll("_", " ")}</option>)}</select>
-          <input aria-label={allergen.label + " evidence source ID"} maxLength={200} value={assertions[allergen.id].sourceId ?? ""} onChange={e => updateAssertion(allergen.id, { sourceId: e.target.value })} />
-          <input aria-label={allergen.label + " evidence scope"} maxLength={500} value={assertions[allergen.id].evidenceScope ?? ""} onChange={e => updateAssertion(allergen.id, { evidenceScope: e.target.value })} />
-        </div>)}
-      </div>
-      <div className="notice notice--warning"><strong>Downstream impact</strong><span>Every current recipe depending directly or indirectly on this ingredient receives a new REVIEW_REQUIRED revision. Existing approved revisions are preserved.</span></div>
-      {error && <div className="notice notice--error" role="alert">{error}</div>}
-      <div className="form-actions"><button type="button" className="button button--quiet" onClick={onCancel} disabled={saving}>Cancel</button><button type="submit" className="button button--primary" disabled={saving}>{saving ? "Applying change…" : "Create revision & propagate"}</button></div>
-    </form>
-  </section>;
+      <form onSubmit={submit}>
+        <div className="form-grid">
+          <label className="field"><span>Ingredient name *</span><input required maxLength={160} value={name} onChange={e => setName(e.target.value)} /></label>
+          <label className="field"><span>Brand</span><input maxLength={120} value={brand} onChange={e => setBrand(e.target.value)} /></label>
+          <label className="field"><span>Supplier</span><input maxLength={160} value={supplierName} onChange={e => setSupplierName(e.target.value)} /></label>
+          <label className="field"><span>Supplier reference</span><input maxLength={120} value={supplierReference} onChange={e => setSupplierReference(e.target.value)} /></label>
+          <label className="field field--wide"><span>Composition / ingredient declaration</span><textarea maxLength={10000} rows={3} value={composition} onChange={e => setComposition(e.target.value)} /></label>
+        </div>
+
+        <div className="form-subheading">
+          <h3>Allergen assertions · 14 categories</h3>
+          <p>Evidence is captured per allergen. Previous reviewer and verification timestamps are deliberately cleared.</p>
+        </div>
+
+        <div className="allergen-revision-table" style={{ marginTop: "10px" }}>
+          {ALLERGENS.map(allergen => {
+            const current = assertions[allergen.id];
+            return (
+              <div
+                className="allergen-revision-row"
+                style={{
+                  borderLeftColor: `var(--${current.state === "CONTAINS" ? "contains" : current.state === "MAY_CONTAIN" ? "may" : current.state === "ABSENT_VERIFIED" ? "absent" : "unknown"}-border)`
+                }}
+                key={allergen.id}
+              >
+                <strong>{allergen.label}</strong>
+                <select
+                  aria-label={`${allergen.label} state`}
+                  value={current.state}
+                  onChange={e => updateAssertion(allergen.id, { state: e.target.value as AllergenState })}
+                >
+                  {STATES.map(state => (
+                    <option value={state} key={state}>{state.replaceAll("_", " ")}</option>
+                  ))}
+                </select>
+                <input
+                  aria-label={`${allergen.label} evidence source ID`}
+                  maxLength={200}
+                  placeholder="Source ID"
+                  value={current.sourceId ?? ""}
+                  onChange={e => updateAssertion(allergen.id, { sourceId: e.target.value })}
+                />
+                <input
+                  aria-label={`${allergen.label} evidence scope`}
+                  maxLength={500}
+                  placeholder="Evidence scope"
+                  value={current.evidenceScope ?? ""}
+                  onChange={e => updateAssertion(allergen.id, { evidenceScope: e.target.value })}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="notice notice--warning" style={{ marginTop: "14px" }}>
+          <strong>Downstream impact</strong>
+          <span>Every current recipe depending directly or indirectly on this ingredient receives a new REVIEW_REQUIRED revision. Existing approved revisions are preserved.</span>
+        </div>
+
+        {error && <div className="notice notice--error" role="alert" style={{ marginTop: "12px" }}>{error}</div>}
+
+        <div className="form-actions" style={{ marginTop: "14px" }}>
+          <button type="button" className="btn btn--quiet" onClick={onCancel} disabled={saving}>Cancel</button>
+          <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? "Applying change…" : "Create revision & propagate"}</button>
+        </div>
+      </form>
+    </section>
+  );
 }
