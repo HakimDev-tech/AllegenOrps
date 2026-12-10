@@ -67,4 +67,4 @@ The application shell, offline reload and IndexedDB persistence were exercised i
 AllergenOps is an operational recordkeeping aid. It does not verify supplier evidence, inspect food, measure cross-contact, certify a kitchen, provide legal advice or guarantee that food is safe. The food business operator remains responsible for current and accurate allergen information and consumer communication.
 
 
-The local audit history is not tamper-proof and does not provide non-repudiation. Operator attribution is self-declared, not authenticated. Do not represent local events as independently verified evidence.
+The local audit history is not tamper-proof and does not provide non-repudiation. The current application writes the fixed local actor identifier `local-operator`; it is a traceability placeholder, not an authenticated identity. Do not represent local events as independently verified evidence.
