@@ -44,7 +44,7 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
     try {
       await addOperator(securityDatabase, currentOperator, { username: newUsername, displayName: newDisplayName, password: newPassword, role: newRole });
       setNewUsername(""); setNewDisplayName(""); setNewPassword(""); setNewRole("OPERATOR");
-      setOperators(await listOperators(database));
+      setOperators(await listOperators(securityDatabase));
     } catch (cause) {
       setOperatorError(cause instanceof Error ? cause.message : "Could not create operator account.");
     }
@@ -55,7 +55,7 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
     setOperatorError(null);
     try {
       await setOperatorDisabled(securityDatabase, currentOperator, id, disabled);
-      setOperators(await listOperators(database));
+      setOperators(await listOperators(securityDatabase));
     } catch (cause) {
       setOperatorError(cause instanceof Error ? cause.message : "Could not update operator access.");
     }
