@@ -1,3 +1,4 @@
+import { getCurrentOperatorId } from "../../infrastructure/persistence/operator-session";
 import { useState, type FormEvent } from "react";
 import { ALLERGENS } from "../../domain/allergens/catalog";
 import type { AllergenState } from "../../domain/allergens/allergen-state";
@@ -65,7 +66,7 @@ export function IngredientCreateForm({
           evidenceIds: [],
           createdAt: now
         },
-        actorId: "local-operator",
+        actorId: getCurrentOperatorId(),
         eventId: crypto.randomUUID()
       }, { ingredients: repository });
       onCreated();
