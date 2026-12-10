@@ -59,9 +59,9 @@ describe("IndexedDB persistence", () => {
     tx.abort();
   });
 
-  it("creates the version-three schema and migration metadata", async () => {
-    expect(db.version).toBe(3);
-    expect([...db.objectStoreNames]).toEqual(["auditEvents", "crossContactRevisions", "ingredientRevisions", "metadata", "recipeRevisions"]);
+  it("creates the version-four schema and migration metadata", async () => {
+    expect(db.version).toBe(4);
+    expect([...db.objectStoreNames]).toEqual(["auditChain", "auditEvents", "crossContactRevisions", "ingredientRevisions", "metadata", "operators", "recipeRevisions"]);
     const tx = db.transaction(["ingredientRevisions", "auditEvents", "metadata"], "readonly");
     expect(tx.objectStore("ingredientRevisions").indexNames.contains("by-ingredient")).toBe(true);
     expect(tx.objectStore("ingredientRevisions").indexNames.contains("by-version")).toBe(true);
@@ -71,7 +71,7 @@ describe("IndexedDB persistence", () => {
       metadataRequest.onsuccess = () => resolve(metadataRequest.result);
       metadataRequest.onerror = () => reject(metadataRequest.error);
     });
-    expect(metadata.value).toBe(3);
+    expect(metadata.value).toBe(4);
   });
 
   it("upgrades a version-one database without deleting existing records", async () => {
@@ -108,14 +108,14 @@ describe("IndexedDB persistence", () => {
     });
     legacyDb.close();
     db = await openAllergenOpsDatabase(dbName);
-    expect(db.version).toBe(3);
+    expect(db.version).toBe(4);
     expect(db.transaction("auditEvents", "readonly").objectStore("auditEvents").indexNames.contains("by-reviewer")).toBe(true);
     expect(db.transaction("crossContactRevisions", "readonly").objectStore("crossContactRevisions").indexNames.contains("by-record")).toBe(true);
     expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
   });
 
 
-  it("upgrades an existing version-two workspace to v3 without losing records", async () => {
+  it("upgrades an existing version-two workspace to v4 without losing records", async () => {
     const legacyRecord = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     closeDatabase(db);
     await deleteDatabase(dbName);
@@ -152,7 +152,7 @@ describe("IndexedDB persistence", () => {
     legacyDb.close();
 
     db = await openAllergenOpsDatabase(dbName);
-    expect(db.version).toBe(3);
+    expect(db.version).toBe(4);
     expect(db.objectStoreNames.contains("crossContactRevisions")).toBe(true);
     const metadataTx = db.transaction("metadata", "readonly");
     const marker = await new Promise<{ key: string; value: number }>((resolve, reject) => {
