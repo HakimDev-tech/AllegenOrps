@@ -1,4 +1,5 @@
-import { z } from "zod";\nimport { appendPreparedAuditEntry, prepareAuditEntry } from "./audit-integrity";
+import { z } from "zod";
+import { appendPreparedAuditEntry, prepareAuditEntry } from "./audit-integrity";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { CrossContactRevision } from "../../domain/cross-contact/cross-contact";
 import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
@@ -89,10 +90,12 @@ async function readMany<T>(db: IDBDatabase, storeName: StoreName, indexName: str
 
 async function createWithAudit<T>(db: IDBDatabase, storeName: StoreName, revision: T, revisionId: string, event: AuditEvent): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
-  const tx = createDurableWriteTransaction(db, [storeName, STORE_NAMES.audit]);
+  const preparedAudit = await prepareAuditEntry(db, validEvent);
+  const tx = createDurableWriteTransaction(db, [storeName, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
   const completed = transactionResult(tx);
   tx.objectStore(storeName).add(revision);
   tx.objectStore(STORE_NAMES.audit).add(validEvent);
+  appendPreparedAuditEntry(tx, preparedAudit);
   await completed;
 }
 
@@ -102,7 +105,8 @@ async function persistReview<T>(
   expectedAggregate?: { indexName: string; aggregateId: string; expectedVersion: number }
 ): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
-  const tx = createDurableWriteTransaction(db, [storeName, STORE_NAMES.audit]);
+  const preparedAudit = await prepareAuditEntry(db, validEvent);
+  const tx = createDurableWriteTransaction(db, [storeName, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
   const completed = transactionResult(tx);
   let missingRevision = false;
   let statusConflict = false;
@@ -111,6 +115,7 @@ async function persistReview<T>(
   const write = (): void => {
     revisionStore.put(revision);
     tx.objectStore(STORE_NAMES.audit).add(validEvent);
+    appendPreparedAuditEntry(tx, preparedAudit);
   };
   const lookup = revisionStore.get(revisionId);
   lookup.onsuccess = () => {
@@ -177,7 +182,8 @@ export class IngredientRepository {
   async persistChangeImpact(change: IngredientChangeSet): Promise<void> {
     const ingredient = validateRevision(ingredientRevisionSchema, change.nextIngredient, "Ingredient revision");
     const recipes = change.recipeRevisions.map(item => validateRevision(recipeRevisionSchema, item, "Recipe revision"));
-    const event = validateAuditEvent(change.event, ingredient.id);\n    const preparedAudit = await prepareAuditEntry(this.db, event);
+    const event = validateAuditEvent(change.event, ingredient.id);
+    const preparedAudit = await prepareAuditEntry(this.db, event);
     if (event.type !== "INGREDIENT_CHANGE_IMPACT_APPLIED") {
       throw new Error("Ingredient change-impact persistence requires its dedicated audit event type.");
     }
@@ -306,6 +312,7 @@ export class RecipeRepository {
   async createSuccessorWithAudit(revision: RecipeRevision, event: AuditEvent, expectedSource: RecipeSuccessorPrecondition): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
     const validEvent = validateAuditEvent(event, valid.id);
+    const preparedAudit = await prepareAuditEntry(this.db, validEvent);
     if (validEvent.type !== "RECIPE_RECALCULATED" && validEvent.type !== "RECIPE_REVISED") throw new Error("Recipe successor persistence requires a recipe successor audit type.");
     if (validEvent.type === "RECIPE_REVISED" && (valid.status !== "DRAFT" || valid.calculatedAssertions.length !== 0)) throw new Error("A manually revised recipe must start as an uncalculated DRAFT.");
     const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
@@ -382,6 +389,7 @@ export class CrossContactRepository {
   ): Promise<void> {
     const valid = validateRevision(crossContactRevisionSchema, revision, "Cross-contact revision");
     const validEvent = validateAuditEvent(event, valid.id);
+    const preparedAudit = await prepareAuditEntry(this.db, validEvent);
     const expectedEventType = valid.status === "ACTIVE"
       ? "CROSS_CONTACT_ACTIVATED"
       : valid.status === "RETIRED"
@@ -422,6 +430,7 @@ export class CrossContactRepository {
         }
         store.add(valid);
         tx.objectStore(STORE_NAMES.audit).add(validEvent);
+        appendPreparedAuditEntry(tx, preparedAudit);
       };
     };
     try {
@@ -449,9 +458,11 @@ export class AuditRepository {
   }
   async append(event: AuditEvent): Promise<void> {
     const valid = validateAuditEvent(event, event.revisionId);
-    const tx = createDurableWriteTransaction(this.db, STORE_NAMES.audit);
+    const preparedAudit = await prepareAuditEntry(this.db, valid);
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
     const completed = transactionResult(tx);
     tx.objectStore(STORE_NAMES.audit).add(valid);
+    appendPreparedAuditEntry(tx, preparedAudit);
     await completed;
   }
 }
