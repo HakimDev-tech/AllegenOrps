@@ -93,4 +93,33 @@ describe("encrypted workspace vault runtime", () => {
     ]);
   });
 
+  it("keeps the workspace open when an encrypted flush fails during locking", async () => {
+    key = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+    setUnlockedVaultKey(key);
+    physical = await openAllergenOpsDatabase(name);
+    const workspace = await openUnlockedWorkspaceDatabase(physical, key);
+
+    const write = workspace.transaction(STORE_NAMES.ingredients, "readwrite");
+    const writeDone = transactionResult(write);
+    write.objectStore(STORE_NAMES.ingredients).put({
+      id: "pending-flush-failure",
+      name: "Must remain recoverable in memory"
+    });
+    closeDatabase(physical);
+
+    const locking = lockUnlockedWorkspaceDatabase();
+    const writeFailure = expect(writeDone).rejects.toBeInstanceOf(Error);
+    const lockFailure = expect(locking).rejects.toBeInstanceOf(Error);
+    await Promise.all([writeFailure, lockFailure]);
+
+    const read = workspace.transaction(STORE_NAMES.ingredients, "readonly");
+    const readDone = transactionResult(read);
+    const retained = await requestResult(read.objectStore(STORE_NAMES.ingredients).get("pending-flush-failure"));
+    await readDone;
+    expect(retained).toEqual({
+      id: "pending-flush-failure",
+      name: "Must remain recoverable in memory"
+    });
+  });
+
 });
