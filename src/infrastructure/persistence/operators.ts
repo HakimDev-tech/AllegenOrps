@@ -128,7 +128,7 @@ export async function authenticateOperator(
   for (let index = 0; index < Math.max(expected.length, actual.length); index += 1) {
     difference |= (expected[index] ?? 0) ^ (actual[index] ?? 0);
   }
-  if (!valid && difference !== 0) throw new Error("Invalid username or password.");
+  if (difference !== 0) throw new Error("Invalid username or password.");
   const write = db.transaction(STORE_NAMES.operators, "readwrite");
   const writeCompleted = transactionResult(write);
   write.objectStore(STORE_NAMES.operators).put({ ...operator, lastLoginAt: new Date().toISOString() });
