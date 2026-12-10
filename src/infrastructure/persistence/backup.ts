@@ -121,7 +121,7 @@ function normalizeLegacyBackup(input: unknown): unknown {
 function parseBackup(input: unknown): WorkspaceBackup {
   let normalized = normalizeLegacyBackup(input);
   const current = backupSchemaV2.safeParse(normalized);
-  if (current.success && current.data.data.metadata.find(item => item.key === "schemaVersion")?.value === 3 || current.data.data.metadata.find(item => item.key === "schemaVersion")?.value === 4) {
+  if (current.success && [3, 4].includes(current.data.data.metadata.find(item => item.key === "schemaVersion")?.value as number)) {
     normalized = { ...current.data, data: { ...current.data.data, metadata: current.data.data.metadata.map(item => item.key === "schemaVersion" ? { ...item, value: 5 } : item) } };
   }
   const envelope = backupSchemaV2.safeParse(normalized);
