@@ -1,11 +1,14 @@
 import { IDBFactory } from "fake-indexeddb";
 import {
   closeDatabase,
+  closeWriteAdmission,
   configureWriteCommitHook,
   openAllergenOpsDatabase,
+  openWriteAdmission,
   requestResult,
   STORE_NAMES,
-  transactionResult
+  transactionResult,
+  waitForPendingWriteTransactions
 } from "./database";
 import { encryptVaultRecord, decryptVaultRecord, type VaultEnvelope } from "./vault-crypto";
 import { clearUnlockedVaultKey } from "./vault-keyring";
@@ -119,7 +122,9 @@ export async function openUnlockedWorkspaceDatabase(
   physical: IDBDatabase,
   key: CryptoKey
 ): Promise<IDBDatabase> {
-  if (unlockedDatabase) closeDatabase(unlockedDatabase);
+  if (unlockedDatabase || physicalDatabase) {
+    throw new Error("The local workspace is already open in this application runtime. Lock it before opening another session.");
+  }
   if (typeof window !== "undefined") {
     if (!navigator.locks) throw new Error("This browser does not support exclusive workspace locking. Use a current browser with Web Locks support.");
     let release: (() => void) | null = null;
@@ -155,6 +160,7 @@ export async function openUnlockedWorkspaceDatabase(
     unlockedDatabase = memory;
     configureWriteCommitHook(persistEncryptedWorkspaceSnapshot);
     await persistEncryptedWorkspaceSnapshot(memory);
+    openWriteAdmission();
     return memory;
   } catch (error) {
     if (memory) closeDatabase(memory);
@@ -169,8 +175,18 @@ export async function openUnlockedWorkspaceDatabase(
 }
 
 export async function lockUnlockedWorkspaceDatabase(): Promise<void> {
-  await flushQueue;
-  closeUnlockedWorkspaceDatabase();
+  closeWriteAdmission();
+  try {
+    // Stop accepting new writes, then wait for every already-created
+    // read-write transaction and its encrypted snapshot commit to finish.
+    await waitForPendingWriteTransactions();
+    await flushQueue;
+    closeUnlockedWorkspaceDatabase();
+  } catch (error) {
+    // A failed flush must leave the current session available for recovery.
+    openWriteAdmission();
+    throw error;
+  }
 }
 
 export function closeUnlockedWorkspaceDatabase(): void {
