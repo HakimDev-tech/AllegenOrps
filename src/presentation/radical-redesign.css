@@ -309,3 +309,44 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
  .folio-spine.sidebar,.folio-brand .brand__symbol,.nav-link--active,.folio-vault.sidebar__footer,.status-pill,.allergen-state{border:1px solid CanvasText}
  :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid Highlight!important}
 }
+
+
+@media(max-width:1050px){
+ .folio-brief{grid-template-columns:minmax(0,1.25fr) minmax(245px,.85fr)}
+ .folio-brief__headline{grid-template-columns:88px minmax(0,1fr);gap:13px}
+ .folio-brief__count{font-size:68px}
+ .folio-register{padding-inline:13px}
+}
+@media(max-width:760px){
+ .folio-overview{gap:22px}
+ .folio-brief{grid-template-columns:1fr}
+ .folio-brief__main{min-height:235px;padding:18px}
+ .folio-brief__side{padding:16px 18px;border-top:1px solid var(--folio-ink);border-left:0}
+ .folio-brief__headline{grid-template-columns:82px minmax(0,1fr);padding:20px 0}
+ .folio-brief__count{font-size:64px}
+ .folio-register-grid{grid-template-columns:1fr}
+ .folio-register{min-height:130px;border-right:0;border-bottom:1px solid var(--folio-rule)}
+ .folio-register:last-child{border-bottom:0}
+ .folio-register>strong{margin-top:9px;font-size:31px}
+ .folio-section__head{align-items:flex-start}
+}
+@media(max-width:480px){
+ .folio-overline{font-size:7px}
+ .folio-brief__main{min-height:0;padding:15px}
+ .folio-brief__headline{grid-template-columns:66px minmax(0,1fr);gap:10px;padding:17px 0}
+ .folio-brief__count{font-size:52px;letter-spacing:-4px}
+ .folio-brief__headline h2{font-size:21px}
+ .folio-brief__headline p{font-size:10px}
+ .folio-brief__footer{flex-wrap:wrap;font-size:7px}
+ .folio-brief__footer a{flex-basis:100%;margin:6px 0 0}
+ .folio-brief__side{padding:14px}
+ .folio-attention-row{grid-template-columns:27px minmax(0,1fr) 36px;gap:8px;padding:10px 7px}
+ .folio-attention-row:hover{padding-left:10px}
+ .folio-attention-row__body strong{font-size:12px}
+ .folio-attention-row__body small{font-size:9px}
+ .folio-attention-row__count{font-size:17px}
+ .folio-attention-row__action{grid-column:2/-1;justify-content:flex-start}
+ .folio-section__head{gap:8px}
+ .folio-section__head h2{font-size:19px}
+ .folio-section__meta{max-width:130px;font-size:7px}
+}
