@@ -187,4 +187,5 @@ export function closeUnlockedWorkspaceDatabase(): void {
 
 if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => { void lockUnlockedWorkspaceDatabase().catch(error => console.error("Encrypted workspace could not flush during page exit.", error)); });
+  window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
 }
