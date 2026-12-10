@@ -228,7 +228,7 @@ describe("workspace backup and restore", () => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    expect(marker.value).toBe(3);
+    expect(marker.value).toBe(4);
   });
 
   it("rejects audit events whose type points to a different revision category", async () => {
