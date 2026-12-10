@@ -1,3 +1,4 @@
+import { getCurrentOperatorId } from "../../infrastructure/persistence/operator-session";
 import { useState, type FormEvent } from "react";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { RecipeRevision, RecipeLine } from "../../domain/recipes/recipe";
@@ -94,7 +95,7 @@ export function RecipeCreateForm({
           calculationVersion: RECIPE_CALCULATION_VERSION,
           createdAt: now
         },
-        actorId: "local-operator",
+        actorId: getCurrentOperatorId(),
         eventId: crypto.randomUUID()
       }, { ingredients: ingredientRepository, recipes: recipeRepository });
       onCreated();
