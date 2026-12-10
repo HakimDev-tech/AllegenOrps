@@ -70,6 +70,60 @@ export function appendPreparedAuditEntry(tx: IDBTransaction, prepared: PreparedA
   };
 }
 
+export async function initializeLegacyAuditChain(db: IDBDatabase): Promise<void> {
+  const read = db.transaction([STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata], "readonly");
+  const readCompleted = transactionResult(read);
+  const [events, chainCount, headRecord] = await Promise.all([
+    requestResult(read.objectStore(STORE_NAMES.audit).getAll()) as Promise<{ id: string; occurredAt?: string }[]>,
+    requestResult(read.objectStore(STORE_NAMES.auditChain).count()),
+    requestResult(read.objectStore(STORE_NAMES.metadata).get("auditChainHead")) as Promise<{ key: string; value: unknown } | undefined>
+  ]);
+  await readCompleted;
+  if (chainCount > 0 || headRecord) return;
+  const ordered = [...events].sort((a, b) =>
+    (a.occurredAt ?? "").localeCompare(b.occurredAt ?? "") || a.id.localeCompare(b.id)
+  );
+  const prepared: AuditChainEntry[] = [];
+  let previousHash = ZERO_HASH;
+  for (const event of ordered) {
+    const canonicalEvent = canonicalize(event);
+    const hash = await sha256(`${previousHash}\n${canonicalEvent}`);
+    prepared.push({ eventId: event.id, previousHash, hash, canonicalEvent, recordedAt: new Date().toISOString() });
+    previousHash = hash;
+  }
+  const write = db.transaction([STORE_NAMES.auditChain, STORE_NAMES.metadata], "readwrite");
+  const completed = transactionResult(write);
+  const chain = write.objectStore(STORE_NAMES.auditChain);
+  const countCheck = chain.count();
+  const headCheck = write.objectStore(STORE_NAMES.metadata).get("auditChainHead");
+  let checks = 0;
+  let aborted = false;
+  const commit = (): void => {
+    checks += 1;
+    if (checks !== 2) return;
+    if (countCheck.result !== 0 || headCheck.result !== undefined) {
+      aborted = true;
+      write.abort();
+      return;
+    }
+    for (const entry of prepared) chain.add(entry);
+    if (prepared.length > 0) {
+      write.objectStore(STORE_NAMES.metadata).put({
+        key: "auditChainHead",
+        value: { hash: prepared[prepared.length - 1].hash, sequence: prepared.length }
+      });
+    }
+  };
+  countCheck.onsuccess = commit;
+  headCheck.onsuccess = commit;
+  try {
+    await completed;
+  } catch (error) {
+    if (aborted) return;
+    throw error;
+  }
+}
+
 export async function verifyAuditChain(db: IDBDatabase): Promise<AuditIntegrityReport> {
   const tx = db.transaction([STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata], "readonly");
   const completed = transactionResult(tx);
