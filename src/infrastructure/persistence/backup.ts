@@ -4,6 +4,7 @@ import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-con
 import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
 import { createDurableWriteTransaction, requestResult, STORE_NAMES, transactionResult } from "./database";
+import { initializeLegacyAuditChain } from "./audit-integrity";
 
 const FORMAT = "allergenops-backup";
 const FORMAT_VERSION = 2;
@@ -145,7 +146,7 @@ function parseBackup(input: unknown): WorkspaceBackup {
   });
 
   const unique = (values: readonly string[]): boolean => new Set(values).size === values.length;
-  const metadata = envelope.data.data.metadata;
+  const metadata = envelope.data.data.metadata.filter(item => item.key !== "auditChainHead");
   const revisionIds = [
     ...ingredients.map(item => item.id),
     ...recipes.map(item => item.id),
@@ -162,7 +163,7 @@ function parseBackup(input: unknown): WorkspaceBackup {
     throw new Error("Backup contains duplicate aggregate versions.");
   }
   const schemaMetadata = metadata.find(item => item.key === "schemaVersion");
-  if (schemaMetadata?.value !== 3) {
+  if (schemaMetadata?.value !== 4) {
     throw new Error("Backup is missing the supported IndexedDB schema version marker.");
   }
 
@@ -273,7 +274,7 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
       jurisdiction: ENGLAND_PROFILE.jurisdiction,
       version: ENGLAND_PROFILE.version
     },
-    data: { ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata }
+    data: { ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata: metadata.filter(item => item.key !== "auditChainHead") }
   });
 }
 
