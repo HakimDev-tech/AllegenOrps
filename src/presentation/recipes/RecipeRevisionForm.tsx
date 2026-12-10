@@ -1,3 +1,4 @@
+import { getCurrentOperatorId } from "../../infrastructure/persistence/operator-session";
 import { useState, type FormEvent } from "react";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { RecipeLine, RecipeRevision } from "../../domain/recipes/recipe";
@@ -102,7 +103,7 @@ export function RecipeRevisionForm({
           newRevisionId: crypto.randomUUID(),
           name: name.trim(),
           lines: parsedLines,
-          actorId: "local-operator",
+          actorId: getCurrentOperatorId(),
           eventId: crypto.randomUUID(),
           createdAt: new Date().toISOString()
         },
