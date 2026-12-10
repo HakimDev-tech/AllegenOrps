@@ -39,8 +39,10 @@ export async function buildAuditChainForRestore(
   const ordered = [...events].sort((a, b) =>
     (a.occurredAt ?? "").localeCompare(b.occurredAt ?? "") || a.id.localeCompare(b.id)
   );
-  const key = getUnlockedVaultKey();
   const entries: AuditChainEntry[] = [];
+  if (ordered.length === 0) return { entries, head: null };
+
+  const key = getUnlockedVaultKey();
   let previousHash = ZERO_HASH;
 
   for (let index = 0; index < ordered.length; index += 1) {
