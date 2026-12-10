@@ -1,13 +1,11 @@
 {
-  "id": "/",
   "name": "AllergenOps",
   "short_name": "AllergenOps",
-  "description": "Offline-first allergen operations workspace",
+  "description": "Local-first operational allergen ledger and documentary evidence workspace for UK 14 regulated allergens.",
   "start_url": "/",
-  "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f3ee",
-  "theme_color": "#202923",
+  "background_color": "#F5F2EB",
+  "theme_color": "#18221D",
   "icons": [
     {
       "src": "/allergenops-icon.svg",
