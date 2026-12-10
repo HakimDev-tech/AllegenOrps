@@ -1,3 +1,4 @@
+import { getCurrentOperatorId } from "../../infrastructure/persistence/operator-session";
 import { useMemo, useState, type FormEvent } from "react";
 import { ALLERGENS, type AllergenId } from "../../domain/allergens/catalog";
 import type {
@@ -106,7 +107,7 @@ export function CrossContactPage({
         {
           sourceRevisionId: record.id,
           revisionId: crypto.randomUUID(),
-          reviewerId: "local-operator",
+          reviewerId: getCurrentOperatorId(),
           eventId: crypto.randomUUID(),
           reviewedAt: new Date().toISOString()
         },
@@ -131,7 +132,7 @@ export function CrossContactPage({
         {
           sourceRevisionId: record.id,
           revisionId: crypto.randomUUID(),
-          actorId: "local-operator",
+          actorId: getCurrentOperatorId(),
           eventId: crypto.randomUUID(),
           retiredAt: new Date().toISOString()
         },
@@ -416,7 +417,7 @@ function CrossContactForm({
             sourceRevisionId: source.id,
             revisionId: crypto.randomUUID(),
             draft,
-            actorId: "local-operator",
+            actorId: getCurrentOperatorId(),
             eventId: crypto.randomUUID(),
             createdAt: now
           },
@@ -434,7 +435,7 @@ function CrossContactForm({
         await createCrossContactRecord(
           {
             revision,
-            actorId: "local-operator",
+            actorId: getCurrentOperatorId(),
             eventId: crypto.randomUUID()
           },
           { crossContacts: repository, recipes: recipeRepository }
