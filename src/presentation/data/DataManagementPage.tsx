@@ -47,9 +47,13 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
       setMessage(null);
       return;
     }
-    if (!window.confirm(
-      "Restore this backup? This permanently replaces all current ingredient, recipe and cross-contact revisions, audit events and metadata in this browser workspace. Export a backup of the current workspace first if you may need it."
-    )) return;
+    if (
+      !window.confirm(
+        "Restore this backup? This permanently replaces all current ingredient revisions, recipe revisions, cross-contact revisions, audit events and metadata in this browser workspace. Export a backup of the current workspace first if you may need it."
+      )
+    ) {
+      return;
+    }
 
     setBusy("import");
     setError(null);
@@ -76,42 +80,73 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
 
   return (
     <>
-      <div className="page-heading">
+      <header className="dossier-header">
         <div>
-          <div className="eyebrow">WORKSPACE / DATA MANAGEMENT</div>
-          <h1>Data &amp; backup</h1>
-          <p>Export a portable copy of this local workspace or restore a previously exported backup.</p>
+          <div className="dossier-header__eyebrow">LOCAL STORAGE & PORTABLE BACKUP VAULT</div>
+          <h1 className="dossier-header__title">Backup & restore</h1>
+          <p className="dossier-header__desc">
+            Export a portable JSON copy of this local IndexedDB workspace or restore a previously validated backup file.
+          </p>
         </div>
-      </div>
+      </header>
 
       {error && <div className="notice notice--error" role="alert">{error}</div>}
       {message && <div className="notice notice--success" role="status">{message}</div>}
 
-      <section className="data-management-grid" aria-label="Backup operations">
-        <article className="data-management-card">
-          <div className="eyebrow">01 / EXPORT</div>
-          <h2>Create workspace backup</h2>
-          <p>Download a JSON snapshot containing every ingredient, recipe and cross-contact revision, audit event and metadata record. The file is validated before it is offered for download.</p>
-          <button type="button" className="button button--primary" onClick={handleExport} disabled={busy !== null}>
-            {busy === "export" ? "Preparing backup…" : "Download backup"}
-          </button>
+      <section className="vault-grid" aria-label="Backup operations">
+        <article className="vault-card">
+          <div>
+            <div className="dossier-header__eyebrow">01 / EXPORT SNAPSHOT</div>
+            <h2>Create workspace backup</h2>
+            <p style={{ marginTop: "6px", fontSize: "14px", color: "var(--ink-secondary)" }}>
+              Download a JSON snapshot containing every ingredient, recipe, and cross-contact revision, audit event, and metadata record. Validated before download.
+            </p>
+          </div>
+          <div className="vault-stats">
+            Format: Unencrypted JSON · Local IndexedDB ({database.name} v{database.version})
+          </div>
+          <div>
+            <button type="button" className="btn btn--primary" onClick={handleExport} disabled={busy !== null}>
+              {busy === "export" ? "Preparing backup…" : "Download backup"}
+            </button>
+          </div>
         </article>
 
-        <article className="data-management-card">
-          <div className="eyebrow">02 / RESTORE</div>
-          <h2>Restore workspace backup</h2>
-          <p>Restore a compatible AllergenOps JSON backup. The complete file is validated before any current data is replaced.</p>
-          <label className="button button--quiet data-management-file">
-            {busy === "import" ? "Validating and restoring…" : "Choose backup file"}
-            <input type="file" accept=".json,application/json" onChange={handleImport} disabled={busy !== null} />
-          </label>
+        <article className="vault-card vault-card--danger">
+          <div>
+            <div className="dossier-header__eyebrow">02 / REPLACE WORKSPACE</div>
+            <h2>Restore workspace backup</h2>
+            <p style={{ marginTop: "6px", fontSize: "14px", color: "var(--ink-secondary)" }}>
+              Restore a compatible AllergenOps JSON backup. The complete file is validated before any current local data is replaced.
+            </p>
+          </div>
+          <div className="vault-stats">
+            Max file size: 25 MB · Replaces all local records
+          </div>
+          <div>
+            <label className="btn btn--danger" style={{ cursor: busy !== null ? "not-allowed" : "pointer" }}>
+              {busy === "import" ? "Validating and restoring…" : "Choose backup file"}
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImport}
+                disabled={busy !== null}
+                style={{ position: "absolute", width: "1px", height: "1px", opacity: 0, overflow: "hidden" }}
+              />
+            </label>
+          </div>
         </article>
       </section>
 
-      <section className="data-management-notes">
-        <h2>Important storage limitations</h2>
-        <ul>
-          <li>Workspace records remain in this browser profile. A backup should be stored separately from this device.</li>
+      <section className="dossier-panel" aria-labelledby="storage-limitations-heading">
+        <div className="dossier-panel__head">
+          <div>
+            <div className="dossier-header__eyebrow">LOCAL-FIRST ARCHITECTURE NOTES</div>
+            <h2 id="storage-limitations-heading">Important storage limitations</h2>
+          </div>
+        </div>
+        <ul style={{ paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "8px", fontSize: "14px", color: "var(--ink-secondary)" }}>
+          <li>Workspace records remain in this browser profile. Export and store backups separately from this device.</li>
           <li>Restore replaces the current local records; it does not merge or synchronize workspaces.</li>
           <li>Only validated AllergenOps backups for the England profile and supported schema are accepted.</li>
           <li>Backup files are not encrypted. Store them securely and do not include customer medical or personal data.</li>
