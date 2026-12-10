@@ -46,7 +46,7 @@ describe("encrypted backup restore integration", () => {
     await expect(createWorkspaceBackup(target)).resolves.toMatchObject({
       format: "allergenops-backup",
       formatVersion: 2,
-      data: { metadata: expect.arrayContaining([{ key: "schemaVersion", value: 3 }]) }
+      data: { metadata: expect.arrayContaining([{ key: "schemaVersion", value: 5 }]) }
     });
   });
 
@@ -59,7 +59,7 @@ describe("encrypted backup restore integration", () => {
     await expect(decryptWorkspaceBackup(encrypted, "wrong passphrase"))
       .rejects.toThrow("Unable to decrypt this backup. Check the passphrase or file integrity.");
     await expect(createWorkspaceBackup(target)).resolves.toMatchObject({
-      data: { metadata: expect.arrayContaining([{ key: "schemaVersion", value: 3 }]) }
+      data: { metadata: expect.arrayContaining([{ key: "schemaVersion", value: 5 }]) }
     });
   });
 });
