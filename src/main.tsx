@@ -2,7 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { AppErrorBoundary } from "./presentation/system/AppErrorBoundary";
-import { openAllergenOpsDatabase } from "./infrastructure/persistence";\nimport { OperatorAccess } from "./presentation/security/OperatorAccess";
+import { openAllergenOpsDatabase } from "./infrastructure/persistence";
+import { OperatorAccess } from "./presentation/security/OperatorAccess";
 
 
 function PersistenceUnavailable() {
