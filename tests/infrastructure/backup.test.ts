@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
@@ -48,7 +48,7 @@ describe("workspace backup and restore", () => {
     return db;
   }
 
-  afterEach(async () => {
+  beforeEach(async () => {\n    setUnlockedVaultKey(await crypto.subtle.importKey("raw", new Uint8Array(32).fill(9), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]));\n  });\n\n  afterEach(async () => {\n    clearUnlockedVaultKey();
     for (const db of opened.splice(0)) closeDatabase(db);
     for (const name of names.splice(0)) await deleteDatabase(name);
   });
