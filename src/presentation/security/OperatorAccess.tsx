@@ -59,6 +59,8 @@ export function OperatorAccess({
       setWorkspaceDatabase(unlocked);
       setPassword("");
     } catch (cause) {
+      closeUnlockedWorkspaceDatabase();
+      clearUnlockedVaultKey();
       setError(cause instanceof Error ? cause.message : "Operator authentication or workspace unlock failed.");
       if (!configured) void hasOperators(database).then(setConfigured).catch(() => undefined);
     } finally {
