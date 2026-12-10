@@ -49,9 +49,7 @@ jobs:
         run: pnpm run build
 
       - name: Install browser test runner
-        run: |
-          rm -rf node_modules
-          npm install --no-save --package-lock=false @playwright/test@1.58.2
+        run: pnpm add --save-dev --lockfile=false @playwright/test@1.58.2
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
