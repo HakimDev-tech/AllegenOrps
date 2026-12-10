@@ -57,13 +57,13 @@ export function SettingsPage({ preferences, onChange }: SettingsPageProps) {
       </section>
 
       <section className="workspace-settings__section" aria-labelledby="workspace-profile-title">
-        <div className="workspace-settings__setting">
-          <div><label htmlFor="operator-label">Operator attribution label</label><p>Used in new review and lifecycle audit events. This is a self-declared local label, not an authenticated identity.</p></div>
-          <div className="workspace-settings__control"><input id="operator-label" type="text" maxLength={80} value={preferences.operatorLabel} onChange={event => update({ ...preferences, operatorLabel: event.target.value.slice(0, 80) })} /><small>Changing it does not rewrite historical events.</small></div>
-        </div>
         <div className="workspace-settings__section-heading">
           <div><span className="workspace-settings__index">02</span><div><div className="eyebrow">OPERATING PROFILE</div><h2 id="workspace-profile-title">Workspace profile</h2></div></div>
           <p>Product and jurisdiction are fixed. The operator attribution label above is editable and is not a security identity.</p>
+        </div>
+        <div className="workspace-settings__setting">
+          <div><label htmlFor="operator-label">Operator attribution label</label><p>Used in new review and lifecycle audit events. This is a self-declared local label, not an authenticated identity.</p></div>
+          <div className="workspace-settings__control"><input id="operator-label" type="text" maxLength={80} value={preferences.operatorLabel} onChange={event => update({ ...preferences, operatorLabel: event.target.value.slice(0, 80) })} /><small>Changing it does not rewrite historical events.</small></div>
         </div>
         <dl className="workspace-settings__profile">
           <div><dt>Product</dt><dd>AllergenOps</dd></div>
