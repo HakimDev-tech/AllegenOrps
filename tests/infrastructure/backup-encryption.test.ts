@@ -10,7 +10,7 @@ const fixture: WorkspaceBackup = {
   format: "allergenops-backup",
   formatVersion: 2,
   exportedAt: "2026-12-10T12:00:00.000Z",
-  profile: { id: "england", jurisdiction: "England", version: "1" } as WorkspaceBackup["profile"],
+  profile: { id: "GB-ENG-FSA-14", jurisdiction: "England", version: 1 } as WorkspaceBackup["profile"],
   data: {
     ingredientRevisions: [],
     recipeRevisions: [],
