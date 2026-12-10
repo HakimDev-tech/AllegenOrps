@@ -1,3 +1,4 @@
+import { getCurrentOperatorId } from "../../infrastructure/persistence/operator-session";
 import { useState } from "react";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
@@ -41,7 +42,7 @@ export function ReviewQueue({
     setBusyTarget(key);
     setError(null);
     setNotice(null);
-    const actor = { reviewerId: "local-operator", reviewedAt: new Date().toISOString() };
+    const actor = { reviewerId: getCurrentOperatorId(), reviewedAt: new Date().toISOString() };
     try {
       if (kind === "ingredient") {
         if (action === "verify") {
