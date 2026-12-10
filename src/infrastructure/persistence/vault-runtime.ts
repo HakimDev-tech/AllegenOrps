@@ -150,6 +150,11 @@ export async function openUnlockedWorkspaceDatabase(
   }
 }
 
+export async function lockUnlockedWorkspaceDatabase(): Promise<void> {
+  await flushQueue;
+  closeUnlockedWorkspaceDatabase();
+}
+
 export function closeUnlockedWorkspaceDatabase(): void {
   if (unlockedDatabase) closeDatabase(unlockedDatabase);
   unlockedDatabase = null;
@@ -157,4 +162,8 @@ export function closeUnlockedWorkspaceDatabase(): void {
   vaultKey = null;
   flushQueue = Promise.resolve();
   configureWriteCommitHook(null);
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => { void lockUnlockedWorkspaceDatabase(); });
 }
