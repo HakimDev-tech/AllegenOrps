@@ -129,6 +129,24 @@ export function openAllergenOpsDatabase(name = DATABASE_NAME): Promise<IDBDataba
   });
 }
 
+/**
+ * Requests strict transaction durability for business-record writes. Browsers
+ * that do not implement the durability option fall back to the standard
+ * IndexedDB read-write transaction; callers still rely on transaction completion
+ * and must maintain independent backups.
+ */
+export function createDurableWriteTransaction(
+  db: IDBDatabase,
+  storeNames: string | string[]
+): IDBTransaction {
+  try {
+    return db.transaction(storeNames, "readwrite", { durability: "strict" });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return db.transaction(storeNames, "readwrite");
+  }
+}
+
 export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
