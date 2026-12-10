@@ -31,6 +31,10 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
     try {
       const passphrase = window.prompt("Set a backup passphrase (minimum 12 characters). It is not stored by AllergenOps. If lost, this backup cannot be recovered.");
       if (passphrase === null) return;
+      if (passphrase.length < 12) throw new Error("Use a backup passphrase of at least 12 characters.");
+      const confirmation = window.prompt("Re-enter the backup passphrase to confirm it.");
+      if (confirmation === null) return;
+      if (confirmation !== passphrase) throw new Error("The backup passphrase confirmation does not match. No backup was exported.");
       const backup = await createWorkspaceBackup(database);
       const encrypted = await encryptWorkspaceBackup(backup, passphrase);
       downloadEncryptedWorkspaceBackup(encrypted, backup.exportedAt);
