@@ -5,7 +5,7 @@ import type { IngredientRevision } from "../../src/domain/ingredients/ingredient
 import { closeDatabase, openAllergenOpsDatabase, requestResult, STORE_NAMES, transactionResult } from "../../src/infrastructure/persistence/database";
 import { IngredientRepository } from "../../src/infrastructure/persistence/repositories";
 import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
-import { closeUnlockedWorkspaceDatabase, openUnlockedWorkspaceDatabase } from "../../src/infrastructure/persistence/vault-runtime";
+import { closeUnlockedWorkspaceDatabase, lockUnlockedWorkspaceDatabase, openUnlockedWorkspaceDatabase } from "../../src/infrastructure/persistence/vault-runtime";
 import { decryptVaultRecord, type VaultEnvelope } from "../../src/infrastructure/persistence/vault-crypto";
 
 describe("encrypted workspace vault runtime", () => {
@@ -64,4 +64,32 @@ describe("encrypted workspace vault runtime", () => {
     const reopened = await openUnlockedWorkspaceDatabase(physical, key);
     expect(await new IngredientRepository(reopened).getByRevisionId(revision.id)).toEqual(revision);
   });
+  it("drains committed writes before locking and rejects writes admitted after lock begins", async () => {
+    key = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+    setUnlockedVaultKey(key);
+    physical = await openAllergenOpsDatabase(name);
+    const workspace = await openUnlockedWorkspaceDatabase(physical, key);
+
+    const write = workspace.transaction(STORE_NAMES.ingredients, "readwrite");
+    const writeDone = transactionResult(write);
+    write.objectStore(STORE_NAMES.ingredients).put({
+      id: "persist-before-lock",
+      name: "Committed before lock"
+    });
+
+    const locking = lockUnlockedWorkspaceDatabase();
+    const lateWrite = workspace.transaction(STORE_NAMES.ingredients, "readwrite");
+    const lateWriteDone = transactionResult(lateWrite);
+    await expect(lateWriteDone).rejects.toThrow("workspace is locking");
+
+    await writeDone;
+    await locking;
+
+    const envelope = await readPhysical<VaultEnvelope>(STORE_NAMES.workspaceVault, "workspace");
+    const snapshot = await decryptVaultRecord<{ stores: { ingredients: { id: string; name: string }[] } }>(envelope!, key);
+    expect(snapshot.stores.ingredients).toEqual([
+      { id: "persist-before-lock", name: "Committed before lock" }
+    ]);
+  });
+
 });
