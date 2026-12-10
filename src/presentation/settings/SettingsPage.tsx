@@ -63,7 +63,7 @@ export function SettingsPage({ preferences, onChange }: SettingsPageProps) {
         </div>
         <div className="workspace-settings__setting">
           <div><label htmlFor="operator-label">Operator attribution label</label><p>Used in new review and lifecycle audit events. This is a self-declared local label, not an authenticated identity.</p></div>
-          <div className="workspace-settings__control"><input id="operator-label" type="text" maxLength={80} value={preferences.operatorLabel} onChange={event => update({ ...preferences, operatorLabel: event.target.value.slice(0, 80) })} /><small>Changing it does not rewrite historical events.</small></div>
+          <div className="workspace-settings__control"><input id="operator-label" type="text" required maxLength={80} value={preferences.operatorLabel} onChange={event => update({ ...preferences, operatorLabel: event.target.value.slice(0, 80) })} onBlur={() => { if (!preferences.operatorLabel.trim()) update({ ...preferences, operatorLabel: "Local operator" }); }} /><small>Changing it does not rewrite historical events.</small></div>
         </div>
         <dl className="workspace-settings__profile">
           <div><dt>Product</dt><dd>AllergenOps</dd></div>
