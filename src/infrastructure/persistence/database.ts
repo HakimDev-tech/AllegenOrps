@@ -175,21 +175,71 @@ export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 
 export type WriteCommitHook = (database: IDBDatabase) => Promise<void>;
 let writeCommitHook: WriteCommitHook | null = null;
+let writeAdmissionClosed = false;
+let activeWriteTransactions = 0;
+let writeIdleResolvers: (() => void)[] = [];
+
+export function closeWriteAdmission(): void {
+  writeAdmissionClosed = true;
+}
+
+export function openWriteAdmission(): void {
+  writeAdmissionClosed = false;
+}
+
+export async function waitForPendingWriteTransactions(): Promise<void> {
+  if (activeWriteTransactions === 0) return;
+  await new Promise<void>(resolve => writeIdleResolvers.push(resolve));
+}
+
+function finishWriteTransaction(): void {
+  activeWriteTransactions = Math.max(0, activeWriteTransactions - 1);
+  if (activeWriteTransactions === 0) {
+    const resolvers = writeIdleResolvers;
+    writeIdleResolvers = [];
+    for (const resolve of resolvers) resolve();
+  }
+}
 
 export function configureWriteCommitHook(hook: WriteCommitHook | null): void {
   writeCommitHook = hook;
 }
 
 export function transactionResult(transaction: IDBTransaction): Promise<void> {
+  const isWrite = transaction.mode === "readwrite";
+  if (isWrite && writeAdmissionClosed) {
+    try { transaction.abort(); } catch { /* The transaction may already be inactive. */ }
+    return Promise.reject(new Error("The workspace is locking. New write transactions are temporarily blocked."));
+  }
+  if (isWrite) activeWriteTransactions += 1;
+
   return new Promise((resolve, reject) => {
+    let finished = false;
+    const finish = (): void => {
+      if (finished) return;
+      finished = true;
+      if (isWrite) finishWriteTransaction();
+    };
+
     transaction.oncomplete = () => {
-      if (transaction.mode === "readwrite" && writeCommitHook) {
-        void writeCommitHook(transaction.db).then(resolve, reject);
+      const hook = isWrite ? writeCommitHook : null;
+      if (hook) {
+        void hook(transaction.db).then(() => {
+          finish();
+          resolve();
+        }, error => {
+          finish();
+          reject(error);
+        });
       } else {
+        finish();
         resolve();
       }
     };
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
+    transaction.onabort = () => {
+      finish();
+      reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
+    };
     transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed."));
   });
 }
