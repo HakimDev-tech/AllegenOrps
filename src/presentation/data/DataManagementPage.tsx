@@ -201,11 +201,11 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
           </div>
         </div>
         <ul style={{ paddingLeft: "20px", display: "flex", flexDirection: "column", gap: "8px", fontSize: "14px", color: "var(--ink-secondary)" }}>
-          <li>Workspace records remain in this browser profile. Export and store backups separately from this device.</li>
+          <li>Workspace records are stored as an encrypted snapshot in this browser profile. Export and store backups separately from this device.</li>
           <li>Restore replaces the current local records; it does not merge or synchronize workspaces.</li>
           <li>Only validated AllergenOps backups for the England profile and supported schema are accepted.</li>
-          <li>New exports are encrypted with a passphrase you choose. Older unencrypted backups remain importable; protect them as sensitive files.</li>
-          <li>The local audit trail is not tamper-proof. A backup preserves recorded events, not proof that they were never modified.</li>
+          <li>New exports are encrypted with a passphrase you choose. Compatible historical plaintext backups remain importable; protect them as sensitive files.</li>
+          <li>The HMAC audit chain detects changes made without the vault key, but it is not external timestamping or legal non-repudiation. Local operator accounts do not prove legal identity.</li>
         </ul>
       </section>
 
