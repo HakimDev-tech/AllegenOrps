@@ -42,9 +42,9 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
     if (!currentOperator || currentOperator.role !== "ADMIN") return;
     setOperatorError(null);
     try {
-      await addOperator(securityDatabase, currentOperator, { username: newUsername, displayName: newDisplayName, password: newPassword, role: newRole });
+      const created = await addOperator(securityDatabase, currentOperator, { username: newUsername, displayName: newDisplayName, password: newPassword, role: newRole });
       setNewUsername(""); setNewDisplayName(""); setNewPassword(""); setNewRole("OPERATOR");
-      setOperators(await listOperators(securityDatabase));
+      setOperators(current => [...current, created].sort((left, right) => left.username.localeCompare(right.username)));
     } catch (cause) {
       setOperatorError(cause instanceof Error ? cause.message : "Could not create operator account.");
     }
@@ -55,7 +55,7 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
     setOperatorError(null);
     try {
       await setOperatorDisabled(securityDatabase, currentOperator, id, disabled);
-      setOperators(await listOperators(securityDatabase));
+      setOperators(current => current.map(operator => operator.id === id ? { ...operator, disabled } : operator));
     } catch (cause) {
       setOperatorError(cause instanceof Error ? cause.message : "Could not update operator access.");
     }

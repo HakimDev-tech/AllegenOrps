@@ -49,13 +49,24 @@ jobs:
         run: pnpm run build
 
       - name: Install browser test runner
-        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+        run: |
+          rm -rf node_modules
+          npm install --no-save --package-lock=false @playwright/test@1.58.2
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
       - name: Browser integration tests
         run: npx playwright test
+
+      - name: Upload browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-integration-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Assemble release candidate archive
         run: |

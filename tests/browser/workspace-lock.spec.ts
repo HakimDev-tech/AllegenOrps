@@ -85,5 +85,11 @@ test("encrypts persistent workspace data and enforces a single writable browser 
 
   await signIn(secondTab);
   await expect(secondTab.locator(".masthead__title")).toHaveText("AllergenOps");
+
+  // A hard reload must release the old document Web Lock after its pagehide flush.
+  await secondTab.reload();
+  await expect(secondTab.getByRole("heading", { name: "Operator sign-in" })).toBeVisible();
+  await signIn(firstTab);
+  await expect(firstTab.locator(".masthead__title")).toHaveText("AllergenOps");
   await context.close();
 });
