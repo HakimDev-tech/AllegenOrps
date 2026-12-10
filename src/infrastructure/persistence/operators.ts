@@ -49,7 +49,7 @@ async function hashPassword(password: string, salt: Uint8Array): Promise<string>
   return encode(new Uint8Array(bits));
 }
 function toIdentity(operator: LocalOperator): OperatorIdentity {
-  return { id: operator.id, username: operator.username, displayName: operator.displayName, role: operator.role };
+  return { id: operator.id, username: operator.username, displayName: operator.displayName, role: operator.role, disabled: operator.disabled };
 }
 function validateCredentials(username: string, password: string): void {
   if (normalizeUsername(username).length < 3 || normalizeUsername(username).length > 64) {
@@ -192,7 +192,7 @@ export async function setOperatorDisabled(
   if (!target) throw new Error("Operator account not found.");
   if (target.role === "ADMIN" && disabled) {
     const all = await listOperators(db);
-    const enabledAdmins = all.filter(item => item.role === "ADMIN" && item.id !== operatorId);
+    const enabledAdmins = all.filter(item => item.role === "ADMIN" && !item.disabled && item.id !== operatorId);
     if (enabledAdmins.length === 0) throw new Error("The last administrator account cannot be disabled.");
   }
   const write = db.transaction(STORE_NAMES.operators, "readwrite");
