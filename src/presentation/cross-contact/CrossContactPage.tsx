@@ -45,7 +45,8 @@ function latestRecords(rows: readonly CrossContactRevision[]): CrossContactRevis
   return [...latest.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
-export function CrossContactPage({ records, recipes, repository, recipeRepository, onChanged }: {
+export function CrossContactPage({ actorId, records, recipes, repository, recipeRepository, onChanged }: {
+  actorId: string;
   records: CrossContactRevision[];
   recipes: RecipeRevision[];
   repository: CrossContactRepository;
@@ -92,7 +93,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
     try {
       await activateCrossContactRecord({
         sourceRevisionId: record.id, revisionId: crypto.randomUUID(),
-        reviewerId: "local-operator", eventId: crypto.randomUUID(), reviewedAt: new Date().toISOString()
+        reviewerId: actorId, eventId: crypto.randomUUID(), reviewedAt: new Date().toISOString()
       }, { crossContacts: repository, recipes: recipeRepository });
       setNotice(`Cross-contact record "${record.title}" activated after human review.`);
       onChanged();
@@ -107,7 +108,7 @@ export function CrossContactPage({ records, recipes, repository, recipeRepositor
     try {
       await retireCrossContactRecord({
         sourceRevisionId: record.id, revisionId: crypto.randomUUID(),
-        actorId: "local-operator", eventId: crypto.randomUUID(), retiredAt: new Date().toISOString()
+        actorId: actorId, eventId: crypto.randomUUID(), retiredAt: new Date().toISOString()
       }, { crossContacts: repository, recipes: recipeRepository });
       setNotice(`Cross-contact record "${record.title}" retired. Its revision history is preserved.`);
       onChanged();
@@ -262,7 +263,7 @@ function CrossContactForm({ source, recipes, repository, recipeRepository, onCan
       if (source) {
         await reviseCrossContactRecord({
           sourceRevisionId: source.id, revisionId: crypto.randomUUID(), draft,
-          actorId: "local-operator", eventId: crypto.randomUUID(), createdAt: now
+          actorId: actorId, eventId: crypto.randomUUID(), createdAt: now
         }, { crossContacts: repository, recipes: recipeRepository });
       } else {
         const revision: CrossContactRevision = {
@@ -270,7 +271,7 @@ function CrossContactForm({ source, recipes, repository, recipeRepository, onCan
           status: "DRAFT", createdAt: now
         };
         await createCrossContactRecord({
-          revision, actorId: "local-operator", eventId: crypto.randomUUID()
+          revision, actorId: actorId, eventId: crypto.randomUUID()
         }, { crossContacts: repository, recipes: recipeRepository });
       }
       onSaved();
