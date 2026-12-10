@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod";\nimport { appendPreparedAuditEntry, prepareAuditEntry } from "./audit-integrity";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { CrossContactRevision } from "../../domain/cross-contact/cross-contact";
 import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
@@ -177,7 +177,7 @@ export class IngredientRepository {
   async persistChangeImpact(change: IngredientChangeSet): Promise<void> {
     const ingredient = validateRevision(ingredientRevisionSchema, change.nextIngredient, "Ingredient revision");
     const recipes = change.recipeRevisions.map(item => validateRevision(recipeRevisionSchema, item, "Recipe revision"));
-    const event = validateAuditEvent(change.event, ingredient.id);
+    const event = validateAuditEvent(change.event, ingredient.id);\n    const preparedAudit = await prepareAuditEntry(this.db, event);
     if (event.type !== "INGREDIENT_CHANGE_IMPACT_APPLIED") {
       throw new Error("Ingredient change-impact persistence requires its dedicated audit event type.");
     }
@@ -189,7 +189,7 @@ export class IngredientRepository {
         )) {
       throw new Error("Change-impact preconditions and proposed revisions are inconsistent.");
     }
-    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit]);
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
     const completed = transactionResult(tx);
     let conflict = false;
     let pending = 2;
@@ -243,7 +243,7 @@ export class IngredientRepository {
       tx.objectStore(STORE_NAMES.ingredients).add(ingredient);
       const recipeStore = tx.objectStore(STORE_NAMES.recipes);
       for (const recipe of recipes) recipeStore.add(recipe);
-      tx.objectStore(STORE_NAMES.audit).add(event);
+      tx.objectStore(STORE_NAMES.audit).add(event);\n      appendPreparedAuditEntry(tx, preparedAudit);
     };
     const ingredientLookup = tx.objectStore(STORE_NAMES.ingredients).get(change.previousRevisionId);
     ingredientLookup.onsuccess = () => {
@@ -308,7 +308,7 @@ export class RecipeRepository {
     const validEvent = validateAuditEvent(event, valid.id);
     if (validEvent.type !== "RECIPE_RECALCULATED" && validEvent.type !== "RECIPE_REVISED") throw new Error("Recipe successor persistence requires a recipe successor audit type.");
     if (validEvent.type === "RECIPE_REVISED" && (valid.status !== "DRAFT" || valid.calculatedAssertions.length !== 0)) throw new Error("A manually revised recipe must start as an uncalculated DRAFT.");
-    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.recipes, STORE_NAMES.audit]);
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
     const completed = transactionResult(tx);
     let conflict = false;
     const recipeStore = tx.objectStore(STORE_NAMES.recipes);
@@ -332,7 +332,7 @@ export class RecipeRepository {
           return;
         }
         recipeStore.add(valid);
-        tx.objectStore(STORE_NAMES.audit).add(validEvent);
+        tx.objectStore(STORE_NAMES.audit).add(validEvent);\n        appendPreparedAuditEntry(tx, preparedAudit);\n        appendPreparedAuditEntry(tx, preparedAudit);
       };
     };
     try {
@@ -397,7 +397,7 @@ export class CrossContactRepository {
         (valid.reviewerId !== validEvent.reviewerId || valid.reviewedAt !== validEvent.occurredAt)) {
       throw new Error("Cross-contact activation attribution must match its audit event.");
     }
-    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.crossContacts, STORE_NAMES.audit]);
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
     const completed = transactionResult(tx);
     let conflict = false;
     const store = tx.objectStore(STORE_NAMES.crossContacts);
