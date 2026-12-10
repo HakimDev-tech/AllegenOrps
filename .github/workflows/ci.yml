@@ -72,7 +72,7 @@ jobs:
             dist README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
             docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
             docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \
-            docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md CHANGELOG.md
+            docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md docs/OPERATIONS_RUNBOOK.md CHANGELOG.md
 
       - name: Verify release archive contents
         run: |
@@ -85,7 +85,7 @@ jobs:
             dist/product/guide.html \
             README.md LICENSE LICENSE-MIT-LEGACY.md \
             THIRD_PARTY_NOTICES.md CHANGELOG.md \
-            docs/USER_GUIDE.md docs/RELEASE_CANDIDATE.md; do
+            docs/USER_GUIDE.md docs/RELEASE_CANDIDATE.md docs/OPERATIONS_RUNBOOK.md; do
             grep -Fx "$required" archive-files.txt >/dev/null || {
               echo "Missing release file: $required"
               exit 1
