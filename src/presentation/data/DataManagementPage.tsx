@@ -1,4 +1,6 @@
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { addOperator, listOperators, setOperatorDisabled, type OperatorRole } from "../../infrastructure/persistence/operators";
+import { getOperatorSession } from "../../infrastructure/persistence/operator-session";
 import {
   decryptWorkspaceBackup,
   downloadEncryptedWorkspaceBackup,
@@ -22,6 +24,41 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
   const [busy, setBusy] = useState<"export" | "import" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [operators, setOperators] = useState<Awaited<ReturnType<typeof listOperators>>>([]);
+  const [operatorError, setOperatorError] = useState<string | null>(null);
+  const [newUsername, setNewUsername] = useState("");
+  const [newDisplayName, setNewDisplayName] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newRole, setNewRole] = useState<OperatorRole>("OPERATOR");
+  const currentOperator = getOperatorSession();
+
+  useEffect(() => {
+    void listOperators(database).then(setOperators).catch(cause => setOperatorError(cause instanceof Error ? cause.message : "Could not load operator accounts."));
+  }, [database]);
+
+  async function handleAddOperator(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!currentOperator || currentOperator.role !== "ADMIN") return;
+    setOperatorError(null);
+    try {
+      await addOperator(database, currentOperator, { username: newUsername, displayName: newDisplayName, password: newPassword, role: newRole });
+      setNewUsername(""); setNewDisplayName(""); setNewPassword(""); setNewRole("OPERATOR");
+      setOperators(await listOperators(database));
+    } catch (cause) {
+      setOperatorError(cause instanceof Error ? cause.message : "Could not create operator account.");
+    }
+  }
+
+  async function handleDisableOperator(id: string, disabled: boolean) {
+    if (!currentOperator) return;
+    setOperatorError(null);
+    try {
+      await setOperatorDisabled(database, currentOperator, id, disabled);
+      setOperators(await listOperators(database));
+    } catch (cause) {
+      setOperatorError(cause instanceof Error ? cause.message : "Could not update operator access.");
+    }
+  }
 
   async function handleExport() {
     if (busy) return;
@@ -169,6 +206,43 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
           <li>New exports are encrypted with a passphrase you choose. Older unencrypted backups remain importable; protect them as sensitive files.</li>
           <li>The local audit trail is not tamper-proof. A backup preserves recorded events, not proof that they were never modified.</li>
         </ul>
+      </section>
+
+      <section className="dossier-panel" aria-labelledby="operator-management-heading" style={{ marginTop: "24px" }}>
+        <div className="dossier-panel__head">
+          <div>
+            <div className="dossier-header__eyebrow">LOCAL ACCESS CONTROL</div>
+            <h2 id="operator-management-heading">Operator accounts</h2>
+            <p className="dossier-header__desc">Signed in as {currentOperator?.displayName ?? "Unknown"} · {currentOperator?.role ?? "No role"}</p>
+          </div>
+        </div>
+        {operatorError && <div className="notice notice--error" role="alert">{operatorError}</div>}
+        <div className="ledger-table-wrap">
+          <table className="ledger-table">
+            <thead><tr><th>Operator</th><th>Username</th><th>Role</th><th>Access</th>{currentOperator?.role === "ADMIN" && <th>Action</th>}</tr></thead>
+            <tbody>
+              {operators.map(item => (
+                <tr key={item.id}>
+                  <td><span className="ledger-table__primary">{item.displayName}</span></td>
+                  <td className="ledger-table__mono">{item.username}</td>
+                  <td>{item.role}</td>
+                  <td>{item.id === currentOperator?.id ? "Current session" : "Local account"}</td>
+                  {currentOperator?.role === "ADMIN" && <td><button type="button" className="btn btn--quiet btn--sm" disabled={item.id === currentOperator.id || (item.role === "ADMIN" && operators.filter(value => value.role === "ADMIN").length <= 1)} onClick={() => void handleDisableOperator(item.id, false)}>{item.id === currentOperator.id ? "Active" : "Manage in account store"}</button></td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {currentOperator?.role === "ADMIN" && (
+          <form onSubmit={handleAddOperator} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "12px", marginTop: "20px" }}>
+            <label className="field"><span>Username</span><input required minLength={3} maxLength={64} value={newUsername} onChange={event => setNewUsername(event.target.value)} /></label>
+            <label className="field"><span>Display name</span><input required maxLength={120} value={newDisplayName} onChange={event => setNewDisplayName(event.target.value)} /></label>
+            <label className="field"><span>Initial password (14+ chars)</span><input required type="password" minLength={14} maxLength={256} value={newPassword} onChange={event => setNewPassword(event.target.value)} /></label>
+            <label className="field"><span>Role</span><select value={newRole} onChange={event => setNewRole(event.target.value as OperatorRole)}><option value="OPERATOR">Operator</option><option value="REVIEWER">Reviewer</option><option value="ADMIN">Administrator</option></select></label>
+            <div style={{ display: "flex", alignItems: "end" }}><button type="submit" className="btn btn--primary">Create operator</button></div>
+          </form>
+        )}
+        <p className="ledger-table__sub" style={{ marginTop: "12px" }}>Accounts authenticate locally in this browser profile. They are not centrally managed identities and cannot prove a person's legal identity. Account credentials are not included in workspace backups.</p>
       </section>
     </>
   );
