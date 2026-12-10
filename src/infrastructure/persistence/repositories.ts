@@ -249,7 +249,8 @@ export class IngredientRepository {
       tx.objectStore(STORE_NAMES.ingredients).add(ingredient);
       const recipeStore = tx.objectStore(STORE_NAMES.recipes);
       for (const recipe of recipes) recipeStore.add(recipe);
-      tx.objectStore(STORE_NAMES.audit).add(event);\n      appendPreparedAuditEntry(tx, preparedAudit);
+      tx.objectStore(STORE_NAMES.audit).add(event);
+      appendPreparedAuditEntry(tx, preparedAudit);
     };
     const ingredientLookup = tx.objectStore(STORE_NAMES.ingredients).get(change.previousRevisionId);
     ingredientLookup.onsuccess = () => {
@@ -339,7 +340,8 @@ export class RecipeRepository {
           return;
         }
         recipeStore.add(valid);
-        tx.objectStore(STORE_NAMES.audit).add(validEvent);\n        appendPreparedAuditEntry(tx, preparedAudit);\n        appendPreparedAuditEntry(tx, preparedAudit);
+        tx.objectStore(STORE_NAMES.audit).add(validEvent);
+        appendPreparedAuditEntry(tx, preparedAudit);
       };
     };
     try {
