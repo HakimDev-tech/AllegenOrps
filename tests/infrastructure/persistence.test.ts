@@ -6,6 +6,7 @@ import type { RecipeRevision } from "../../src/domain/recipes/recipe";
 import { verifyIngredientRevision, rejectIngredientRevision } from "../../src/domain/workflow/review-workflow";
 import { createDurableWriteTransaction, openAllergenOpsDatabase, closeDatabase } from "../../src/infrastructure/persistence/database";
 import { AuditRepository, IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
+import { verifyAuditChain } from "../../src/infrastructure/persistence/audit-integrity";
 import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
 
 const actor = { reviewerId: "reviewer-test", reviewedAt: "2026-12-08T12:00:00.000Z" };
@@ -197,6 +198,13 @@ describe("IndexedDB persistence", () => {
     expect((await repository.getByRevisionId(initial.id))?.status).toBe("VERIFIED");
     const events = await new AuditRepository(db).listByRevisionId(initial.id);
     expect(events).toHaveLength(1);
+    expect((await verifyAuditChain(db)).valid).toBe(true);
+    const tamper = db.transaction("auditEvents", "readwrite");
+    const tamperDone = new Promise<void>((resolve, reject) => { tamper.oncomplete = () => resolve(); tamper.onabort = () => reject(tamper.error); });
+    const eventRequest = tamper.objectStore("auditEvents").get(events[0].id);
+    eventRequest.onsuccess = () => tamper.objectStore("auditEvents").put({ ...eventRequest.result, reviewerId: "tampered-operator" });
+    await tamperDone;
+    expect((await verifyAuditChain(db)).valid).toBe(false);
     expect(events[0]?.type).toBe("INGREDIENT_VERIFIED");
     expect(await new AuditRepository(db).listByReviewerId(actor.reviewerId)).toHaveLength(1);
   });
