@@ -1,3 +1,4 @@
+import { getCurrentOperatorId } from "./infrastructure/persistence/operator-session";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ALLERGENS } from "./domain/allergens/catalog";
 import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
@@ -808,7 +809,7 @@ function RecipesPage({
         {
           revisionId: recipe.id,
           newRevisionId: nextId,
-          actorId: "local-operator",
+          actorId: getCurrentOperatorId(),
           eventId: crypto.randomUUID(),
           calculatedAt: new Date().toISOString()
         },
@@ -830,7 +831,7 @@ function RecipesPage({
       await submitRecipe(
         {
           revisionId: recipe.id,
-          actor: { reviewerId: "local-operator", reviewedAt: new Date().toISOString() },
+          actor: { reviewerId: getCurrentOperatorId(), reviewedAt: new Date().toISOString() },
           eventId: crypto.randomUUID()
         },
         { ingredients: ingredientRepo, recipes: recipeRepo }
