@@ -99,13 +99,13 @@ test("exports an encrypted browser backup and restores its validated snapshot", 
   const context = await browser.newContext({ acceptDownloads: true });
   const page = await context.newPage();
   const backupPassphrase = "portable backup phrase 2026";
-  page.on("dialog", async dialog => {
-    if (dialog.type === "prompt") await dialog.accept(backupPassphrase);
-    else if (dialog.type === "confirm") await dialog.accept();
-    else await dialog.dismiss();
-  });
+
 
   await page.goto("/");
+  await page.evaluate((passphrase) => {
+    window.prompt = () => passphrase;
+    window.confirm = () => true;
+  }, backupPassphrase);
   await expect(page.getByRole("heading", { name: "Create workspace administrator" })).toBeVisible();
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Display name").fill(displayName);
