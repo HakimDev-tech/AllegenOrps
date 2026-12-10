@@ -181,7 +181,11 @@ export async function lockUnlockedWorkspaceDatabase(): Promise<void> {
     // Stop accepting new writes, then wait for every already-created
     // read-write transaction and its encrypted snapshot commit to finish.
     await waitForPendingWriteTransactions();
-    await flushQueue;
+    // Drain any earlier failed attempt, then make one fresh final snapshot
+    // while writes are still closed. This allows a transient storage failure
+    // to recover without permanently trapping the session in an unlocked state.
+    await flushQueue.catch(() => undefined);
+    if (unlockedDatabase) await persistEncryptedWorkspaceSnapshot(unlockedDatabase);
     closeUnlockedWorkspaceDatabase();
   } catch (error) {
     // A failed flush must leave the current session available for recovery.
