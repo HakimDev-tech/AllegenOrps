@@ -41,10 +41,11 @@ The first visit requires a network connection. Offline app-shell support starts 
 
 - Workspace records remain in the local browser IndexedDB database.
 - The host receives static asset requests only; the application has no application API or cloud workspace.
-- Browser storage is not a durable backup. Clearing site data, storage eviction, profile deletion, device loss or browser restrictions can remove records.
+- Browser storage is not a durable backup. Clearing site data, storage eviction, profile deletion, device loss or browser restrictions can remove records. The application requests strict write durability where supported but cannot guarantee physical persistence.
 - Export a JSON workspace backup regularly and store it separately under the food business's own access controls.
 - A backup is plaintext and is not encrypted by AllergenOps.
 - Restoring a backup replaces the current local workspace; it does not merge records.
+- The live IndexedDB database is not encrypted at rest. Use a dedicated OS account, full-disk encryption and controlled browser-profile access.
 - Never use a shared or public device for sensitive operational records.
 
 ## Updates
@@ -64,3 +65,6 @@ The application shell, offline reload and IndexedDB persistence were exercised i
 ## Operator responsibility
 
 AllergenOps is an operational recordkeeping aid. It does not verify supplier evidence, inspect food, measure cross-contact, certify a kitchen, provide legal advice or guarantee that food is safe. The food business operator remains responsible for current and accurate allergen information and consumer communication.
+
+
+The local audit history is not tamper-proof and does not provide non-repudiation. Operator attribution is self-declared, not authenticated. Do not represent local events as independently verified evidence.
