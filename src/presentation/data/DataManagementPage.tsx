@@ -27,6 +27,8 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
   const [message, setMessage] = useState<string | null>(null);
   const [operators, setOperators] = useState<Awaited<ReturnType<typeof listOperators>>>([]);
   const [operatorError, setOperatorError] = useState<string | null>(null);
+  const [storageStatus, setStorageStatus] = useState<BrowserStorageStatus | null>(null);
+  const [storageBusy, setStorageBusy] = useState(false);
   const [newUsername, setNewUsername] = useState("");
   const [newDisplayName, setNewDisplayName] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -191,6 +193,52 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
             </label>
           </div>
         </article>
+      </section>
+
+      <section className="dossier-panel" aria-labelledby="browser-storage-health-heading">
+        <div className="dossier-panel__head">
+          <div>
+            <div className="dossier-header__eyebrow">BROWSER STORAGE TELEMETRY</div>
+            <h2 id="browser-storage-health-heading">Storage health</h2>
+          </div>
+          <button
+            type="button"
+            className="btn btn--quiet btn--sm"
+            disabled={storageBusy}
+            onClick={async () => {
+              setStorageBusy(true);
+              try {
+                const granted = await requestPersistentBrowserStorage();
+                const status = await readBrowserStorageStatus();
+                setStorageStatus(status);
+                if (granted === false) setError("The browser did not grant persistent storage. Export encrypted backups regularly; eviction risk remains.");
+                else if (granted === true) setMessage("The browser granted persistent storage for this origin. This does not prevent manual deletion or device failure.");
+                else setMessage("Persistent storage requests are not supported by this browser.");
+              } catch (cause) {
+                setError(cause instanceof Error ? cause.message : "Could not request persistent browser storage.");
+              } finally {
+                setStorageBusy(false);
+              }
+            }}
+          >
+            {storageBusy ? "Checking…" : "Request persistent storage"}
+          </button>
+        </div>
+        {storageStatus === null ? (
+          <p className="form-hint">Reading browser storage estimate…</p>
+        ) : (
+          <div className="vault-stats" aria-live="polite">
+            <p>Persistent storage: <strong>{storageStatus.persistent === null ? "Not reported" : storageStatus.persistent ? "Granted" : "Not granted"}</strong></p>
+            <p>Estimated origin usage: <strong>{storageStatus.usageBytes === null ? "Unavailable" : `${(storageStatus.usageBytes / 1024 / 1024).toFixed(1)} MB`}</strong></p>
+            <p>Estimated quota: <strong>{storageStatus.quotaBytes === null ? "Unavailable" : `${(storageStatus.quotaBytes / 1024 / 1024).toFixed(1)} MB`}</strong></p>
+            {storageStatus.usageBytes !== null && storageStatus.quotaBytes !== null && storageStatus.quotaBytes > 0 && (
+              <p>Estimated quota usage: <strong>{Math.min(100, storageStatus.usageBytes / storageStatus.quotaBytes * 100).toFixed(1)}%</strong></p>
+            )}
+          </div>
+        )}
+        <p className="form-hint">
+          Browser estimates are advisory, can change, and are not a guarantee that the next transaction will fit. Persistent storage reduces automatic eviction risk but cannot prevent quota exhaustion, user deletion, profile loss or device failure. A successful business write is acknowledged only after its encrypted snapshot commit completes.
+        </p>
       </section>
 
       <section className="dossier-panel" aria-labelledby="storage-limitations-heading">
