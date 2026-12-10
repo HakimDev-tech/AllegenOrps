@@ -30,7 +30,7 @@ function canonicalize(value: unknown): string {
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalize(record[key])}`).join(",")}}`;
 }
-export async function prepareAuditEntry(db: IDBDatabase, event: { id: string; [key: string]: unknown }): Promise<PreparedAuditEntry> {
+export async function prepareAuditEntry(db: IDBDatabase, event: { id: string }): Promise<PreparedAuditEntry> {
   const tx = db.transaction(STORE_NAMES.metadata, "readonly");
   const completed = transactionResult(tx);
   const headRecord = await requestResult(tx.objectStore(STORE_NAMES.metadata).get("auditChainHead")) as { key: string; value: { hash: string; sequence: number } } | undefined;
