@@ -17,7 +17,7 @@ This branch is based on `redesign/visual-identity-ledger`. Its presentation laye
 ## Explicit security boundaries
 
 - The live IndexedDB database is **not encrypted at rest**. Backup encryption protects exported files only.
-- The operator attribution label is not authentication or authorization. A local user with browser-profile access can alter local records.
+- The current application writes the fixed local actor identifier `local-operator`; it is not authentication or authorization. A local user with browser-profile access can alter local records.
 - The audit log is not tamper-proof and is not externally anchored. It must not be represented as non-repudiation evidence.
 - Strict IndexedDB durability is a browser-level request, not a guarantee against device failure, eviction or user deletion.
 - The browser's persistent-storage grant and quota estimates, where available, do not replace independent backups.
