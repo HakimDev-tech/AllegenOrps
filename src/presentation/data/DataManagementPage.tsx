@@ -158,7 +158,7 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
             </p>
           </div>
           <div className="vault-stats">
-            Format: Unencrypted JSON · Local IndexedDB ({database.name} v{database.version})
+            Format: Encrypted JSON · Local IndexedDB ({database.name} v{database.version})
           </div>
           <div>
             <button type="button" className="btn btn--primary" onClick={handleExport} disabled={busy !== null}>
