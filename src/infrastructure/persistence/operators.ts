@@ -3,26 +3,12 @@ import { getUnlockedVaultKey } from "./vault-keyring";
 
 export type OperatorRole = "ADMIN" | "REVIEWER" | "OPERATOR";
 export interface LocalOperator {
-  id: string;
-  username: string;
-  usernameNormalized: string;
-  displayName: string;
-  role: OperatorRole;
-  passwordSalt: string;
-  passwordHash: string;
-  vaultSalt: string;
-  vaultIv: string;
-  wrappedVaultKey: string;
-  createdAt: string;
-  lastLoginAt?: string;
-  disabled: boolean;
+  id: string; username: string; usernameNormalized: string; displayName: string; role: OperatorRole;
+  passwordSalt: string; passwordHash: string; vaultSalt: string; vaultIv: string; wrappedVaultKey: string;
+  createdAt: string; lastLoginAt?: string; disabled: boolean;
 }
 export interface OperatorIdentity {
-  id: string;
-  username: string;
-  displayName: string;
-  role: OperatorRole;
-  disabled: boolean;
+  id: string; username: string; displayName: string; role: OperatorRole; disabled: boolean;
 }
 const ITERATIONS = 310_000;
 const encoder = new TextEncoder();
@@ -89,10 +75,10 @@ async function unwrapVaultKey(operator: LocalOperator, password: string): Promis
   }
 }
 function toIdentity(operator: LocalOperator): OperatorIdentity {
-  return {
-    id: operator.id, username: operator.username, displayName: operator.displayName,
-    role: operator.role, disabled: operator.disabled
-  };
+  return { id: operator.id, username: operator.username, displayName: operator.displayName, role: operator.role, disabled: operator.disabled };
+}
+function isActiveAdministrator(operator: LocalOperator | undefined, actor: OperatorIdentity): boolean {
+  return Boolean(operator && operator.id === actor.id && operator.role === "ADMIN" && !operator.disabled);
 }
 
 export async function hasOperators(db: IDBDatabase): Promise<boolean> {
@@ -104,8 +90,7 @@ export async function hasOperators(db: IDBDatabase): Promise<boolean> {
 }
 
 export async function createFirstAdministrator(
-  db: IDBDatabase,
-  input: { username: string; displayName: string; password: string }
+  db: IDBDatabase, input: { username: string; displayName: string; password: string }
 ): Promise<{ operator: OperatorIdentity; vaultKey: CryptoKey }> {
   validateCredentials(input.username, input.password);
   const displayName = input.displayName.trim();
@@ -117,9 +102,8 @@ export async function createFirstAdministrator(
   );
   const wrapped = await wrapVaultKey(input.password, vaultKey);
   const operator: LocalOperator = {
-    id: crypto.randomUUID(), username: input.username.trim(),
-    usernameNormalized: normalizeUsername(input.username), displayName, role: "ADMIN",
-    passwordSalt: encode(passwordSalt), passwordHash, ...wrapped,
+    id: crypto.randomUUID(), username: input.username.trim(), usernameNormalized: normalizeUsername(input.username),
+    displayName, role: "ADMIN", passwordSalt: encode(passwordSalt), passwordHash, ...wrapped,
     createdAt: new Date().toISOString(), disabled: false
   };
   const tx = createDurableWriteTransaction(db, STORE_NAMES.operators);
@@ -130,11 +114,8 @@ export async function createFirstAdministrator(
     if (count.result !== 0) { tx.abort(); return; }
     store.add(operator);
   };
-  try {
-    await completed;
-  } catch {
-    throw new Error("An administrator already exists or the initial account could not be created. Reload and sign in.");
-  }
+  try { await completed; }
+  catch { throw new Error("An administrator already exists or the initial account could not be created. Reload and sign in."); }
   return { operator: toIdentity(operator), vaultKey };
 }
 
@@ -158,21 +139,17 @@ export async function authenticateOperator(
   let authenticationInvalidated = false;
   currentRequest.onsuccess = () => {
     const current = currentRequest.result as LocalOperator | undefined;
-    if (!current || current.disabled ||
-        current.passwordSalt !== operator.passwordSalt ||
-        current.passwordHash !== operator.passwordHash ||
-        current.vaultSalt !== operator.vaultSalt ||
-        current.vaultIv !== operator.vaultIv ||
-        current.wrappedVaultKey !== operator.wrappedVaultKey) {
+    if (!current || current.disabled || current.passwordSalt !== operator.passwordSalt ||
+        current.passwordHash !== operator.passwordHash || current.vaultSalt !== operator.vaultSalt ||
+        current.vaultIv !== operator.vaultIv || current.wrappedVaultKey !== operator.wrappedVaultKey) {
       authenticationInvalidated = true;
       write.abort();
       return;
     }
     store.put({ ...current, lastLoginAt: new Date().toISOString() });
   };
-  try {
-    await writeCompleted;
-  } catch (error) {
+  try { await writeCompleted; }
+  catch (error) {
     if (authenticationInvalidated) throw new Error("Invalid username or password.");
     throw error;
   }
@@ -188,8 +165,7 @@ export async function listOperators(db: IDBDatabase): Promise<OperatorIdentity[]
 }
 
 export async function addOperator(
-  db: IDBDatabase,
-  actor: OperatorIdentity,
+  db: IDBDatabase, actor: OperatorIdentity,
   input: { username: string; displayName: string; password: string; role: OperatorRole }
 ): Promise<OperatorIdentity> {
   if (actor.role !== "ADMIN" || actor.disabled) throw new Error("Only an active local administrator can create operator accounts.");
@@ -200,16 +176,29 @@ export async function addOperator(
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const wrapped = await wrapVaultKey(input.password, getUnlockedVaultKey());
   const operator: LocalOperator = {
-    id: crypto.randomUUID(), username: input.username.trim(),
-    usernameNormalized: normalizeUsername(input.username), displayName, role: input.role,
-    passwordSalt: encode(salt), passwordHash: encode(await hashPassword(input.password, salt)),
-    ...wrapped, createdAt: new Date().toISOString(), disabled: false
+    id: crypto.randomUUID(), username: input.username.trim(), usernameNormalized: normalizeUsername(input.username),
+    displayName, role: input.role, passwordSalt: encode(salt),
+    passwordHash: encode(await hashPassword(input.password, salt)), ...wrapped,
+    createdAt: new Date().toISOString(), disabled: false
   };
   const tx = createDurableWriteTransaction(db, STORE_NAMES.operators);
   const completed = transactionResult(tx);
-  tx.objectStore(STORE_NAMES.operators).add(operator);
+  const store = tx.objectStore(STORE_NAMES.operators);
+  let authorizationFailure = false;
+  const actorRequest = store.get(actor.id);
+  actorRequest.onsuccess = () => {
+    if (!isActiveAdministrator(actorRequest.result as LocalOperator | undefined, actor)) {
+      authorizationFailure = true;
+      tx.abort();
+      return;
+    }
+    store.add(operator);
+  };
   try { await completed; }
-  catch { throw new Error("This username already exists or the operator account could not be saved."); }
+  catch {
+    if (authorizationFailure) throw new Error("Administrator access changed. Sign in again before managing operator accounts.");
+    throw new Error("This username already exists or the operator account could not be saved.");
+  }
   return toIdentity(operator);
 }
 
@@ -225,6 +214,12 @@ export async function setOperatorDisabled(
   let failure: string | null = null;
   allRequest.onsuccess = () => {
     const all = allRequest.result as LocalOperator[];
+    const currentActor = all.find(item => item.id === actor.id);
+    if (!isActiveAdministrator(currentActor, actor)) {
+      failure = "Administrator access changed. Sign in again before managing operator accounts.";
+      write.abort();
+      return;
+    }
     const target = all.find(item => item.id === operatorId);
     if (!target) {
       failure = "Operator account not found.";
@@ -239,9 +234,8 @@ export async function setOperatorDisabled(
     }
     store.put({ ...target, disabled });
   };
-  try {
-    await completed;
-  } catch (error) {
+  try { await completed; }
+  catch (error) {
     if (failure) throw new Error(failure);
     throw error;
   }
