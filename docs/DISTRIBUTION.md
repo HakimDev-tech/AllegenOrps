@@ -42,6 +42,7 @@ The output directory is `dist/`. Do not publish a build unless the matching CI r
 - Different browsers, profiles, devices and deployment origins have separate workspaces.
 - Moving to a different domain or origin does not migrate records.
 - The host serves static assets; the application has no cloud workspace or application API.
+- Business-record writes request strict IndexedDB transaction durability where supported; browsers that do not support the option fall back to standard read-write semantics. This reduces avoidable write-loss risk but is not a hardware-level guarantee.
 - Browser storage is not a durable backup. Clearing site data, storage eviction, profile deletion, device loss or browser restrictions can remove records.
 - New workspace exports are encrypted JSON backups (AES-256-GCM; PBKDF2-HMAC-SHA-256 passphrase derivation). Store them separately under the food business's access controls.
 - The passphrase is never stored or recoverable by AllergenOps. A lost passphrase makes the backup unrecoverable; store it separately from the backup.
