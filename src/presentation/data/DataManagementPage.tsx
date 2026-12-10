@@ -8,7 +8,6 @@ import {
 } from "../../infrastructure/persistence/backup-encryption";
 import {
   createWorkspaceBackup,
-  downloadWorkspaceBackup,
   restoreWorkspaceBackup,
   type BackupSummary
 } from "../../infrastructure/persistence/backup";
