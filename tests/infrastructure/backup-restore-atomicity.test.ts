@@ -58,9 +58,15 @@ describe("workspace restore atomicity", () => {
       reviewerId: "operator-test",
       occurredAt: "2026-12-10T10:00:00.000Z"
     };
-    const eventWrite = source.transaction(STORE_NAMES.audit, "readwrite");
+    const prepared = await prepareAuditEntry(source, event);
+    const eventWrite = source.transaction(
+      [STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata],
+      "readwrite"
+    );
+    const eventWriteDone = transactionResult(eventWrite);
     eventWrite.objectStore(STORE_NAMES.audit).add(event);
-    await transactionResult(eventWrite);
+    appendPreparedAuditEntry(eventWrite, prepared);
+    await eventWriteDone;
 
     const metadataWrite = target.transaction(STORE_NAMES.metadata, "readwrite");
     metadataWrite.objectStore(STORE_NAMES.metadata).put({ key: "restoreSentinel", value: "preserve-me" });
