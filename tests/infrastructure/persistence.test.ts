@@ -4,7 +4,7 @@ import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
 import { verifyIngredientRevision, rejectIngredientRevision } from "../../src/domain/workflow/review-workflow";
-import { openAllergenOpsDatabase, closeDatabase } from "../../src/infrastructure/persistence/database";
+import { createDurableWriteTransaction, openAllergenOpsDatabase, closeDatabase } from "../../src/infrastructure/persistence/database";
 import { AuditRepository, IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
 
 const actor = { reviewerId: "reviewer-test", reviewedAt: "2026-12-08T12:00:00.000Z" };
@@ -50,6 +50,13 @@ describe("IndexedDB persistence", () => {
   afterEach(async () => {
     if (db) closeDatabase(db);
     if (dbName) await deleteDatabase(dbName);
+  });
+
+  it("requests strict durability for operational writes", () => {
+    const tx = createDurableWriteTransaction(db, ["ingredientRevisions", "auditEvents"]);
+    expect(tx.mode).toBe("readwrite");
+    expect(tx.durability).toBe("strict");
+    tx.abort();
   });
 
   it("creates the version-three schema and migration metadata", async () => {
