@@ -64,4 +64,4 @@ Cross-contact records use their own IndexedDB object store and immutable revisio
 - This encryption applies only to exported backup files. Live IndexedDB records remain readable to anyone with access to the browser profile or developer tools; it is not encryption at rest.
 - IndexedDB business writes request strict transaction durability where supported and fall back to standard read-write transaction semantics when the browser rejects the durability option. This is not a guarantee against hardware failure, eviction or user deletion.
 - The local audit log remains mutable by a sufficiently privileged local user. It is operational traceability, not a tamper-proof or externally anchored evidentiary ledger.
-- Operator attribution, where configured, is self-declared; it is not authentication, authorization or proof of human identity.
+- The current application writes the fixed local actor identifier `local-operator`; it is a placeholder for traceability, not authentication, authorization or proof of human identity.
