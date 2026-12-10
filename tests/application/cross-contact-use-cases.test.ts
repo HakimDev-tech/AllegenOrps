@@ -11,6 +11,7 @@ describe("cross-contact application workflows", () => {
   let dbName = "";
 
   async function setup() {
+    setUnlockedVaultKey(await crypto.subtle.importKey("raw", new Uint8Array(32).fill(9), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]));
     dbName = `allergenops-cross-contact-${crypto.randomUUID()}`;
     db = await openAllergenOpsDatabase(dbName);
     return new CrossContactRepository(db);
