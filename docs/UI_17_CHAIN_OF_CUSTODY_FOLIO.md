@@ -28,5 +28,12 @@ This increment does not invent new routes, mock records, supplier-document previ
 - Allergen evidence states remain separate from workflow lifecycle states; symbols, labels, borders, and pattern treatment supplement color.
 - Motion is limited to short state feedback and page arrival; reduced-motion preferences are respected.
 
-## Validation status
-The source changes are committed to the UI-16 branch. Typecheck, unit tests, production build, browser regression, keyboard review, and manual visual review have not yet been confirmed for this increment.
+## Validation status — latest implementation commit
+- Dependency audit: passed.
+- TypeScript typecheck: passed.
+- Unit tests: passed.
+- Production build: passed.
+- Chromium browser smoke: passed for startup, IndexedDB schema, all eight routes, saved preferences, 375px horizontal overflow, and uncaught browser exceptions.
+- Release archive assembly, required-file verification, and checksum verification: passed.
+
+Full keyboard traversal, formal WCAG contrast audit, and manual visual review remain unclaimed.
