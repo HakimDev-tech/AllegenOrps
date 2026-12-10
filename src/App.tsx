@@ -187,7 +187,7 @@ export function App({ database, securityDatabase }: { database: IDBDatabase; sec
           </a>
           <a href="#data" className="masthead__action">Backup</a>
           <span className="masthead__pill" title={currentOperator?.role}>{currentOperator?.displayName ?? "Operator"}</span>
-          <button type="button" className="masthead__action" onClick={() => { void lockUnlockedWorkspaceDatabase().finally(() => { clearOperatorSession(); clearUnlockedVaultKey(); window.location.reload(); }); }}>Lock session</button>
+          <button type="button" className="masthead__action" onClick={() => { void lockUnlockedWorkspaceDatabase().then(() => { clearOperatorSession(); clearUnlockedVaultKey(); window.location.reload(); }).catch(cause => { window.alert(cause instanceof Error ? `Workspace could not be safely locked: ${cause.message}` : "Workspace could not be safely locked. Export a backup before leaving."); }); }}>Lock session</button>
         </div>
       </header>
 
