@@ -42,7 +42,7 @@ function isSnapshot(value: unknown): value is WorkspaceSnapshot {
   const snapshot = value as Partial<WorkspaceSnapshot>;
   return snapshot.format === "allergenops-workspace-snapshot" &&
     snapshot.version === 1 && !!snapshot.stores &&
-    SNAPSHOT_STORES.every(name => Array.isArray((snapshot.stores as Record<string, unknown>)[name]));
+    ["ingredients", "recipes", "audit", "crossContacts", "metadata", "auditChain"].every(name => Array.isArray((snapshot.stores as Record<string, unknown>)[name]));
 }
 
 async function readSnapshot(db: IDBDatabase): Promise<WorkspaceSnapshot> {
