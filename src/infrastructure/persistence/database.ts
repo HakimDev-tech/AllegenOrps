@@ -6,7 +6,10 @@ export const STORE_NAMES = {
   recipes: "recipeRevisions",
   audit: "auditEvents",
   crossContacts: "crossContactRevisions",
-  metadata: "metadata"
+  metadata: "metadata",
+  operators: "operators",
+  auditChain: "auditChain",
+  workspaceVault: "workspaceVault"
 } as const;
 
 export type StoreName = typeof STORE_NAMES[keyof typeof STORE_NAMES];
@@ -75,10 +78,25 @@ function migrateDatabase(
     if (!db.objectStoreNames.contains(STORE_NAMES.crossContacts)) {
       createCrossContactStore(db);
     }
-    transaction.objectStore(STORE_NAMES.metadata).put({
-      key: "schemaVersion",
-      value: 3
-    });
+    transaction.objectStore(STORE_NAMES.metadata).put({ key: "schemaVersion", value: 3 });
+  }
+
+  if (oldVersion < 4) {
+    if (!db.objectStoreNames.contains(STORE_NAMES.operators)) {
+      const operators = db.createObjectStore(STORE_NAMES.operators, { keyPath: "id" });
+      operators.createIndex("by-username", "usernameNormalized", { unique: true });
+    }
+    if (!db.objectStoreNames.contains(STORE_NAMES.auditChain)) {
+      db.createObjectStore(STORE_NAMES.auditChain, { keyPath: "sequence", autoIncrement: true });
+    }
+    transaction.objectStore(STORE_NAMES.metadata).put({ key: "schemaVersion", value: 4 });
+  }
+
+  if (oldVersion < 5) {
+    if (!db.objectStoreNames.contains(STORE_NAMES.workspaceVault)) {
+      db.createObjectStore(STORE_NAMES.workspaceVault, { keyPath: "id" });
+    }
+    transaction.objectStore(STORE_NAMES.metadata).put({ key: "schemaVersion", value: 5 });
   }
 }
 
