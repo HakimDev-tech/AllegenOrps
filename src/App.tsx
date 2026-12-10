@@ -1,4 +1,4 @@
-import { getCurrentOperatorId } from "./infrastructure/persistence/operator-session";
+import { clearOperatorSession, getCurrentOperatorId, getOperatorSession } from "./infrastructure/persistence/operator-session";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ALLERGENS } from "./domain/allergens/catalog";
 import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
@@ -102,6 +102,7 @@ export function App({ database }: { database: IDBDatabase }) {
   const [allRecipes, setAllRecipes] = useState<RecipeRevision[]>([]);
   const [crossContacts, setCrossContacts] = useState<CrossContactRevision[]>([]);
   const mainRef = useRef<HTMLElement>(null);
+  const currentOperator = getOperatorSession();
 
   const ingredientRepo = useMemo(() => new IngredientRepository(database), [database]);
   const recipeRepo = useMemo(() => new RecipeRepository(database), [database]);
@@ -183,6 +184,8 @@ export function App({ database }: { database: IDBDatabase }) {
             {pendingReviewCount > 0 ? `${pendingReviewCount} pending review` : "Review queue clear"}
           </a>
           <a href="#data" className="masthead__action">Backup</a>
+          <span className="masthead__pill" title={currentOperator?.role}>{currentOperator?.displayName ?? "Operator"}</span>
+          <button type="button" className="masthead__action" onClick={() => { clearOperatorSession(); window.location.reload(); }}>Lock session</button>
         </div>
       </header>
 
