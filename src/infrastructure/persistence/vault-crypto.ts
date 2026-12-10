@@ -38,7 +38,7 @@ export async function deriveVaultKey(passphrase: string, salt: Uint8Array): Prom
     { name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS },
     material,
     { name: "AES-GCM", length: 256 },
-    false,
+    true,
     ["encrypt", "decrypt"]
   );
 }
@@ -71,11 +71,10 @@ export async function encryptVaultRecord<T>(id: string, value: T, key: CryptoKey
   requireCrypto();
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const material = await crypto.subtle.importKey("raw", await crypto.subtle.exportKey("raw", key), "PBKDF2", false, ["deriveKey"]);
-  const recordKey = await crypto.subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 1 },
-    material,
-    { name: "AES-GCM", length: 256 },
+  const recordKey = await crypto.subtle.importKey(
+    "raw",
+    await crypto.subtle.exportKey("raw", key),
+    { name: "AES-GCM" },
     false,
     ["encrypt", "decrypt"]
   );
@@ -94,11 +93,10 @@ export async function decryptVaultRecord<T>(envelope: VaultEnvelope, key: Crypto
       !envelope.id || unbase64(envelope.salt).length !== SALT_BYTES || unbase64(envelope.iv).length !== IV_BYTES) {
     throw new Error("Encrypted workspace record is malformed or unsupported.");
   }
-  const material = await crypto.subtle.importKey("raw", await crypto.subtle.exportKey("raw", key), "PBKDF2", false, ["deriveKey"]);
-  const recordKey = await crypto.subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", salt: unbase64(envelope.salt), iterations: 1 },
-    material,
-    { name: "AES-GCM", length: 256 },
+  const recordKey = await crypto.subtle.importKey(
+    "raw",
+    await crypto.subtle.exportKey("raw", key),
+    { name: "AES-GCM" },
     false,
     ["encrypt", "decrypt"]
   );
