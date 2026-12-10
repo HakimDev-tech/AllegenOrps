@@ -105,7 +105,7 @@ function normalizeLegacyBackup(input: unknown): unknown {
   const legacySchemaVersion = legacy.data.data.metadata.find(item => item.key === "schemaVersion");
   if (legacySchemaVersion?.value !== 2) return input;
   const metadata = legacy.data.data.metadata.map(item =>
-    item.key === "schemaVersion" ? { ...item, value: 3 } : item
+    item.key === "schemaVersion" ? { ...item, value: 4 } : item
   );
   return {
     ...legacy.data,
@@ -119,7 +119,12 @@ function normalizeLegacyBackup(input: unknown): unknown {
 }
 
 function parseBackup(input: unknown): WorkspaceBackup {
-  const envelope = backupSchemaV2.safeParse(normalizeLegacyBackup(input));
+  let normalized = normalizeLegacyBackup(input);
+  const current = backupSchemaV2.safeParse(normalized);
+  if (current.success && current.data.data.metadata.find(item => item.key === "schemaVersion")?.value === 3) {
+    normalized = { ...current.data, data: { ...current.data.data, metadata: current.data.data.metadata.map(item => item.key === "schemaVersion" ? { ...item, value: 4 } : item) } };
+  }
+  const envelope = backupSchemaV2.safeParse(normalized);
   if (!envelope.success) {
     throw new Error("Backup file is invalid or uses an unsupported format.");
   }
@@ -281,7 +286,7 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
 export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): Promise<BackupSummary> {
   const backup = parseBackup(input);
   const tx = createDurableWriteTransaction(db, [
-    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata, STORE_NAMES.auditChain
   ]);
   const completed = transactionResult(tx);
   const records: [string, readonly unknown[]][] = [
@@ -289,7 +294,8 @@ export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): P
     [STORE_NAMES.recipes, backup.data.recipeRevisions],
     [STORE_NAMES.crossContacts, backup.data.crossContactRevisions],
     [STORE_NAMES.audit, backup.data.auditEvents],
-    [STORE_NAMES.metadata, backup.data.metadata]
+    [STORE_NAMES.metadata, backup.data.metadata],
+    [STORE_NAMES.auditChain, []]
   ];
   for (const [name, values] of records) {
     const store = tx.objectStore(name);
@@ -297,6 +303,7 @@ export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): P
     for (const value of values) store.put(value);
   }
   await completed;
+  await initializeLegacyAuditChain(db);
   return {
     ingredientRevisions: backup.data.ingredientRevisions.length,
     recipeRevisions: backup.data.recipeRevisions.length,
