@@ -1,6 +1,12 @@
 import { useState, type ChangeEvent } from "react";
 import { StorageProtection } from "./StorageProtection";
 import {
+  decryptWorkspaceBackup,
+  downloadEncryptedWorkspaceBackup,
+  encryptWorkspaceBackup,
+  isEncryptedWorkspaceBackup
+} from "../../infrastructure/persistence/backup-encryption";
+import {
   createWorkspaceBackup,
   downloadWorkspaceBackup,
   restoreWorkspaceBackup,
@@ -25,15 +31,29 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [exportPassphrase, setExportPassphrase] = useState("");
+  const [exportPassphraseConfirmation, setExportPassphraseConfirmation] = useState("");
+  const [importPassphrase, setImportPassphrase] = useState("");
 
   async function handleExport() {
     if (busy) return;
+    if (exportPassphrase.length < 12) {
+      setError("Use a backup passphrase of at least 12 characters.");
+      return;
+    }
+    if (exportPassphrase !== exportPassphraseConfirmation) {
+      setError("The backup passphrase confirmation does not match.");
+      return;
+    }
     setBusy("export");
     setError(null);
     setMessage(null);
     try {
       const backup = await createWorkspaceBackup(database);
-      downloadWorkspaceBackup(backup);
+      const encrypted = await encryptWorkspaceBackup(backup, exportPassphrase);
+      downloadEncryptedWorkspaceBackup(encrypted, backup.exportedAt);
+      setExportPassphrase("");
+      setExportPassphraseConfirmation("");
       setMessage(
         `Backup generated: ${backup.data.ingredientRevisions.length} ingredient revisions, ${backup.data.recipeRevisions.length} recipe revisions, ${backup.data.crossContactRevisions.length} cross-contact revisions and ${backup.data.auditEvents.length} audit events.`
       );
@@ -58,6 +78,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
       return;
     }
     setSelectedFile(file);
+    setImportPassphrase("");
   }
 
   async function handleRestore() {
@@ -74,8 +95,12 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
       } catch {
         throw new Error("The selected file is not valid JSON.");
       }
-      const summary: BackupSummary = await restoreWorkspaceBackup(database, parsed);
+      const payload = isEncryptedWorkspaceBackup(parsed)
+        ? await decryptWorkspaceBackup(parsed, importPassphrase)
+        : parsed;
+      const summary: BackupSummary = await restoreWorkspaceBackup(database, payload);
       setSelectedFile(null);
+      setImportPassphrase("");
       onRestored();
       setMessage(
         `Restore complete: ${summary.ingredientRevisions} ingredient revisions, ${summary.recipeRevisions} recipe revisions, ${summary.crossContactRevisions} cross-contact revisions and ${summary.auditEvents} audit events restored.`
@@ -90,6 +115,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
   function cancelRestore() {
     if (busy) return;
     setSelectedFile(null);
+    setImportPassphrase("");
     setError(null);
   }
 
@@ -111,11 +137,16 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
 
       <section className="data-control__operations" aria-label="Workspace backup operations">
         <article className="data-control__operation data-control__operation--export">
-          <div className="data-control__operation-top"><span>01 / OUTBOUND</span><span className="data-control__operation-code">JSON · V2</span></div>
+          <div className="data-control__operation-top"><span>01 / OUTBOUND</span><span className="data-control__operation-code">AES-256-GCM · JSON</span></div>
           <div className="data-control__operation-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 4v17m-6-6 6 6 6-6M6 24v4h20v-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" strokeLinejoin="miter"/></svg></div>
           <h2>Create a workspace backup</h2>
-          <p>Package every ingredient, recipe and cross-contact revision, audit event and metadata record into one portable JSON file. The snapshot is validated before download.</p>
-          <div className="data-control__operation-foot"><span>MAX RESTORE SIZE <strong>25 MB</strong></span><button type="button" className="button button--primary" onClick={handleExport} disabled={busy !== null}>{busy === "export" ? "Preparing snapshot…" : "Download JSON backup"} <span aria-hidden="true">↓</span></button></div>
+          <p>Package every revision, audit event and metadata record in an authenticated encrypted JSON file. The snapshot is validated before encryption and download. The passphrase is never stored by the application.</p>
+          <div className="data-control__backup-fields">
+            <label>Backup passphrase<input type="password" autoComplete="new-password" value={exportPassphrase} onChange={event => setExportPassphrase(event.currentTarget.value)} minLength={12} placeholder="At least 12 characters" disabled={busy !== null} /></label>
+            <label>Confirm passphrase<input type="password" autoComplete="new-password" value={exportPassphraseConfirmation} onChange={event => setExportPassphraseConfirmation(event.currentTarget.value)} minLength={12} placeholder="Re-enter passphrase" disabled={busy !== null} /></label>
+            <p>Keep this passphrase separately. If it is lost, the encrypted backup cannot be recovered.</p>
+          </div>
+          <div className="data-control__operation-foot"><span>MAX BACKUP SIZE <strong>25 MB</strong></span><button type="button" className="button button--primary" onClick={handleExport} disabled={busy !== null}>{busy === "export" ? "Encrypting snapshot…" : "Download encrypted backup"} <span aria-hidden="true">↓</span></button></div>
         </article>
 
         <article className="data-control__operation data-control__operation--restore">
@@ -127,7 +158,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
             {busy === "import" ? "Restoring…" : "Choose a JSON backup"}
             <input type="file" accept=".json,application/json" onChange={handleFileSelection} disabled={busy !== null} />
           </label>
-          <div className="data-control__file-hint">Accepted format: AllergenOps JSON · England profile · up to 25 MB</div>
+          <div className="data-control__file-hint">Accepted format: encrypted AllergenOps JSON, plus compatible legacy plaintext backups · England profile · up to 25 MB</div>
         </article>
       </section>
 
@@ -139,6 +170,9 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
           <div className="data-control__selected-file"><span className="data-control__file-icon" aria-hidden="true">JSON</span><span><strong>{selectedFile.name}</strong><small>{formatBytes(selectedFile.size)} · selected file</small></span></div>
         </div>
         <div className="data-control__restore-warning" role="alert">
+          <label className="data-control__restore-passphrase">Backup passphrase (required for encrypted backups)
+            <input type="password" autoComplete="current-password" value={importPassphrase} onChange={event => setImportPassphrase(event.currentTarget.value)} placeholder="Enter the backup passphrase" disabled={busy !== null} />
+          </label>
           <strong>This operation replaces local data.</strong>
           <p>All current ingredient, recipe and cross-contact revisions, audit events and metadata in this browser workspace will be permanently replaced. This is not a merge and cannot be undone from inside AllergenOps.</p>
           <div className="data-control__restore-actions">
@@ -154,7 +188,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
           <article><span>01</span><div><strong>Local by default</strong><p>Workspace records remain in this browser profile. A downloaded backup must be stored separately from this device.</p></div></article>
           <article><span>02</span><div><strong>Replace, never merge</strong><p>Restore replaces the local records. It does not synchronize, reconcile or combine two workspaces.</p></div></article>
           <article><span>03</span><div><strong>Validated format</strong><p>Only supported AllergenOps backups for the England profile and compatible schema are accepted.</p></div></article>
-          <article><span>04</span><div><strong>Plaintext file</strong><p>Backup files are not encrypted. Store them securely and do not include customer medical or personal data.</p></div></article>
+          <article><span>04</span><div><strong>Encrypted export</strong><p>New backups use AES-256-GCM with a passphrase-derived key. Lost passphrases cannot be recovered; compatible older plaintext backups remain importable.</p></div></article>
           <article><span>05</span><div><strong>Audit limitations</strong><p>The local audit trail is not tamper-proof. A backup preserves recorded events, not proof that they were never modified.</p></div></article>
         </div>
       </section>
