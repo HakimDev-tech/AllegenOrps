@@ -173,6 +173,21 @@ export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
+export function normalizePersistenceError(error: unknown, fallback: string): Error {
+  const name = typeof error === "object" && error !== null && "name" in error
+    ? String((error as { name?: unknown }).name)
+    : "";
+  if (name === "QuotaExceededError") {
+    return new Error(
+      "Browser storage is full. The workspace could not be saved. Keep this session open, export an encrypted backup if possible, then free browser storage before retrying."
+    );
+  }
+  if (name === "SecurityError" || name === "NotAllowedError") {
+    return new Error("Browser storage access is blocked. Check this site's storage permissions and reopen AllergenOps.");
+  }
+  return error instanceof Error ? error : new Error(fallback);
+}
+
 export type WriteCommitHook = (database: IDBDatabase) => Promise<void>;
 let writeCommitHook: WriteCommitHook | null = null;
 let writeAdmissionClosed = false;
@@ -241,9 +256,9 @@ export function transactionResult(
     };
     transaction.onabort = () => {
       finish();
-      reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
+      reject(normalizePersistenceError(transaction.error, "IndexedDB transaction aborted."));
     };
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed."));
+    transaction.onerror = () => reject(normalizePersistenceError(transaction.error, "IndexedDB transaction failed."));
   });
 }
 
