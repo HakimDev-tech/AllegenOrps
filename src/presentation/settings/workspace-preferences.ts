@@ -12,11 +12,13 @@ export type InterfaceDensity = "comfortable" | "compact";
 export interface WorkspacePreferences {
   density: InterfaceDensity;
   startPage: WorkspaceStartPage;
+  operatorLabel: string;
 }
 
 export const DEFAULT_WORKSPACE_PREFERENCES: WorkspacePreferences = {
   density: "comfortable",
-  startPage: "overview"
+  startPage: "overview",
+  operatorLabel: "Local operator"
 };
 
 const STORAGE_KEY = "allergenops.workspace-preferences.v1";
@@ -36,7 +38,10 @@ export function readWorkspacePreferences(): WorkspacePreferences {
       density: candidate.density === "compact" ? "compact" : "comfortable",
       startPage: typeof candidate.startPage === "string" && START_PAGES.has(candidate.startPage as WorkspaceStartPage)
         ? candidate.startPage as WorkspaceStartPage
-        : "overview"
+        : "overview",
+      operatorLabel: typeof candidate.operatorLabel === "string" && candidate.operatorLabel.trim().length > 0
+        ? candidate.operatorLabel.trim().slice(0, 80)
+        : "Local operator"
     };
   } catch {
     return DEFAULT_WORKSPACE_PREFERENCES;
