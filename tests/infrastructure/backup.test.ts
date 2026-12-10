@@ -48,7 +48,12 @@ describe("workspace backup and restore", () => {
     return db;
   }
 
-  beforeEach(async () => {\n    setUnlockedVaultKey(await crypto.subtle.importKey("raw", new Uint8Array(32).fill(9), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]));\n  });\n\n  afterEach(async () => {\n    clearUnlockedVaultKey();
+  beforeEach(async () => {
+    setUnlockedVaultKey(await crypto.subtle.importKey("raw", new Uint8Array(32).fill(9), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]));
+  });
+
+  afterEach(async () => {
+    clearUnlockedVaultKey();
     for (const db of opened.splice(0)) closeDatabase(db);
     for (const name of names.splice(0)) await deleteDatabase(name);
   });
