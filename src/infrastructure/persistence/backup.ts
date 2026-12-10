@@ -105,7 +105,7 @@ function normalizeLegacyBackup(input: unknown): unknown {
   const legacySchemaVersion = legacy.data.data.metadata.find(item => item.key === "schemaVersion");
   if (legacySchemaVersion?.value !== 2) return input;
   const metadata = legacy.data.data.metadata.map(item =>
-    item.key === "schemaVersion" ? { ...item, value: 4 } : item
+    item.key === "schemaVersion" ? { ...item, value: 5 } : item
   );
   return {
     ...legacy.data,
@@ -121,8 +121,8 @@ function normalizeLegacyBackup(input: unknown): unknown {
 function parseBackup(input: unknown): WorkspaceBackup {
   let normalized = normalizeLegacyBackup(input);
   const current = backupSchemaV2.safeParse(normalized);
-  if (current.success && current.data.data.metadata.find(item => item.key === "schemaVersion")?.value === 3) {
-    normalized = { ...current.data, data: { ...current.data.data, metadata: current.data.data.metadata.map(item => item.key === "schemaVersion" ? { ...item, value: 4 } : item) } };
+  if (current.success && current.data.data.metadata.find(item => item.key === "schemaVersion")?.value === 3 || current.data.data.metadata.find(item => item.key === "schemaVersion")?.value === 4) {
+    normalized = { ...current.data, data: { ...current.data.data, metadata: current.data.data.metadata.map(item => item.key === "schemaVersion" ? { ...item, value: 5 } : item) } };
   }
   const envelope = backupSchemaV2.safeParse(normalized);
   if (!envelope.success) {
@@ -168,7 +168,7 @@ function parseBackup(input: unknown): WorkspaceBackup {
     throw new Error("Backup contains duplicate aggregate versions.");
   }
   const schemaMetadata = metadata.find(item => item.key === "schemaVersion");
-  if (schemaMetadata?.value !== 4) {
+  if (schemaMetadata?.value !== 5) {
     throw new Error("Backup is missing the supported IndexedDB schema version marker.");
   }
 
