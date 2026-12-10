@@ -57,3 +57,11 @@ The data-management interface uses a versioned, validated JSON backup adapter. E
 
 ## Cross-contact register
 Cross-contact records use their own IndexedDB object store and immutable revision lifecycle. A record may apply to the workspace or a stable recipe aggregate. Creation and successor transitions write a lifecycle audit event atomically. Only the latest revision may be revised, activated or retired; IndexedDB rechecks the expected source revision, status and aggregate version inside the write transaction. Activating requires declared controls, a responsible person, a review due date and explicit reviewer attribution. Editing an active record creates a REVIEW_REQUIRED successor. Cross-contact data is not consumed by the recipe allergen aggregation engine and never produces an automated risk score or safety guarantee.
+
+
+## Commercial hardening notes
+- Backup exports use AES-256-GCM with PBKDF2-HMAC-SHA-256 (310,000 iterations), a fresh random salt and IV per export. The passphrase is not persisted. Historical plaintext backups remain importable for compatibility.
+- This encryption applies only to exported backup files. Live IndexedDB records remain readable to anyone with access to the browser profile or developer tools; it is not encryption at rest.
+- IndexedDB business writes request strict transaction durability where supported and fall back to standard read-write transaction semantics when the browser rejects the durability option. This is not a guarantee against hardware failure, eviction or user deletion.
+- The local audit log remains mutable by a sufficiently privileged local user. It is operational traceability, not a tamper-proof or externally anchored evidentiary ledger.
+- Operator attribution, where configured, is self-declared; it is not authentication, authorization or proof of human identity.
