@@ -3,12 +3,12 @@ import { ALLERGENS } from "./domain/allergens/catalog";
 import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
 import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
-import { calculateRecipeRevision, submitRecipeForReview } from "./application/recipes/create-use-cases";
+import { calculateRecipeRevision } from "./application/recipes/create-use-cases";
+import { submitRecipe } from "./application/recipes/review-use-cases";
 import {
-  IndexedDbCrossContactRepository,
-  IndexedDbIngredientRepository,
-  IndexedDbRecipeRepository,
-  listCurrentRecords
+  CrossContactRepository,
+  IngredientRepository,
+  RecipeRepository
 } from "./infrastructure/persistence";
 import { CrossContactPage } from "./presentation/cross-contact/CrossContactPage";
 import { DataManagementPage } from "./presentation/data/DataManagementPage";
@@ -22,14 +22,28 @@ import { IngredientRecordDetails, RecipeRecordDetails } from "./presentation/rec
 import { RegistryToolbar } from "./presentation/registry/RegistryToolbar";
 import { filterRegistryRecords, type RegistrySort } from "./presentation/registry/registry-utils";
 import { ReviewQueue } from "./presentation/reviews/ReviewQueue";
+import "./presentation/styles.css";
 
 type RouteId = "overview" | "ingredients" | "recipes" | "reviews" | "cross-contact" | "exports" | "data";
 
 const ROUTES: readonly RouteId[] = ["overview", "ingredients", "recipes", "reviews", "cross-contact", "exports", "data"];
 
 function parseRoute(hash: string): RouteId {
-  const clean = hash.replace(/^#/, "");
+  const clean = hash.replace(/^#\/?/, "");
   return (ROUTES as readonly string[]).includes(clean) ? (clean as RouteId) : "overview";
+}
+
+function listCurrentRecords<T extends { version: number }>(
+  rows: readonly T[],
+  getAggregateId: (row: T) => string
+): T[] {
+  const latest = new Map<string, T>();
+  for (const row of rows) {
+    const key = getAggregateId(row);
+    const current = latest.get(key);
+    if (!current || row.version > current.version) latest.set(key, row);
+  }
+  return [...latest.values()];
 }
 
 function formatStatusLabel(status: string): string {
@@ -88,17 +102,17 @@ export function App({ database }: { database: IDBDatabase }) {
   const [crossContacts, setCrossContacts] = useState<CrossContactRevision[]>([]);
   const mainRef = useRef<HTMLElement>(null);
 
-  const ingredientRepo = useMemo(() => new IndexedDbIngredientRepository(database), [database]);
-  const recipeRepo = useMemo(() => new IndexedDbRecipeRepository(database), [database]);
-  const crossContactRepo = useMemo(() => new IndexedDbCrossContactRepository(database), [database]);
+  const ingredientRepo = useMemo(() => new IngredientRepository(database), [database]);
+  const recipeRepo = useMemo(() => new RecipeRepository(database), [database]);
+  const crossContactRepo = useMemo(() => new CrossContactRepository(database), [database]);
 
   const loadAll = useCallback(async () => {
     setLoadState(current => (current === "ready" ? "ready" : "loading"));
     setLoadError(null);
     try {
       const [ingredients, recipes, hazards] = await Promise.all([
-        ingredientRepo.listAllRevisions(),
-        recipeRepo.listAllRevisions(),
+        ingredientRepo.listAll(),
+        recipeRepo.listAll(),
         crossContactRepo.listAll()
       ]);
       setAllIngredients(ingredients);
@@ -131,6 +145,10 @@ export function App({ database }: { database: IDBDatabase }) {
   const currentRecipes = useMemo(
     () => listCurrentRecords(allRecipes, item => item.recipeId),
     [allRecipes]
+  );
+  const currentCrossContacts = useMemo(
+    () => listCurrentRecords(crossContacts, item => item.recordId),
+    [crossContacts]
   );
 
   const pendingIngredientReviews = useMemo(
@@ -197,7 +215,7 @@ export function App({ database }: { database: IDBDatabase }) {
               </a>
               <a href="#cross-contact" className={`rail-link ${route === "cross-contact" ? "rail-link--active" : ""}`} aria-current={route === "cross-contact" ? "page" : undefined}>
                 <span className="rail-link__left"><NavIcon route="cross-contact" /><span>Cross-contact</span></span>
-                <span className="rail-link__badge">{crossContacts.filter(item => item.status === "ACTIVE").length}</span>
+                <span className="rail-link__badge">{currentCrossContacts.filter(item => item.status === "ACTIVE").length}</span>
               </a>
             </nav>
           </div>
@@ -240,7 +258,7 @@ export function App({ database }: { database: IDBDatabase }) {
             <OverviewPage
               ingredients={currentIngredients}
               recipes={currentRecipes}
-              crossContacts={crossContacts}
+              crossContacts={currentCrossContacts}
             />
           )}
 
@@ -283,6 +301,7 @@ export function App({ database }: { database: IDBDatabase }) {
               records={crossContacts}
               recipes={currentRecipes}
               repository={crossContactRepo}
+              recipeRepository={recipeRepo}
               onChanged={() => void loadAll()}
             />
           )}
@@ -533,8 +552,8 @@ function IngredientsPage({
   currentIngredients: IngredientRevision[];
   allIngredients: IngredientRevision[];
   currentRecipes: RecipeRevision[];
-  ingredientRepo: IndexedDbIngredientRepository;
-  recipeRepo: IndexedDbRecipeRepository;
+  ingredientRepo: IngredientRepository;
+  recipeRepo: RecipeRepository;
   onChanged: () => void;
 }) {
   const [creating, setCreating] = useState(false);
@@ -543,7 +562,7 @@ function IngredientsPage({
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
-  const [sort, setSort] = useState<RegistrySort>("NAME_ASC");
+  const [sort, setSort] = useState<RegistrySort>("name-asc");
 
   const filtered = useMemo(
     () =>
@@ -563,7 +582,7 @@ function IngredientsPage({
   );
 
   const inspected = inspectingId ? currentIngredients.find(item => item.id === inspectingId) ?? null : null;
-  const activeFilter = Boolean(query.trim()) || status !== "ALL" || sort !== "NAME_ASC";
+  const activeFilter = Boolean(query.trim()) || status !== "ALL" || sort !== "name-asc";
 
   return (
     <>
@@ -654,7 +673,7 @@ function IngredientsPage({
         onReset={() => {
           setQuery("");
           setStatus("ALL");
-          setSort("NAME_ASC");
+          setSort("name-asc");
         }}
       />
 
@@ -744,8 +763,8 @@ function RecipesPage({
   allRecipes: RecipeRevision[];
   currentIngredients: IngredientRevision[];
   allIngredients: IngredientRevision[];
-  ingredientRepo: IndexedDbIngredientRepository;
-  recipeRepo: IndexedDbRecipeRepository;
+  ingredientRepo: IngredientRepository;
+  recipeRepo: RecipeRepository;
   onChanged: () => void;
 }) {
   const [creating, setCreating] = useState(false);
@@ -757,7 +776,7 @@ function RecipesPage({
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
-  const [sort, setSort] = useState<RegistrySort>("NAME_ASC");
+  const [sort, setSort] = useState<RegistrySort>("name-asc");
 
   const filtered = useMemo(
     () =>
@@ -778,7 +797,7 @@ function RecipesPage({
 
   const resultsRecipe = viewingResultsId ? currentRecipes.find(item => item.id === viewingResultsId) ?? null : null;
   const inspectedRecipe = inspectingId ? currentRecipes.find(item => item.id === inspectingId) ?? null : null;
-  const activeFilter = Boolean(query.trim()) || status !== "ALL" || sort !== "NAME_ASC";
+  const activeFilter = Boolean(query.trim()) || status !== "ALL" || sort !== "name-asc";
 
   async function handleCalculate(recipe: RecipeRevision) {
     setBusyId(recipe.id);
@@ -787,11 +806,11 @@ function RecipesPage({
       const nextId = crypto.randomUUID();
       await calculateRecipeRevision(
         {
-          recipeRevisionId: recipe.id,
+          revisionId: recipe.id,
           newRevisionId: nextId,
           actorId: "local-operator",
           eventId: crypto.randomUUID(),
-          createdAt: new Date().toISOString()
+          calculatedAt: new Date().toISOString()
         },
         { ingredients: ingredientRepo, recipes: recipeRepo }
       );
@@ -808,14 +827,13 @@ function RecipesPage({
     setBusyId(recipe.id);
     setActionError(null);
     try {
-      await submitRecipeForReview(
+      await submitRecipe(
         {
-          recipeRevisionId: recipe.id,
-          actorId: "local-operator",
-          eventId: crypto.randomUUID(),
-          createdAt: new Date().toISOString()
+          revisionId: recipe.id,
+          actor: { reviewerId: "local-operator", reviewedAt: new Date().toISOString() },
+          eventId: crypto.randomUUID()
         },
-        { recipes: recipeRepo }
+        { ingredients: ingredientRepo, recipes: recipeRepo }
       );
       onChanged();
     } catch (cause) {
@@ -925,7 +943,7 @@ function RecipesPage({
           { value: "REVIEW_REQUIRED", label: "Review required" },
           { value: "DRAFT", label: "Draft" },
           { value: "REJECTED", label: "Rejected" },
-          { value: "ARCHIVED", label: "Archived" }
+          { value: "SUPERSEDED", label: "Superseded" }
         ]}
         onStatusChange={setStatus}
         sort={sort}
@@ -941,7 +959,7 @@ function RecipesPage({
         onReset={() => {
           setQuery("");
           setStatus("ALL");
-          setSort("NAME_ASC");
+          setSort("name-asc");
         }}
       />
 
@@ -1027,18 +1045,20 @@ function RecipesPage({
                             {isBusy ? "Submitting…" : "Submit review"}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          className="btn btn--secondary btn--sm"
-                          onClick={() => {
-                            setCreating(false);
-                            setViewingResultsId(null);
-                            setInspectingId(null);
-                            setRevising(item);
-                          }}
-                        >
-                          New revision
-                        </button>
+                        {item.status !== "REVIEW_REQUIRED" && item.status !== "SUPERSEDED" && (
+                          <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
+                            onClick={() => {
+                              setCreating(false);
+                              setViewingResultsId(null);
+                              setInspectingId(null);
+                              setRevising(item);
+                            }}
+                          >
+                            New revision
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1051,3 +1071,5 @@ function RecipesPage({
     </>
   );
 }
+
+export default App;

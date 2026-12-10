@@ -62,9 +62,11 @@ export function RegistryToolbar({
           <label className="field" htmlFor={`${id}-sort`}>
             <span>Sort order</span>
             <select id={`${id}-sort`} value={sort} onChange={event => onSortChange(event.target.value as RegistrySort)}>
-              <option value="NAME_ASC">Name (A–Z)</option>
-              <option value="UPDATED_DESC">Newest revision</option>
-              <option value="STATUS">Status</option>
+              <option value="name-asc">Name (A–Z)</option>
+              <option value="name-desc">Name (Z–A)</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="status">Status</option>
             </select>
           </label>
 

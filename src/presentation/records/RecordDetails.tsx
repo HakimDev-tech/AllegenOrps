@@ -62,12 +62,12 @@ export function IngredientRecordDetails({
           <strong>{formatDateTime(ingredient.createdAt)}</strong>
         </div>
         <div className="dossier-panel__item">
-          <span>Verified by</span>
-          <strong>{ingredient.verifiedBy ?? "Pending verification"}</strong>
+          <span>Verified at</span>
+          <strong>{ingredient.verifiedAt ? formatDateTime(ingredient.verifiedAt) : "Pending verification"}</strong>
         </div>
         <div className="dossier-panel__item">
-          <span>Verified at</span>
-          <strong>{formatDateTime(ingredient.verifiedAt)}</strong>
+          <span>Stable ingredient ID</span>
+          <code>{ingredient.ingredientId}</code>
         </div>
       </div>
 
@@ -116,7 +116,7 @@ export function IngredientRecordDetails({
               </div>
               <div className="history-item__meta">
                 Recorded {formatDateTime(rev.createdAt)}
-                {rev.verifiedBy ? ` · Verified by ${rev.verifiedBy}` : ""}
+                {rev.verifiedAt ? ` · Verified ${formatDateTime(rev.verifiedAt)}` : ""}
               </div>
             </div>
           ))}
@@ -161,12 +161,12 @@ export function RecipeRecordDetails({
           <strong>{formatDateTime(recipe.createdAt)}</strong>
         </div>
         <div className="dossier-panel__item">
-          <span>Approved by</span>
-          <strong>{recipe.approvedBy ?? "Not approved"}</strong>
+          <span>Stable recipe ID</span>
+          <code>{recipe.recipeId}</code>
         </div>
         <div className="dossier-panel__item">
-          <span>Approved at</span>
-          <strong>{formatDateTime(recipe.approvedAt)}</strong>
+          <span>Revision ID</span>
+          <code>{recipe.id}</code>
         </div>
       </div>
 
@@ -211,7 +211,6 @@ export function RecipeRecordDetails({
               </div>
               <div className="history-item__meta">
                 Recorded {formatDateTime(rev.createdAt)}
-                {rev.approvedBy ? ` · Approved by ${rev.approvedBy}` : ""}
               </div>
             </div>
           ))}

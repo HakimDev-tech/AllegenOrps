@@ -8,7 +8,7 @@ import {
   buildCrossContactRows,
   buildIngredientMatrixRows,
   buildRecipeMatrixRows,
-  downloadCsv
+  toCsv
 } from "./export-utils";
 
 function escapeHtml(value: string): string {
@@ -18,6 +18,18 @@ function escapeHtml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+function downloadCsv(filename: string, rows: ReturnType<typeof buildRecipeMatrixRows>): void {
+  const blob = new Blob(["\uFEFF", toCsv(rows)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function printRecipeMatrix(
@@ -95,13 +107,13 @@ export function ExportCenterPage({
 }: {
   ingredients: IngredientRevision[];
   recipes: RecipeRevision[];
-  crossContacts: CrossContactRecordCompat[];
+  crossContacts: CrossContactRevision[];
 }) {
-  const [selectedRecipeId, setSelectedRecipeId] = useState(recipes[0]?.id ?? "");
+  const exportableRecipes = recipes.filter(item => item.status !== "SUPERSEDED");
+  const [selectedRecipeId, setSelectedRecipeId] = useState(exportableRecipes[0]?.id ?? "");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const exportableRecipes = recipes.filter(item => item.status !== "SUPERSEDED");
   const selectedRecipe = exportableRecipes.find(item => item.id === selectedRecipeId) ?? exportableRecipes[0] ?? null;
 
   function runExport(action: () => void, successText: string) {
@@ -230,7 +242,7 @@ export function ExportCenterPage({
               type="button"
               className="btn btn--secondary"
               disabled={crossContacts.length === 0}
-              onClick={() => runExport(() => downloadCsv("allergenops-cross-contact-register.csv", buildCrossContactRows(crossContacts, recipes)), "Cross-contact register CSV downloaded.")}
+              onClick={() => runExport(() => downloadCsv("allergenops-cross-contact-register.csv", buildCrossContactRows(crossContacts)), "Cross-contact register CSV downloaded.")}
             >
               Download cross-contact CSV
             </button>
@@ -240,5 +252,3 @@ export function ExportCenterPage({
     </>
   );
 }
-
-type CrossContactRecordCompat = CrossContactRevision;

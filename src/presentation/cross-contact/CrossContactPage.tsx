@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { ALLERGENS, type AllergenId } from "../../domain/allergens/catalog";
 import type {
   CrossContactAllergenScope,
+  CrossContactDraft,
   CrossContactRevision,
   CrossContactScope,
   CrossContactSource,
@@ -11,10 +12,9 @@ import {
   activateCrossContactRecord,
   createCrossContactRecord,
   retireCrossContactRecord,
-  reviseCrossContactRecord,
-  type CrossContactDraft
+  reviseCrossContactRecord
 } from "../../application/cross-contact/use-cases";
-import type { CrossContactRepository } from "../../infrastructure/persistence";
+import type { CrossContactRepository, RecipeRepository } from "../../infrastructure/persistence";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
 import { RegistryToolbar } from "../registry/RegistryToolbar";
 import { filterRegistryRecords, type RegistrySort } from "../registry/registry-utils";
@@ -60,12 +60,13 @@ export function CrossContactPage({
   records,
   recipes,
   repository,
+  recipeRepository,
   onChanged
 }: {
   records: CrossContactRevision[];
   recipes: RecipeRevision[];
   repository: CrossContactRepository;
-  recipeRepository?: unknown;
+  recipeRepository: RecipeRepository;
   onChanged: () => void;
 }) {
   const [editing, setEditing] = useState<CrossContactRevision | null>(null);
@@ -77,7 +78,7 @@ export function CrossContactPage({
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
-  const [sort, setSort] = useState<RegistrySort>("NAME_ASC");
+  const [sort, setSort] = useState<RegistrySort>("name-asc");
 
   const current = useMemo(() => latestRecords(records), [records]);
   const filtered = useMemo(
@@ -94,7 +95,7 @@ export function CrossContactPage({
     [current, query, status, sort]
   );
 
-  const activeFilter = Boolean(query.trim()) || status !== "ALL" || sort !== "NAME_ASC";
+  const activeFilter = Boolean(query.trim()) || status !== "ALL" || sort !== "name-asc";
 
   async function activate(record: CrossContactRevision) {
     if (busyId) return;
@@ -110,7 +111,7 @@ export function CrossContactPage({
           eventId: crypto.randomUUID(),
           reviewedAt: new Date().toISOString()
         },
-        { crossContacts: repository }
+        { crossContacts: repository, recipes: recipeRepository }
       );
       setNotice(`Cross-contact record "${record.title}" activated.`);
       onChanged();
@@ -135,7 +136,7 @@ export function CrossContactPage({
           eventId: crypto.randomUUID(),
           retiredAt: new Date().toISOString()
         },
-        { crossContacts: repository }
+        { crossContacts: repository, recipes: recipeRepository }
       );
       setConfirmRetireId(null);
       setNotice(`Cross-contact record "${record.title}" retired. History preserved.`);
@@ -184,6 +185,7 @@ export function CrossContactPage({
           source={editing}
           recipes={recipes}
           repository={repository}
+          recipeRepository={recipeRepository}
           onCancel={() => {
             setCreating(false);
             setEditing(null);
@@ -222,7 +224,7 @@ export function CrossContactPage({
         onReset={() => {
           setQuery("");
           setStatus("ALL");
-          setSort("NAME_ASC");
+          setSort("name-asc");
         }}
       />
 
@@ -354,12 +356,14 @@ function CrossContactForm({
   source,
   recipes,
   repository,
+  recipeRepository,
   onCancel,
   onSaved
 }: {
   source: CrossContactRevision | null;
   recipes: RecipeRevision[];
   repository: CrossContactRepository;
+  recipeRepository: RecipeRepository;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -369,8 +373,8 @@ function CrossContactForm({
   const [stage, setStage] = useState<CrossContactStage>(source?.stage ?? "PREPARATION");
   const [origin, setOrigin] = useState<CrossContactSource>(source?.source ?? "SHARED_EQUIPMENT");
   const [location, setLocation] = useState(source?.location ?? "");
-  const [allergenScope, setAllergenScope] = useState<CrossContactAllergenScope>(source?.allergenScope ?? "UNKNOWN");
-  const [allergenIds, setAllergenIds] = useState<AllergenId[]>([...(source?.allergenIds ?? [])]);
+  const [allergenScope, setAllergenScope] = useState<CrossContactAllergenScope>(source?.allergenScope ?? "SPECIFIC");
+  const [allergenIds, setAllergenIds] = useState<AllergenId[]>(source?.allergenIds ? [...source.allergenIds] : []);
   const [scenario, setScenario] = useState(source?.scenario ?? "");
   const [controlMeasures, setControlMeasures] = useState(source?.controlMeasures ?? "");
   const [responsiblePerson, setResponsiblePerson] = useState(source?.responsiblePerson ?? "");
@@ -417,7 +421,7 @@ function CrossContactForm({
             eventId: crypto.randomUUID(),
             createdAt: now
           },
-          { crossContacts: repository }
+          { crossContacts: repository, recipes: recipeRepository }
         );
       } else {
         const revision: CrossContactRevision = {
@@ -434,7 +438,7 @@ function CrossContactForm({
             actorId: "local-operator",
             eventId: crypto.randomUUID()
           },
-          { crossContacts: repository }
+          { crossContacts: repository, recipes: recipeRepository }
         );
       }
       onSaved();
@@ -463,7 +467,7 @@ function CrossContactForm({
               <span>Recipe *</span>
               <select required value={recipeId} onChange={event => setRecipeId(event.target.value)}>
                 <option value="">Select recipe</option>
-                {recipes.map(item => <option key={item.recipeId} value={item.recipeId}>{item.name} · v{item.version}</option>)}
+                {recipes.filter(item => item.status !== "SUPERSEDED").map(item => <option key={item.recipeId} value={item.recipeId}>{item.name} · v{item.version}</option>)}
               </select>
             </label>
           )}

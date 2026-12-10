@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { RecipeLine, RecipeRevision } from "../../domain/recipes/recipe";
-import { RECIPE_CALCULATION_VERSION } from "../../domain/recipes/aggregate-allergens";
-import { createRecipeRevision } from "../../application/recipes/create-use-cases";
+import { reviseRecipeRevision } from "../../application/recipes/create-use-cases";
 import type { IngredientRepository, RecipeRepository } from "../../infrastructure/persistence";
 
 type LineDraft =
@@ -35,7 +34,7 @@ export function RecipeRevisionForm({
   recipes: RecipeRevision[];
   ingredientRepository: IngredientRepository;
   recipeRepository: RecipeRepository;
-  onSaved: () => void;
+  onSaved: (revision: RecipeRevision) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(source.name);
@@ -75,47 +74,41 @@ export function RecipeRevisionForm({
     const parsedLines: RecipeLine[] = [];
     for (const line of lines) {
       const quantity = Number(line.quantity);
-      if (!Number.isFinite(quantity) || quantity <= 0 || !line.unit.trim()) {
-        setError("Every component needs a positive quantity and a unit.");
+      const unit = line.unit.trim();
+      if (!Number.isFinite(quantity) || quantity <= 0 || !unit) {
+        setError("Every recipe component needs a positive quantity and unit.");
         return;
       }
       if (line.kind === "INGREDIENT") {
         if (!line.ingredientRevisionId) {
-          setError("Select an ingredient for every ingredient component.");
+          setError("Select an ingredient for every ingredient line.");
           return;
         }
-        parsedLines.push({ kind: "INGREDIENT", ingredientRevisionId: line.ingredientRevisionId, quantity, unit: line.unit.trim() });
+        parsedLines.push({ kind: "INGREDIENT", ingredientRevisionId: line.ingredientRevisionId, quantity, unit });
       } else {
         if (!line.recipeRevisionId) {
-          setError("Select a sub-recipe for every sub-recipe component.");
+          setError("Select an approved sub-recipe for every sub-recipe line.");
           return;
         }
-        parsedLines.push({ kind: "SUB_RECIPE", recipeRevisionId: line.recipeRevisionId, quantity, unit: line.unit.trim() });
+        parsedLines.push({ kind: "SUB_RECIPE", recipeRevisionId: line.recipeRevisionId, quantity, unit });
       }
     }
 
     setSaving(true);
     try {
-      await createRecipeRevision(
+      const revision = await reviseRecipeRevision(
         {
-          revision: {
-            id: crypto.randomUUID(),
-            recipeId: source.recipeId,
-            version: source.version + 1,
-            name: name.trim(),
-            lines: parsedLines,
-            status: "DRAFT",
-            calculatedAssertions: [],
-            calculationVersion: RECIPE_CALCULATION_VERSION,
-            previousRevisionId: source.id,
-            createdAt: new Date().toISOString()
-          },
+          sourceRevisionId: source.id,
+          newRevisionId: crypto.randomUUID(),
+          name: name.trim(),
+          lines: parsedLines,
           actorId: "local-operator",
-          eventId: crypto.randomUUID()
+          eventId: crypto.randomUUID(),
+          createdAt: new Date().toISOString()
         },
         { ingredients: ingredientRepository, recipes: recipeRepository }
       );
-      onSaved();
+      onSaved(revision);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save recipe revision.");
     } finally {
