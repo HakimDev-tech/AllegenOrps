@@ -1,4 +1,6 @@
 import { clearOperatorSession, getCurrentOperatorId, getOperatorSession } from "./infrastructure/persistence/operator-session";
+import { clearUnlockedVaultKey } from "./infrastructure/persistence/vault-keyring";
+import { lockUnlockedWorkspaceDatabase } from "./infrastructure/persistence/vault-runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ALLERGENS } from "./domain/allergens/catalog";
 import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
@@ -185,7 +187,7 @@ export function App({ database, securityDatabase }: { database: IDBDatabase; sec
           </a>
           <a href="#data" className="masthead__action">Backup</a>
           <span className="masthead__pill" title={currentOperator?.role}>{currentOperator?.displayName ?? "Operator"}</span>
-          <button type="button" className="masthead__action" onClick={() => { clearOperatorSession(); window.location.reload(); }}>Lock session</button>
+          <button type="button" className="masthead__action" onClick={() => { void lockUnlockedWorkspaceDatabase().finally(() => { clearOperatorSession(); clearUnlockedVaultKey(); window.location.reload(); }); }}>Lock session</button>
         </div>
       </header>
 
