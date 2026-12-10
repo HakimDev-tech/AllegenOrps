@@ -33,6 +33,40 @@ export function appendPreparedAuditEntry(tx: IDBTransaction, prepared: PreparedA
     add.onsuccess = () => metadata.put({ key: "auditChainHead", value: { hash: prepared.entry.hash, sequence: prepared.entry.sequence } });
   };
 }
+export async function buildAuditChainForRestore(
+  events: readonly { id: string; occurredAt?: string }[]
+): Promise<{ entries: AuditChainEntry[]; head: { hash: string; sequence: number } | null }> {
+  const ordered = [...events].sort((a, b) =>
+    (a.occurredAt ?? "").localeCompare(b.occurredAt ?? "") || a.id.localeCompare(b.id)
+  );
+  const key = getUnlockedVaultKey();
+  const entries: AuditChainEntry[] = [];
+  let previousHash = ZERO_HASH;
+
+  for (let index = 0; index < ordered.length; index += 1) {
+    const event = ordered[index];
+    const entry: AuditChainEntry = {
+      sequence: index + 1,
+      keyVersion: 2,
+      eventId: event.id,
+      previousHash,
+      hash: "",
+      canonicalEvent: canonicalize(event),
+      recordedAt: new Date().toISOString()
+    };
+    entry.hash = await hmacAuditPayload(signedPayload(entry), key);
+    entries.push(entry);
+    previousHash = entry.hash;
+  }
+
+  return {
+    entries,
+    head: entries.length
+      ? { hash: entries[entries.length - 1].hash, sequence: entries.length }
+      : null
+  };
+}
+
 export async function initializeLegacyAuditChain(db: IDBDatabase): Promise<void> {
   const read = db.transaction([STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata], "readonly"); const readCompleted = transactionResult(read);
   const [events, chainCount, headRecord] = await Promise.all([
