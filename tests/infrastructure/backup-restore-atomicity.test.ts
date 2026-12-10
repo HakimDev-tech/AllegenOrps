@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { closeDatabase, openAllergenOpsDatabase, STORE_NAMES, transactionResult } from "../../src/infrastructure/persistence/database";
 import { createWorkspaceBackup, restoreWorkspaceBackup } from "../../src/infrastructure/persistence/backup";
 import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
+import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
+import { IngredientRepository } from "../../src/infrastructure/persistence/repositories";
 
 describe("workspace restore atomicity", () => {
   const names: string[] = [];
@@ -36,6 +38,28 @@ describe("workspace restore atomicity", () => {
       "raw", new Uint8Array(32).fill(31), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]
     );
     setUnlockedVaultKey(seedKey);
+    const ingredient = {
+      id: crypto.randomUUID(),
+      ingredientId: crypto.randomUUID(),
+      version: 1,
+      name: "Restore fixture",
+      composition: "Test ingredient",
+      status: "UNVERIFIED" as const,
+      evidenceIds: [],
+      createdAt: "2026-12-10T10:00:00.000Z",
+      assertions: ALLERGEN_IDS.map(allergenId => ({ allergenId, state: "UNKNOWN" as const }))
+    };
+    await new IngredientRepository(source).save(ingredient);
+    const event = {
+      id: crypto.randomUUID(),
+      type: "INGREDIENT_CREATED" as const,
+      revisionId: ingredient.id,
+      reviewerId: "operator-test",
+      occurredAt: "2026-12-10T10:00:00.000Z"
+    };
+    const eventWrite = source.transaction(STORE_NAMES.audit, "readwrite");
+    eventWrite.objectStore(STORE_NAMES.audit).add(event);
+    await transactionResult(eventWrite);
 
     const metadataWrite = target.transaction(STORE_NAMES.metadata, "readwrite");
     metadataWrite.objectStore(STORE_NAMES.metadata).put({ key: "restoreSentinel", value: "preserve-me" });
