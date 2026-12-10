@@ -1,0 +1,44 @@
+name: Product feedback
+description: Record a workflow problem or improvement proposal for internal review.
+title: "[Feedback]: "
+labels: ["feedback", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the operational problem, not a preferred implementation. Do not include personal data, customer details, supplier specifications or workspace backups.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and affected workflow
+      description: What task is difficult, unsafe, unclear or unnecessarily slow?
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current workaround
+      description: How is the task handled today?
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Frequency and operational impact
+      description: Who is affected, how often, and what is the consequence?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Supporting evidence
+      description: Use synthetic examples, redacted screenshots or observed task results only.
+    validations:
+      required: false
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: V1 scope check
+      options:
+        - label: This proposal does not require cloud sync, AI inference, PPDS label generation, stock/sales management or automatic approval.
+          required: true

@@ -1,0 +1,1 @@
+Ingredient domain module.
