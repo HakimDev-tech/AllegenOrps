@@ -22,3 +22,9 @@ export function requireOperator(): OperatorIdentity {
 export function getCurrentOperatorId(): string {
   return requireOperator().id;
 }
+
+export function requireOperatorRole(...roles: OperatorIdentity["role"][]): OperatorIdentity {
+  const operator = requireOperator();
+  if (!roles.includes(operator.role)) throw new Error("Your local operator role does not permit this action.");
+  return operator;
+}
