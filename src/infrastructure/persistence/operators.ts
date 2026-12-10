@@ -153,9 +153,33 @@ export async function authenticateOperator(
   const vaultKey = await unwrapVaultKey(operator, password);
   const write = db.transaction(STORE_NAMES.operators, "readwrite");
   const writeCompleted = transactionResult(write);
-  write.objectStore(STORE_NAMES.operators).put({ ...operator, lastLoginAt: new Date().toISOString() });
-  await writeCompleted;
-  return { operator: toIdentity(operator), vaultKey };
+  const store = write.objectStore(STORE_NAMES.operators);
+  const currentRequest = store.get(operator.id);
+  let authenticationInvalidated = false;
+  let authenticatedRecord: LocalOperator | null = null;
+  currentRequest.onsuccess = () => {
+    const current = currentRequest.result as LocalOperator | undefined;
+    if (!current || current.disabled ||
+        current.passwordSalt !== operator.passwordSalt ||
+        current.passwordHash !== operator.passwordHash ||
+        current.vaultSalt !== operator.vaultSalt ||
+        current.vaultIv !== operator.vaultIv ||
+        current.wrappedVaultKey !== operator.wrappedVaultKey) {
+      authenticationInvalidated = true;
+      write.abort();
+      return;
+    }
+    authenticatedRecord = { ...current, lastLoginAt: new Date().toISOString() };
+    store.put(authenticatedRecord);
+  };
+  try {
+    await writeCompleted;
+  } catch (error) {
+    if (authenticationInvalidated) throw new Error("Invalid username or password.");
+    throw error;
+  }
+  if (!authenticatedRecord) throw new Error("Invalid username or password.");
+  return { operator: toIdentity(authenticatedRecord), vaultKey };
 }
 
 export async function listOperators(db: IDBDatabase): Promise<OperatorIdentity[]> {
@@ -197,19 +221,31 @@ export async function setOperatorDisabled(
 ): Promise<void> {
   if (actor.role !== "ADMIN" || actor.disabled) throw new Error("Only an active local administrator can change operator access.");
   if (actor.id === operatorId && disabled) throw new Error("An administrator cannot disable their own active account.");
-  const read = db.transaction(STORE_NAMES.operators, "readonly");
-  const readCompleted = transactionResult(read);
-  const target = await requestResult(read.objectStore(STORE_NAMES.operators).get(operatorId)) as LocalOperator | undefined;
-  await readCompleted;
-  if (!target) throw new Error("Operator account not found.");
-  if (target.role === "ADMIN" && disabled) {
-    const all = await listOperators(db);
-    if (!all.some(item => item.id !== operatorId && item.role === "ADMIN" && !item.disabled)) {
-      throw new Error("The last administrator account cannot be disabled.");
-    }
-  }
   const write = db.transaction(STORE_NAMES.operators, "readwrite");
   const completed = transactionResult(write);
-  write.objectStore(STORE_NAMES.operators).put({ ...target, disabled });
-  await completed;
+  const store = write.objectStore(STORE_NAMES.operators);
+  const allRequest = store.getAll();
+  let failure: string | null = null;
+  allRequest.onsuccess = () => {
+    const all = allRequest.result as LocalOperator[];
+    const target = all.find(item => item.id === operatorId);
+    if (!target) {
+      failure = "Operator account not found.";
+      write.abort();
+      return;
+    }
+    if (target.role === "ADMIN" && disabled &&
+        !all.some(item => item.id !== operatorId && item.role === "ADMIN" && !item.disabled)) {
+      failure = "The last administrator account cannot be disabled.";
+      write.abort();
+      return;
+    }
+    store.put({ ...target, disabled });
+  };
+  try {
+    await completed;
+  } catch (error) {
+    if (failure) throw new Error(failure);
+    throw error;
+  }
 }
