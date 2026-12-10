@@ -1,7 +1,12 @@
 import { useState, type ChangeEvent } from "react";
 import {
+  decryptWorkspaceBackup,
+  downloadEncryptedWorkspaceBackup,
+  encryptWorkspaceBackup,
+  isEncryptedWorkspaceBackup
+} from "../../infrastructure/persistence/backup-encryption";
+import {
   createWorkspaceBackup,
-  downloadWorkspaceBackup,
   restoreWorkspaceBackup,
   type BackupSummary
 } from "../../infrastructure/persistence/backup";
@@ -24,8 +29,11 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
     setError(null);
     setMessage(null);
     try {
+      const passphrase = window.prompt("Set a backup passphrase (minimum 12 characters). It is not stored by AllergenOps. If lost, this backup cannot be recovered.");
+      if (passphrase === null) return;
       const backup = await createWorkspaceBackup(database);
-      downloadWorkspaceBackup(backup);
+      const encrypted = await encryptWorkspaceBackup(backup, passphrase);
+      downloadEncryptedWorkspaceBackup(encrypted, backup.exportedAt);
       setMessage(
         `Backup generated: ${backup.data.ingredientRevisions.length} ingredient revisions, ${backup.data.recipeRevisions.length} recipe revisions, ${backup.data.crossContactRevisions.length} cross-contact revisions and ${backup.data.auditEvents.length} audit events.`
       );
@@ -66,6 +74,11 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
       } catch {
         throw new Error("The selected file is not valid JSON.");
       }
+      if (isEncryptedWorkspaceBackup(parsed)) {
+        const passphrase = window.prompt("Enter the passphrase used to encrypt this backup.");
+        if (passphrase === null) return;
+        parsed = await decryptWorkspaceBackup(parsed, passphrase);
+      }
       const summary: BackupSummary = await restoreWorkspaceBackup(database, parsed);
       onRestored();
       setMessage(
@@ -85,7 +98,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
           <div className="dossier-header__eyebrow">LOCAL STORAGE & PORTABLE BACKUP VAULT</div>
           <h1 className="dossier-header__title">Backup & restore</h1>
           <p className="dossier-header__desc">
-            Export a portable JSON copy of this local IndexedDB workspace or restore a previously validated backup file.
+            Export an encrypted, portable copy of this local IndexedDB workspace or restore a previously validated backup file.
           </p>
         </div>
       </header>
@@ -99,7 +112,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
             <div className="dossier-header__eyebrow">01 / EXPORT SNAPSHOT</div>
             <h2>Create workspace backup</h2>
             <p style={{ marginTop: "6px", fontSize: "14px", color: "var(--ink-secondary)" }}>
-              Download a JSON snapshot containing every ingredient, recipe, and cross-contact revision, audit event, and metadata record. Validated before download.
+              Download an AES-256-GCM encrypted snapshot of every ingredient, recipe, and cross-contact revision, audit event, and metadata record. Validated before encryption.
             </p>
           </div>
           <div className="vault-stats">
@@ -149,7 +162,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
           <li>Workspace records remain in this browser profile. Export and store backups separately from this device.</li>
           <li>Restore replaces the current local records; it does not merge or synchronize workspaces.</li>
           <li>Only validated AllergenOps backups for the England profile and supported schema are accepted.</li>
-          <li>Backup files are not encrypted. Store them securely and do not include customer medical or personal data.</li>
+          <li>New exports are encrypted with a passphrase you choose. Older unencrypted backups remain importable; protect them as sensitive files.</li>
           <li>The local audit trail is not tamper-proof. A backup preserves recorded events, not proof that they were never modified.</li>
         </ul>
       </section>
