@@ -183,3 +183,29 @@ test("exports an encrypted browser backup and restores its validated snapshot", 
   expect(persistedState.plaintextRecordCount).toBe(0);
   await context.close();
 });
+
+
+test("renders untrusted record text as text and exposes storage health without HTML injection", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const payload = '<img src=x onerror="window.__allergenopsXss=true">';
+  await page.goto("/");
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Display name").fill(displayName);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create administrator & encrypt workspace" }).click();
+  await expect(page.locator(".masthead__title")).toHaveText("AllergenOps");
+
+  await page.locator('aside.ledger-rail a[href="#ingredients"]').click();
+  await page.getByRole("button", { name: /Add ingredient/ }).click();
+  await page.getByLabel("Ingredient name *").fill(payload);
+  await page.getByRole("button", { name: "Create ingredient" }).click();
+  await expect(page.getByText(payload, { exact: true })).toBeVisible();
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as Window & { __allergenopsXss?: boolean }).__allergenopsXss)).toBeUndefined();
+
+  await page.locator('aside.ledger-rail a[href="#data"]').click();
+  await expect(page.getByRole("heading", { name: "Storage health" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Request persistent storage" })).toBeVisible();
+  await context.close();
+});
