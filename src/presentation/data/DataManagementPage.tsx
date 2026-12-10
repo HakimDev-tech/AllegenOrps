@@ -15,12 +15,13 @@ import {
 
 interface DataManagementPageProps {
   database: IDBDatabase;
+  securityDatabase: IDBDatabase;
   onRestored: () => void;
 }
 
 const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 
-export function DataManagementPage({ database, onRestored }: DataManagementPageProps) {
+export function DataManagementPage({ database, securityDatabase, onRestored }: DataManagementPageProps) {
   const [busy, setBusy] = useState<"export" | "import" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -33,15 +34,15 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
   const currentOperator = getOperatorSession();
 
   useEffect(() => {
-    void listOperators(database).then(setOperators).catch(cause => setOperatorError(cause instanceof Error ? cause.message : "Could not load operator accounts."));
-  }, [database]);
+    void listOperators(securityDatabase).then(setOperators).catch(cause => setOperatorError(cause instanceof Error ? cause.message : "Could not load operator accounts."));
+  }, [securityDatabase]);
 
   async function handleAddOperator(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!currentOperator || currentOperator.role !== "ADMIN") return;
     setOperatorError(null);
     try {
-      await addOperator(database, currentOperator, { username: newUsername, displayName: newDisplayName, password: newPassword, role: newRole });
+      await addOperator(securityDatabase, currentOperator, { username: newUsername, displayName: newDisplayName, password: newPassword, role: newRole });
       setNewUsername(""); setNewDisplayName(""); setNewPassword(""); setNewRole("OPERATOR");
       setOperators(await listOperators(database));
     } catch (cause) {
@@ -53,7 +54,7 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
     if (!currentOperator) return;
     setOperatorError(null);
     try {
-      await setOperatorDisabled(database, currentOperator, id, disabled);
+      await setOperatorDisabled(securityDatabase, currentOperator, id, disabled);
       setOperators(await listOperators(database));
     } catch (cause) {
       setOperatorError(cause instanceof Error ? cause.message : "Could not update operator access.");
