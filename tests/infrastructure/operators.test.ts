@@ -43,10 +43,20 @@ describe("local operator authentication", () => {
     const reviewerRaw = new Uint8Array(await crypto.subtle.exportKey("raw", reviewerLogin.vaultKey));
     expect([...reviewerRaw]).toEqual([...adminRaw]);
 
+    const authenticationInFlight = authenticateOperator(
+      db, "reviewer.one", "reviewer password phrase 2026"
+    );
     await setOperatorDisabled(db, admin.operator, reviewer.id, true);
+    await expect(authenticationInFlight).rejects.toThrow("Invalid username or password.");
     await expect(authenticateOperator(db, "reviewer.one", "reviewer password phrase 2026"))
       .rejects.toThrow("Invalid username or password.");
     await expect(setOperatorDisabled(db, admin.operator, admin.operator.id, true))
       .rejects.toThrow("cannot disable their own active account");
+    await expect(setOperatorDisabled(
+      db,
+      { ...admin.operator, id: "stale-admin-session" },
+      admin.operator.id,
+      true
+    )).rejects.toThrow("last administrator account cannot be disabled");
   });
 });
