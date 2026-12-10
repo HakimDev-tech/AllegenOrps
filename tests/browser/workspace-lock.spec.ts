@@ -114,7 +114,7 @@ test("exports an encrypted browser backup and restores its validated snapshot", 
   await expect(page.locator(".masthead__title")).toHaveText("AllergenOps");
 
   async function createIngredient(name: string) {
-    await page.locator('a[href="#ingredients"]').click();
+    await page.locator('aside.ledger-rail a[href="#ingredients"]').click();
     await page.getByRole("button", { name: /Add ingredient/ }).click();
     await page.getByLabel("Ingredient name *").fill(name);
     await page.getByRole("button", { name: "Create ingredient" }).click();
@@ -144,7 +144,7 @@ test("exports an encrypted browser backup and restores its validated snapshot", 
   });
   await expect(page.getByText(/Restore complete: 1 ingredient revisions/)).toBeVisible();
 
-  await page.locator('a[href="#ingredients"]').click();
+  await page.locator('aside.ledger-rail a[href="#ingredients"]').click();
   await expect(page.getByText("Oat flour", { exact: true })).toBeVisible();
   await expect(page.getByText("Rice flour", { exact: true })).toHaveCount(0);
 
