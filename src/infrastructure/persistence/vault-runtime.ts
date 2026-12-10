@@ -186,6 +186,22 @@ export function closeUnlockedWorkspaceDatabase(): void {
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("pagehide", () => { void lockUnlockedWorkspaceDatabase().catch(error => console.error("Encrypted workspace could not flush during page exit.", error)); });
+  // Flush while the document is still alive when the browser backgrounds it.
+  // pagehide remains a final best-effort attempt; it must not be treated as a
+  // guaranteed async shutdown hook by browsers.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && unlockedDatabase) {
+      void persistEncryptedWorkspaceSnapshot(unlockedDatabase).catch(error =>
+        console.error("Encrypted workspace background flush failed.", error)
+      );
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    if (unlockedDatabase) {
+      void persistEncryptedWorkspaceSnapshot(unlockedDatabase).catch(error =>
+        console.error("Encrypted workspace final flush failed.", error)
+      );
+    }
+  });
   window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
 }
