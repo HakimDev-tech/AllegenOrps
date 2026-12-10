@@ -1,4 +1,4 @@
-import { requestResult, STORE_NAMES, transactionResult } from "./database";
+import { createDurableWriteTransaction, requestResult, STORE_NAMES, transactionResult } from "./database";
 import { getUnlockedVaultKey } from "./vault-keyring";
 
 export type OperatorRole = "ADMIN" | "REVIEWER" | "OPERATOR";
@@ -122,7 +122,7 @@ export async function createFirstAdministrator(
     passwordSalt: encode(passwordSalt), passwordHash, ...wrapped,
     createdAt: new Date().toISOString(), disabled: false
   };
-  const tx = db.transaction(STORE_NAMES.operators, "readwrite");
+  const tx = createDurableWriteTransaction(db, STORE_NAMES.operators);
   const completed = transactionResult(tx);
   const store = tx.objectStore(STORE_NAMES.operators);
   const count = store.count();
@@ -151,7 +151,7 @@ export async function authenticateOperator(
   const candidate = await hashPassword(password, decode(operator.passwordSalt));
   if (!equalBytes(candidate, decode(operator.passwordHash))) throw new Error("Invalid username or password.");
   const vaultKey = await unwrapVaultKey(operator, password);
-  const write = db.transaction(STORE_NAMES.operators, "readwrite");
+  const write = createDurableWriteTransaction(db, STORE_NAMES.operators);
   const writeCompleted = transactionResult(write);
   const store = write.objectStore(STORE_NAMES.operators);
   const currentRequest = store.get(operator.id);
@@ -205,7 +205,7 @@ export async function addOperator(
     passwordSalt: encode(salt), passwordHash: encode(await hashPassword(input.password, salt)),
     ...wrapped, createdAt: new Date().toISOString(), disabled: false
   };
-  const tx = db.transaction(STORE_NAMES.operators, "readwrite");
+  const tx = createDurableWriteTransaction(db, STORE_NAMES.operators);
   const completed = transactionResult(tx);
   tx.objectStore(STORE_NAMES.operators).add(operator);
   try { await completed; }
@@ -218,7 +218,7 @@ export async function setOperatorDisabled(
 ): Promise<void> {
   if (actor.role !== "ADMIN" || actor.disabled) throw new Error("Only an active local administrator can change operator access.");
   if (actor.id === operatorId && disabled) throw new Error("An administrator cannot disable their own active account.");
-  const write = db.transaction(STORE_NAMES.operators, "readwrite");
+  const write = createDurableWriteTransaction(db, STORE_NAMES.operators);
   const completed = transactionResult(write);
   const store = write.objectStore(STORE_NAMES.operators);
   const allRequest = store.getAll();
