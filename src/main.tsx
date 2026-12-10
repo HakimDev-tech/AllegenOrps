@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { AppErrorBoundary } from "./presentation/system/AppErrorBoundary";
 import { openAllergenOpsDatabase } from "./infrastructure/persistence";
 
 function PersistenceUnavailable() {
@@ -28,7 +29,7 @@ async function bootstrap(): Promise<void> {
   registerOfflineAppShell();
   try {
     const database = await openAllergenOpsDatabase();
-    root.render(<React.StrictMode><App database={database} /></React.StrictMode>);
+    root.render(<React.StrictMode><AppErrorBoundary><App database={database} /></AppErrorBoundary></React.StrictMode>);
   } catch (error) {
     console.error("AllergenOps local database initialization failed.", error);
     root.render(<React.StrictMode><PersistenceUnavailable /></React.StrictMode>);
