@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from "react";
+import { StorageProtection } from "./StorageProtection";
 import {
   createWorkspaceBackup,
   downloadWorkspaceBackup,
@@ -105,6 +106,8 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
 
       {error && <div className="notice notice--error" role="alert">{error}</div>}
       {message && <div className="notice notice--success" role="status">{message}</div>}
+
+      <StorageProtection />
 
       <section className="data-control__operations" aria-label="Workspace backup operations">
         <article className="data-control__operation data-control__operation--export">
