@@ -18,8 +18,8 @@
 .workspace-settings__setting label{display:block;color:#2d3a31;font-size:11px;font-weight:650}
 .workspace-settings__setting>div:first-child p{margin:5px 0 0;color:var(--settings-muted);font-size:10px;line-height:1.55}
 .workspace-settings__control{display:grid;gap:6px}
-.workspace-settings__control select{width:100%;min-height:36px;padding:7px 9px;border:1px solid #cfd7cd;border-radius:2px;background:#fff;color:#26352b;font:inherit;font-size:11px}
-.workspace-settings__control select:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.workspace-settings__control input,.workspace-settings__control select{width:100%;min-height:36px;padding:7px 9px;border:1px solid #cfd7cd;border-radius:2px;background:#fff;color:#26352b;font:inherit;font-size:11px}
+.workspace-settings__control input:focus-visible,.workspace-settings__control select:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .workspace-settings__control small{color:#68766b;font-size:9px;line-height:1.4}
 .workspace-settings__profile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
 .workspace-settings__profile>div{display:grid;grid-template-columns:minmax(115px,.65fr) minmax(0,1fr);gap:10px;padding:12px 9px;border-bottom:1px solid #e9e9e1}
@@ -40,4 +40,4 @@
 .app-frame[data-density="compact"] .metric-card{min-height:108px;padding-top:13px;padding-bottom:12px}
 @media(max-width:760px){.workspace-settings__heading{align-items:flex-start;flex-direction:column;gap:13px}.workspace-settings__heading h1{font-size:25px}.workspace-settings__section{padding:16px}.workspace-settings__section-heading{align-items:flex-start;flex-direction:column;gap:10px}.workspace-settings__section-heading>p{text-align:left}.workspace-settings__setting{grid-template-columns:1fr;gap:11px}.workspace-settings__profile{grid-template-columns:1fr}.workspace-settings__profile>div,.workspace-settings__profile>div:nth-child(odd),.workspace-settings__profile>div:nth-child(even){padding:11px 0}.workspace-settings__profile>div:last-child{border-bottom:0}}
 @media(max-width:390px){.workspace-settings__profile>div{grid-template-columns:105px minmax(0,1fr);gap:7px}.workspace-settings__scope{white-space:normal}}
-@media(forced-colors:active){.workspace-settings__section,.workspace-settings__scope,.workspace-settings__index{border:1px solid CanvasText}.workspace-settings__control select{border:1px solid CanvasText}.workspace-settings__scope span{border:1px solid CanvasText}}
+@media(forced-colors:active){.workspace-settings__section,.workspace-settings__scope,.workspace-settings__index{border:1px solid CanvasText}.workspace-settings__control input,.workspace-settings__control select{border:1px solid CanvasText}.workspace-settings__scope span{border:1px solid CanvasText}}
