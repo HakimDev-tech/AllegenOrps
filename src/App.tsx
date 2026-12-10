@@ -103,6 +103,8 @@ export function App({ database, securityDatabase }: { database: IDBDatabase; sec
   const [allIngredients, setAllIngredients] = useState<IngredientRevision[]>([]);
   const [allRecipes, setAllRecipes] = useState<RecipeRevision[]>([]);
   const [crossContacts, setCrossContacts] = useState<CrossContactRevision[]>([]);
+  const [lockingWorkspace, setLockingWorkspace] = useState(false);
+  const [lockError, setLockError] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const currentOperator = getOperatorSession();
 
@@ -187,7 +189,31 @@ export function App({ database, securityDatabase }: { database: IDBDatabase; sec
           </a>
           <a href="#data" className="masthead__action">Backup</a>
           <span className="masthead__pill" title={currentOperator?.role}>{currentOperator?.displayName ?? "Operator"}</span>
-          <button type="button" className="masthead__action" onClick={() => { void lockUnlockedWorkspaceDatabase().then(() => { clearOperatorSession(); clearUnlockedVaultKey(); window.location.reload(); }).catch(cause => { window.alert(cause instanceof Error ? `Workspace could not be safely locked: ${cause.message}` : "Workspace could not be safely locked. Export a backup before leaving."); }); }}>Lock session</button>
+          {lockError && <span className="notice notice--error" role="alert">{lockError}</span>}
+          <button
+            type="button"
+            className="masthead__action"
+            disabled={lockingWorkspace}
+            aria-busy={lockingWorkspace}
+            onClick={async () => {
+              if (lockingWorkspace) return;
+              setLockingWorkspace(true);
+              setLockError(null);
+              try {
+                await lockUnlockedWorkspaceDatabase();
+                clearOperatorSession();
+                clearUnlockedVaultKey();
+                window.location.reload();
+              } catch (cause) {
+                setLockError(cause instanceof Error
+                  ? `Workspace could not be safely locked: ${cause.message}`
+                  : "Workspace could not be safely locked. Keep this session open and export an encrypted backup before retrying.");
+                setLockingWorkspace(false);
+              }
+            }}
+          >
+            {lockingWorkspace ? "Locking workspace…" : "Lock session"}
+          </button>
         </div>
       </header>
 

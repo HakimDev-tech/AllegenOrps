@@ -48,6 +48,15 @@ jobs:
       - name: Production build
         run: pnpm run build
 
+      - name: Install browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser integration tests
+        run: npx playwright test
+
       - name: Assemble release candidate archive
         run: |
           tar -czf allergenops-v1-candidate.tar.gz \
