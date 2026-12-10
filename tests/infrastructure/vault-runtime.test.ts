@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
-import { closeDatabase, openAllergenOpsDatabase, openWriteAdmission, requestResult, STORE_NAMES, transactionResult } from "../../src/infrastructure/persistence/database";
+import { closeDatabase, configureWriteCommitHook, openAllergenOpsDatabase, openWriteAdmission, requestResult, STORE_NAMES, transactionResult } from "../../src/infrastructure/persistence/database";
 import { IngredientRepository } from "../../src/infrastructure/persistence/repositories";
 import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
 import { closeUnlockedWorkspaceDatabase, lockUnlockedWorkspaceDatabase, openUnlockedWorkspaceDatabase } from "../../src/infrastructure/persistence/vault-runtime";
@@ -120,6 +120,32 @@ describe("encrypted workspace vault runtime", () => {
       id: "pending-flush-failure",
       name: "Must remain recoverable in memory"
     });
+  });
+
+  it("performs a fresh final snapshot after an earlier commit hook failure", async () => {
+    key = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+    setUnlockedVaultKey(key);
+    physical = await openAllergenOpsDatabase(name);
+    const workspace = await openUnlockedWorkspaceDatabase(physical, key);
+
+    configureWriteCommitHook(async () => {
+      throw new Error("simulated transient snapshot hook failure");
+    });
+    const write = workspace.transaction(STORE_NAMES.ingredients, "readwrite");
+    const writeDone = transactionResult(write);
+    write.objectStore(STORE_NAMES.ingredients).put({
+      id: "final-lock-retry",
+      name: "Persisted by final lock flush"
+    });
+    await expect(writeDone).rejects.toThrow("simulated transient snapshot hook failure");
+
+    await lockUnlockedWorkspaceDatabase();
+
+    const envelope = await readPhysical<VaultEnvelope>(STORE_NAMES.workspaceVault, "workspace");
+    const snapshot = await decryptVaultRecord<{ stores: { ingredients: { id: string; name: string }[] } }>(envelope!, key);
+    expect(snapshot.stores.ingredients).toEqual([
+      { id: "final-lock-retry", name: "Persisted by final lock flush" }
+    ]);
   });
 
 });
