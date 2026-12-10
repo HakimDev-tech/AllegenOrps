@@ -181,31 +181,52 @@ function App({ database }: AppProps) {
   }
 
   const navigation: { id: Page; label: string; number?: number }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "ingredients", label: "Ingredients", number: currentIngredients.length },
-    { id: "recipes", label: "Recipes", number: currentRecipes.length },
-    { id: "reviews", label: "Review queue", number: pendingIngredients.length + pendingRecipes.length },
-    { id: "cross-contact", label: "Cross-contact", number: currentCrossContacts.length },
-    { id: "exports", label: "Exports" },
-    { id: "data", label: "Data & backup" },
-    { id: "settings", label: "Settings" }
+    { id: "overview", label: "Operational brief" },
+    { id: "ingredients", label: "Ingredient register", number: currentIngredients.length },
+    { id: "recipes", label: "Recipe dossiers", number: currentRecipes.length },
+    { id: "reviews", label: "Human review queue", number: pendingIngredients.length + pendingRecipes.length },
+    { id: "cross-contact", label: "Cross-contact register", number: currentCrossContacts.length },
+    { id: "exports", label: "Export dispatch" },
+    { id: "data", label: "Local vault" },
+    { id: "settings", label: "Workspace standards" }
+  ];
+  const navigationGroups = [
+    { number: "01", label: "CONTROL ROOM", ids: ["overview", "reviews"] },
+    { number: "02", label: "FORMULATION RECORDS", ids: ["ingredients", "recipes"] },
+    { number: "03", label: "OPERATIONAL RISK", ids: ["cross-contact"] },
+    { number: "04", label: "ARCHIVE & OUTPUT", ids: ["exports", "data", "settings"] }
   ];
 
-  return <div className="app-frame" data-density={preferences.density}>
+  return <div className="app-frame folio-app" data-density={preferences.density} data-load-state={loadState}>
     <a className="skip-link" href="#main-content">Skip to main content</a>
-    <aside className="sidebar">
-      <a className="brand" href="#/overview" aria-label="AllergenOps — overview"><span className="brand__symbol"><img src="/brand/allergenops-mark.svg" alt="" /></span><span className="brand__wordmark">AllergenOps<small>TRACE · VERIFY · REVIEW</small></span></a>
-      <div className="sidebar__section-label">WORKSPACE</div>
-      <nav className="primary-nav" aria-label="Main navigation">
-        {navigation.map(item => <a key={item.id} href={"#/" + item.id} className={page === item.id ? "nav-link nav-link--active" : "nav-link"} aria-current={page === item.id ? "page" : undefined}>
-          <NavigationIcon page={item.id} /><span>{item.label}</span>{item.number !== undefined && <span className="nav-count">{item.number}</span>}
-        </a>)}
+    <aside className="sidebar folio-spine">
+      <a className="brand folio-brand" href="#/overview" aria-label="AllergenOps — operational brief">
+        <span className="brand__symbol"><img src="/brand/allergenops-mark.svg" alt="" /></span>
+        <span className="brand__wordmark">AllergenOps<small>CHAIN OF CUSTODY / 01</small></span>
+      </a>
+      <div className="folio-spine__rule"><span>OPERATIONAL INDEX</span><span>ED. 01</span></div>
+      <nav className="primary-nav folio-nav" aria-label="Main navigation">
+        {navigationGroups.map(group => <section className="nav-chapter" key={group.number} aria-label={group.label}>
+          <div className="nav-chapter__label"><span>{group.number}</span><span>{group.label}</span></div>
+          {navigation.filter(item => group.ids.includes(item.id)).map(item => <a key={item.id} href={"#/" + item.id} className={page === item.id ? "nav-link nav-link--active" : "nav-link"} aria-current={page === item.id ? "page" : undefined}>
+            <NavigationIcon page={item.id} /><span>{item.label}</span>{item.number !== undefined && <span className="nav-count">{item.number}</span>}
+          </a>)}
+        </section>)}
       </nav>
-      <div className="sidebar__footer"><div className="local-indicator"><span /> Local database connected</div><p>Offline-first workspace<br />Data stays on this device</p><span className="sidebar__version">ALLERGENOPS · PREVIEW 0.1</span></div>
+      <div className="sidebar__footer folio-vault" data-state={loadState}>
+        <div className="folio-vault__heading"><span>LOCAL VAULT</span><span className="folio-vault__index">L-01</span></div>
+        <div className="local-indicator"><span />{loadState === "ready" ? "DATABASE CONNECTED" : loadState === "error" ? "DATABASE UNAVAILABLE" : "CHECKING DATABASE"}</div>
+        <p>Offline-first workspace.<br />Records remain on this device.</p>
+        <div className="folio-vault__foot"><span>STORAGE</span><strong>INDEXEDDB</strong></div>
+        <span className="sidebar__version">ALLERGENOPS · LOCAL EDITION</span>
+      </div>
     </aside>
     <main ref={mainPanelRef} id="main-content" className="main-panel" tabIndex={-1}>
-      <header className="topbar"><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb__slash">/</span><strong>{navigation.find(item => item.id === page)?.label}</strong></div><div className="topbar__right"><span className="environment-tag">LOCAL WORKSPACE</span><span className="avatar" aria-label="Local operator">OP</span></div></header>
-      <div className="page-content">
+      <header className="topbar folio-topbar">
+        <div className="breadcrumb"><span>ALLERGENOPS</span><span className="breadcrumb__slash">/</span><span>FOLIO {navigation.findIndex(item => item.id === page) + 1 < 10 ? "0" : ""}{navigation.findIndex(item => item.id === page) + 1}</span><span className="breadcrumb__slash">/</span><strong>{navigation.find(item => item.id === page)?.label}</strong></div>
+        <div className="topbar__right"><span className="environment-tag">LOCAL ONLY</span><span className="avatar" aria-label="Local operator">OP</span></div>
+      </header>
+      <div className="page-content" data-page={page}>
         {actionNotice && <div className="notice notice--success action-notice" role="status" aria-live="polite"><span>{actionNotice}</span><button type="button" className="button button--quiet" onClick={() => setActionNotice(null)} aria-label="Dismiss notification">Dismiss</button></div>}
         {loadState === "loading" && <div className="notice notice--info" role="status">Loading local records…</div>}
         {loadState === "error" && <div className="notice notice--error" role="alert"><strong>Could not load workspace data.</strong><span>{error}</span><button type="button" className="button button--quiet" onClick={() => setRefreshKey(value => value + 1)}>Retry loading workspace</button></div>}
@@ -256,104 +277,61 @@ function OverviewPage({ ingredients, recipes, crossContacts, pendingIngredients,
     ...crossContacts.map(item => ({ id: item.id, name: item.title, type: "Cross-contact", page: "cross-contact" as const, version: item.version, status: item.status, date: item.createdAt }))
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   const totalRecords = ingredients.length + recipes.length + crossContacts.length;
-
-  return <div className="overview">
-    <PageHeading eyebrow="WORKSPACE / CONTROL ROOM" title="Operational overview" description="A consolidated view of record integrity, outstanding decisions and recent workspace activity." />
-
-    <section className="overview-lead" aria-label="Workspace status">
-      <div className="overview-lead__copy">
-        <span className="overview-kicker">LOCAL WORKSPACE STATUS</span>
-        <h2>{pendingTotal === 0 ? "No reviews currently outstanding" : pendingTotal + " items need human attention"}</h2>
-        <p>{pendingTotal === 0
-          ? "There are no ingredient, recipe or cross-contact items currently flagged for review."
-          : "Unverified ingredients, recipe approvals and cross-contact declarations remain separate review responsibilities."}</p>
-        <a className="overview-lead__link" href="#/reviews">Go to review queue <span aria-hidden="true">↗</span></a>
+  const attentionRows = [
+    { code: "A", title: "Ingredient assertions", detail: "Unverified ingredient evidence and allergen declarations.", count: pendingIngredients, href: "#/ingredients", action: "Inspect register" },
+    { code: "B", title: "Recipe sign-off", detail: "Calculated recipe revisions awaiting human review.", count: pendingRecipes, href: "#/reviews", action: "Open review queue" },
+    { code: "C", title: "Cross-contact records", detail: "Draft or review-required operational declarations.", count: pendingCrossContacts, href: "#/cross-contact", action: "Inspect controls" }
+  ];
+  return <div className="overview folio-overview">
+    <PageHeading eyebrow="FOLIO 01 / OPERATIONAL CONTROL" title="Workspace briefing" description="A live index of records requiring attention, current register coverage and recent changes." />
+    <section className="folio-brief" aria-label="Operational attention summary">
+      <div className="folio-brief__main">
+        <div className="folio-overline"><span>ATTENTION REGISTER</span><span>01 — 03 / HUMAN CONTROL POINTS</span></div>
+        <div className="folio-brief__headline">
+          <strong className="folio-brief__count">{String(pendingTotal).padStart(2, "0")}</strong>
+          <div><h2>{pendingTotal === 0 ? "No outstanding review items" : "Records require a human decision"}</h2><p>{pendingTotal === 0 ? "The current review queue has no ingredient, recipe or cross-contact items flagged for attention." : "Computed and recorded states remain provisional until their required human review is complete."}</p></div>
+        </div>
+        <div className="folio-brief__footer"><span>OPEN ITEMS / CURRENT RECORDS</span><strong>{pendingTotal} <i>/</i> {totalRecords}</strong><a href="#/reviews">Open review queue <span aria-hidden="true">↗</span></a></div>
       </div>
-      <div className="overview-lead__figure" aria-label={pendingTotal + " items requiring attention"}>
-        <strong>{pendingTotal}</strong>
-        <span>OPEN<br />REVIEWS</span>
-      </div>
-      <div className="overview-lead__foot"><span>RECORDS IN WORKSPACE</span><strong>{totalRecords}</strong><span className="overview-lead__foot-rule" /><span>DATA STORED ON THIS DEVICE</span></div>
+      <aside className="folio-brief__side">
+        <span className="folio-overline">CUSTODY SNAPSHOT</span>
+        <div className="folio-snapshot-row"><span>Ingredient records</span><strong>{ingredients.length.toString().padStart(2, "0")}</strong></div>
+        <div className="folio-snapshot-row"><span>Verified ingredients</span><strong>{verifiedIngredients.toString().padStart(2, "0")}</strong></div>
+        <div className="folio-snapshot-row"><span>Approved recipes</span><strong>{approvedRecipes.toString().padStart(2, "0")}</strong></div>
+        <div className="folio-snapshot-row"><span>Active cross-contact</span><strong>{activeCrossContacts.toString().padStart(2, "0")}</strong></div>
+        <div className="folio-snapshot-note"><span className="folio-ledger-mark" aria-hidden="true">✳</span><span>Counts reflect the latest loaded revision for each record.</span></div>
+      </aside>
     </section>
-
-    <section className="overview-section" aria-labelledby="overview-registers-title">
-      <div className="overview-section__heading">
-        <div><span className="overview-kicker">REGISTER SNAPSHOT</span><h2 id="overview-registers-title">Current records</h2></div>
-        <span className="overview-section__note">LATEST REVISION PER RECORD</span>
-      </div>
-      <div className="overview-register-grid">
-        <a className="overview-register" href="#/ingredients">
-          <span className="overview-register__index">01 / INGREDIENTS</span>
-          <strong>{ingredients.length}</strong>
-          <span className="overview-register__label">Current ingredient records</span>
-          <span className="overview-register__detail"><b>{verifiedIngredients}</b> verified <i>·</i> <b>{pendingIngredients}</b> need attention</span>
-          <span className="overview-register__arrow" aria-hidden="true">↗</span>
-        </a>
-        <a className="overview-register" href="#/recipes">
-          <span className="overview-register__index">02 / RECIPES</span>
-          <strong>{recipes.length}</strong>
-          <span className="overview-register__label">Current recipe revisions</span>
-          <span className="overview-register__detail"><b>{approvedRecipes}</b> approved <i>·</i> <b>{pendingRecipes}</b> in review</span>
-          <span className="overview-register__arrow" aria-hidden="true">↗</span>
-        </a>
-        <a className="overview-register" href="#/cross-contact">
-          <span className="overview-register__index">03 / CROSS-CONTACT</span>
-          <strong>{crossContacts.length}</strong>
-          <span className="overview-register__label">Current declarations</span>
-          <span className="overview-register__detail"><b>{activeCrossContacts}</b> active <i>·</i> <b>{pendingCrossContacts}</b> need attention</span>
-          <span className="overview-register__arrow" aria-hidden="true">↗</span>
-        </a>
+    <section className="folio-section" aria-labelledby="folio-attention-title">
+      <div className="folio-section__head"><div><span className="folio-overline">CONTROL POINTS / 01—03</span><h2 id="folio-attention-title">Attention ledger</h2></div><span className="folio-section__meta">PRIORITISE · INSPECT · ATTEST</span></div>
+      <div className="folio-attention-list">
+        {attentionRows.map(row => <a className="folio-attention-row" href={row.href} key={row.code}>
+          <span className="folio-attention-row__code">{row.code}</span><span className="folio-attention-row__body"><strong>{row.title}</strong><small>{row.detail}</small></span>
+          <span className={"folio-attention-row__count" + (row.count > 0 ? " is-pending" : "")}>{String(row.count).padStart(2, "0")}</span>
+          <span className="folio-attention-row__action">{row.count > 0 ? row.action : "No action required"} <i aria-hidden="true">↗</i></span>
+        </a>)}
       </div>
     </section>
-
-    <section className="overview-section" aria-labelledby="overview-workload-title">
-      <div className="overview-section__heading">
-        <div><span className="overview-kicker">HUMAN CONTROL POINTS</span><h2 id="overview-workload-title">Review workload</h2></div>
-        <a className="overview-inline-link" href="#/reviews">Open review queue <span aria-hidden="true">→</span></a>
-      </div>
-      <div className="overview-workload">
-        <a className="overview-workload__row" href="#/ingredients">
-          <span className="overview-workload__number">A</span>
-          <span className="overview-workload__body"><strong>Ingredient verification</strong><small>Check supplier evidence and the 14 regulated allergen assertions.</small></span>
-          <span className="overview-workload__count">{pendingIngredients}</span>
-          <span className="overview-workload__state">{pendingIngredients === 0 ? "CLEAR" : "REQUIRES REVIEW"}</span>
-          <span className="overview-workload__arrow" aria-hidden="true">↗</span>
-        </a>
-        <a className="overview-workload__row" href="#/reviews">
-          <span className="overview-workload__number">B</span>
-          <span className="overview-workload__body"><strong>Recipe approval</strong><small>Review calculated profiles, source revisions and unresolved dependencies.</small></span>
-          <span className="overview-workload__count">{pendingRecipes}</span>
-          <span className="overview-workload__state">{pendingRecipes === 0 ? "CLEAR" : "REQUIRES REVIEW"}</span>
-          <span className="overview-workload__arrow" aria-hidden="true">↗</span>
-        </a>
-        <a className="overview-workload__row" href="#/cross-contact">
-          <span className="overview-workload__number">C</span>
-          <span className="overview-workload__body"><strong>Cross-contact review</strong><small>Review draft declarations and records requiring renewed human review.</small></span>
-          <span className="overview-workload__count">{pendingCrossContacts}</span>
-          <span className="overview-workload__state">{pendingCrossContacts === 0 ? "CLEAR" : "REQUIRES REVIEW"}</span>
-          <span className="overview-workload__arrow" aria-hidden="true">↗</span>
-        </a>
+    <section className="folio-section" aria-labelledby="folio-register-title">
+      <div className="folio-section__head"><div><span className="folio-overline">REGISTER INDEX / CURRENT REVISIONS</span><h2 id="folio-register-title">Record inventory</h2></div><span className="folio-section__meta">{String(totalRecords).padStart(2, "0")} RECORDS INDEXED</span></div>
+      <div className="folio-register-grid">
+        <a href="#/ingredients" className="folio-register"><span className="folio-register__index">REG. 01 / INGREDIENTS</span><strong>{String(ingredients.length).padStart(2, "0")}</strong><span>Supplier-linked ingredient records</span><div><b>{verifiedIngredients}</b> verified <i>·</i> <b>{pendingIngredients}</b> pending</div></a>
+        <a href="#/recipes" className="folio-register"><span className="folio-register__index">REG. 02 / RECIPES</span><strong>{String(recipes.length).padStart(2, "0")}</strong><span>Revision-controlled formulations</span><div><b>{approvedRecipes}</b> approved <i>·</i> <b>{pendingRecipes}</b> pending</div></a>
+        <a href="#/cross-contact" className="folio-register"><span className="folio-register__index">REG. 03 / CROSS-CONTACT</span><strong>{String(crossContacts.length).padStart(2, "0")}</strong><span>Operational risk declarations</span><div><b>{activeCrossContacts}</b> active <i>·</i> <b>{pendingCrossContacts}</b> pending</div></a>
       </div>
     </section>
-
-    <section className="overview-section overview-section--activity" aria-labelledby="overview-activity-title">
-      <div className="overview-section__heading">
-        <div><span className="overview-kicker">WORKSPACE HISTORY</span><h2 id="overview-activity-title">Recently recorded</h2></div>
-        <span className="overview-section__note">UP TO 6 CURRENT RECORDS</span>
-      </div>
-      <div className="overview-activity">
-        {records.length === 0
-          ? <div className="overview-activity__empty"><span>—</span><strong>No records in this workspace</strong><p>New ingredient, recipe and cross-contact records will appear here.</p></div>
-          : <div className="overview-activity__table-wrap"><table className="overview-activity__table">
-            <thead><tr><th scope="col">RECORD</th><th scope="col">REGISTER</th><th scope="col">REVISION</th><th scope="col">WORKFLOW STATE</th><th scope="col">CREATED</th></tr></thead>
-            <tbody>{records.map(item => <tr key={item.id}>
-              <td><a href={"#/" + item.page}>{item.name}</a></td><td>{item.type}</td><td>v{item.version}</td><td><StatusPill status={item.status} /></td><td><time dateTime={item.date}>{new Date(item.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</time></td>
-            </tr>)}</tbody>
-          </table></div>}
+    <section className="folio-section folio-section--history" aria-labelledby="folio-history-title">
+      <div className="folio-section__head"><div><span className="folio-overline">RECENTLY ENTERED / MAX. 06</span><h2 id="folio-history-title">Latest record activity</h2></div><span className="folio-section__meta">CREATION ORDER · DESCENDING</span></div>
+      <div className="folio-history">
+        {records.length === 0 ? <div className="folio-history__empty"><span>—</span><strong>Nothing has been entered yet.</strong><p>New ingredient, recipe and cross-contact records will be indexed here.</p></div> : <div className="folio-history__table-wrap"><table className="folio-history__table">
+          <thead><tr><th scope="col">Record / subject</th><th scope="col">Register</th><th scope="col">Revision</th><th scope="col">Workflow state</th><th scope="col">Created</th></tr></thead>
+          <tbody>{records.map(item => <tr key={item.id}><td><a href={"#/" + item.page}>{item.name}</a></td><td>{item.type}</td><td><code>REV-{String(item.version).padStart(2, "0")}</code></td><td><StatusPill status={item.status} /></td><td><time dateTime={item.date}>{new Date(item.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</time></td></tr>)}</tbody>
+        </table></div>}
       </div>
     </section>
   </div>;
 }
+
 function IngredientsPage({ ingredients, allIngredients, expandedIngredientDetailsId, onToggleDetails, onAdd, onRevise }: { ingredients: IngredientRevision[]; allIngredients: IngredientRevision[]; expandedIngredientDetailsId: string | null; onToggleDetails: (id: string) => void; onAdd: () => void; onRevise: (ingredient: IngredientRevision) => void }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
