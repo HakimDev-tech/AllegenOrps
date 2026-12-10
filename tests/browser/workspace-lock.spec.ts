@@ -122,7 +122,7 @@ test("exports an encrypted browser backup and restores its validated snapshot", 
   }
 
   await createIngredient("Oat flour");
-  await page.locator('a[href="#data"]').click();
+  await page.locator('aside.ledger-rail a[href="#data"]').click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download backup" }).click()
@@ -136,7 +136,7 @@ test("exports an encrypted browser backup and restores its validated snapshot", 
   expect(backupJson).not.toContain("Oat flour");
 
   await createIngredient("Rice flour");
-  await page.locator('a[href="#data"]').click();
+  await page.locator('aside.ledger-rail a[href="#data"]').click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "allergenops-encrypted-backup.json",
     mimeType: "application/json",
