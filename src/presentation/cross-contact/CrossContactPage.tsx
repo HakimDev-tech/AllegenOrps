@@ -198,6 +198,7 @@ export function CrossContactPage({ actorId, records, recipes, repository, recipe
         </article>)}
       </div>}
     {(creating || editing) && <CrossContactForm
+      actorId={actorId}
       key={editing?.id ?? "new"}
       source={editing}
       recipes={recipes}
@@ -209,7 +210,8 @@ export function CrossContactPage({ actorId, records, recipes, repository, recipe
   </div>;
 }
 
-function CrossContactForm({ source, recipes, repository, recipeRepository, onCancel, onSaved }: {
+function CrossContactForm({ actorId, source, recipes, repository, recipeRepository, onCancel, onSaved }: {
+  actorId: string;
   source: CrossContactRevision | null;
   recipes: RecipeRevision[];
   repository: CrossContactRepository;
