@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
-import { closeDatabase, openAllergenOpsDatabase, requestResult, STORE_NAMES, transactionResult } from "../../src/infrastructure/persistence/database";
+import { closeDatabase, openAllergenOpsDatabase, openWriteAdmission, requestResult, STORE_NAMES, transactionResult } from "../../src/infrastructure/persistence/database";
 import { IngredientRepository } from "../../src/infrastructure/persistence/repositories";
 import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
 import { closeUnlockedWorkspaceDatabase, lockUnlockedWorkspaceDatabase, openUnlockedWorkspaceDatabase } from "../../src/infrastructure/persistence/vault-runtime";
@@ -24,6 +24,7 @@ describe("encrypted workspace vault runtime", () => {
 
   afterEach(async () => {
     closeUnlockedWorkspaceDatabase();
+    openWriteAdmission();
     clearUnlockedVaultKey();
     if (physical) closeDatabase(physical);
     await new Promise<void>((resolve, reject) => {
