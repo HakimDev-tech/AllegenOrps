@@ -3,7 +3,7 @@ import { ENGLAND_PROFILE } from "../../domain/allergens/catalog";
 import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
 import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
-import { requestResult, STORE_NAMES, transactionResult } from "./database";
+import { createDurableWriteTransaction, requestResult, STORE_NAMES, transactionResult } from "./database";
 
 const FORMAT = "allergenops-backup";
 const FORMAT_VERSION = 2;
@@ -279,9 +279,9 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
 
 export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): Promise<BackupSummary> {
   const backup = parseBackup(input);
-  const tx = db.transaction([
+  const tx = createDurableWriteTransaction(db, [
     STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata
-  ], "readwrite");
+  ]);
   const completed = transactionResult(tx);
   const records: [string, readonly unknown[]][] = [
     [STORE_NAMES.ingredients, backup.data.ingredientRevisions],
@@ -306,18 +306,3 @@ export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): P
   };
 }
 
-export function downloadWorkspaceBackup(backup: WorkspaceBackup): void {
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-  if (blob.size > 25 * 1024 * 1024) {
-    throw new Error("This workspace backup exceeds the 25 MB restore limit. Reduce the stored history before exporting.");
-  }
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  const date = backup.exportedAt.slice(0, 10);
-  anchor.href = url;
-  anchor.download = `allergenops-backup-${date}.json`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
