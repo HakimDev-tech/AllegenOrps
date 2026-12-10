@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { AppErrorBoundary } from "./presentation/system/AppErrorBoundary";
 import { openAllergenOpsDatabase } from "./infrastructure/persistence";\nimport { OperatorAccess } from "./presentation/security/OperatorAccess";
-import { initializeLegacyAuditChain, verifyAuditChain } from "./infrastructure/persistence/audit-integrity";
+
 
 function PersistenceUnavailable() {
   return <main style={{ maxWidth: 680, margin: "12vh auto", padding: 24, fontFamily: "system-ui", color: "#26332a" }}>
@@ -30,13 +30,17 @@ async function bootstrap(): Promise<void> {
   registerOfflineAppShell();
   try {
     const database = await openAllergenOpsDatabase();
-    await initializeLegacyAuditChain(database);
-    const integrity = await verifyAuditChain(database);
-    if (!integrity.valid) {
-      root.render(<React.StrictMode><main style={{ maxWidth: 760, margin: "10vh auto", padding: 24, fontFamily: "system-ui" }}><p>ALLERGENOPS · AUDIT INTEGRITY</p><h1>Audit integrity check failed</h1><p>The local audit history does not match its integrity chain. Operational access is blocked to prevent continued use of an inconsistent ledger.</p><ul>{integrity.errors.map((item, index) => <li key={index}>{item}</li>)}</ul><p>Do not overwrite this browser profile. Preserve an encrypted backup and investigate the integrity discrepancy before restoring data.</p></main></React.StrictMode>);
-      return;
-    }
-    root.render(<React.StrictMode><AppErrorBoundary><OperatorAccess database={database}><App database={database} /></OperatorAccess></AppErrorBoundary></React.StrictMode>);
+    root.render(
+      <React.StrictMode>
+        <AppErrorBoundary>
+          <OperatorAccess database={database}>
+            {(workspaceDatabase, operatorDatabase) => (
+              <App database={workspaceDatabase} securityDatabase={operatorDatabase} />
+            )}
+          </OperatorAccess>
+        </AppErrorBoundary>
+      </React.StrictMode>
+    );
   } catch (error) {
     console.error("AllergenOps local database initialization failed.", error);
     root.render(<React.StrictMode><PersistenceUnavailable /></React.StrictMode>);
