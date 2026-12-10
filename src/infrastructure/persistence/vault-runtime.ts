@@ -107,7 +107,7 @@ async function writeEncryptedSnapshot(snapshot: WorkspaceSnapshot): Promise<void
 
 export async function persistEncryptedWorkspaceSnapshot(db: IDBDatabase): Promise<void> {
   if (!unlockedDatabase || db !== unlockedDatabase || !physicalDatabase || !vaultKey) return;
-  flushQueue = flushQueue.then(async () => {
+  flushQueue = flushQueue.catch(() => undefined).then(async () => {
     if (!unlockedDatabase || db !== unlockedDatabase || !physicalDatabase || !vaultKey) return;
     const snapshot = await readSnapshot(db);
     await writeEncryptedSnapshot(snapshot);
