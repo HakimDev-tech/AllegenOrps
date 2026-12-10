@@ -16,7 +16,8 @@ describe("cross-contact application workflows", () => {
     return new CrossContactRepository(db);
   }
 
-  afterEach(async () => {\n    clearUnlockedVaultKey();
+  afterEach(async () => {
+    clearUnlockedVaultKey();
     if (db) closeDatabase(db);
     if (dbName) {
       await new Promise<void>((resolve, reject) => {
