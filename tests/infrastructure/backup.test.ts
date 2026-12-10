@@ -8,6 +8,7 @@ import { createCrossContactRecord } from "../../src/application/cross-contact/us
 import { closeDatabase, openAllergenOpsDatabase, transactionResult, STORE_NAMES } from "../../src/infrastructure/persistence/database";
 import { createWorkspaceBackup, restoreWorkspaceBackup } from "../../src/infrastructure/persistence/backup";
 import { CrossContactRepository, IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
+import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
 
 function ingredient(id: string): IngredientRevision {
   return {
