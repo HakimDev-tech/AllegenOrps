@@ -87,11 +87,20 @@ test("encrypts persistent workspace data and enforces a single writable browser 
   await signIn(secondTab);
   await expect(secondTab.locator(".masthead__title")).toHaveText("AllergenOps");
 
-  // A hard reload must release the old document Web Lock after its pagehide flush.
+  await secondTab.locator('aside.ledger-rail a[href="#ingredients"]').click();
+  await secondTab.getByRole("button", { name: /Add ingredient/ }).click();
+  await secondTab.getByLabel("Ingredient name *").fill("Crash recovery flour");
+  await secondTab.getByRole("button", { name: "Create ingredient" }).click();
+  await expect(secondTab.getByText("Crash recovery flour", { exact: true })).toBeVisible();
+
+  // A hard reload must release the old document Web Lock and restore the
+  // last acknowledged encrypted snapshot from persistent IndexedDB.
   await secondTab.reload();
   await expect(secondTab.getByRole("heading", { name: "Operator sign-in" })).toBeVisible();
   await signIn(firstTab);
   await expect(firstTab.locator(".masthead__title")).toHaveText("AllergenOps");
+  await firstTab.locator('aside.ledger-rail a[href="#ingredients"]').click();
+  await expect(firstTab.getByText("Crash recovery flour", { exact: true })).toBeVisible();
   await context.close();
 });
 
