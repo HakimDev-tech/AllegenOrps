@@ -6,6 +6,7 @@ import type { RecipeRevision } from "../../src/domain/recipes/recipe";
 import { verifyIngredientRevision, rejectIngredientRevision } from "../../src/domain/workflow/review-workflow";
 import { createDurableWriteTransaction, openAllergenOpsDatabase, closeDatabase } from "../../src/infrastructure/persistence/database";
 import { AuditRepository, IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
+import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
 
 const actor = { reviewerId: "reviewer-test", reviewedAt: "2026-12-08T12:00:00.000Z" };
 
@@ -43,11 +44,13 @@ describe("IndexedDB persistence", () => {
   let dbName: string;
 
   beforeEach(async () => {
+    setUnlockedVaultKey(await crypto.subtle.importKey("raw", new Uint8Array(32).fill(9), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]));
     dbName = `allergenops-test-${crypto.randomUUID()}`;
     db = await openAllergenOpsDatabase(dbName);
   });
 
   afterEach(async () => {
+    clearUnlockedVaultKey();
     if (db) closeDatabase(db);
     if (dbName) await deleteDatabase(dbName);
   });
