@@ -31,7 +31,7 @@ React UI -> Application use-cases -> Domain model
 IDs are stable; revisions are immutable snapshots; calculations consume exact ingredient/recipe revisions; missing data is UNKNOWN, never negative; calculation never approves; cross-contact is independent; pure inputs yield deterministic outputs.
 
 ## Storage and offline
-Production persistence uses browser-native IndexedDB, schema version 3. A Vite build plugin emits a same-origin service worker that precaches the generated application shell and static assets. Navigations use network-first with a cached app-shell fallback; same-origin static resources use cache-first. The first visit requires a network connection and service-worker installation. Workspace records remain in IndexedDB. Neither mechanism is a secure vault or a backup service: browser storage may be modified, evicted or lost. V1 has no cloud sync, telemetry or server dependency.
+Production persistence uses browser-native IndexedDB, schema version 5. A Vite build plugin emits a same-origin service worker that precaches the generated application shell and static assets. Navigations use network-first with a cached app-shell fallback; same-origin static resources use cache-first. The first visit requires a network connection and service-worker installation. Workspace records remain in IndexedDB. The persistent workspace is an AES-256-GCM encrypted snapshot. After operator authentication it is decrypted into a volatile in-memory IndexedDB instance; every committed write persists a new encrypted snapshot. The local vault is not a remote backup service and can still be lost through device failure or deletion. V1 has no cloud sync, telemetry or server dependency.
 
 ## Application workflows
 - Initial ingredient and recipe revisions are version 1 and are created with an audit event in the same IndexedDB transaction.
@@ -47,10 +47,10 @@ Production persistence uses browser-native IndexedDB, schema version 3. A Vite b
 Application workflows mark dependent current recipes for review bottom-up. Approved source snapshots remain intact. Multi-record writes are transactional. The application supplies the exact recipe-graph snapshot used to construct the plan, including every stored recipe revision's ID, aggregate ID, version, status and dependency lines. The transaction compares that complete snapshot with the current recipe store before writing. This detects newly added, removed or structurally changed recipe revisions, including a newly created recipe that would otherwise be omitted from propagation. It also checks the source ingredient's expected version/status and every impacted recipe's expected revision, version and status. Any mismatch aborts the ingredient revision, all proposed recipe revisions and the audit event together.
 
 ## Deferred
-Authentication, sync, collaboration, licensing enforcement, embedded PDF generation and non-England profiles. The current printable matrix delegates PDF creation to the browser's print dialog.
+Remote identity, cloud sync, collaboration, licensing enforcement, external audit anchoring, embedded PDF generation and non-England profiles. The current printable matrix delegates PDF creation to the browser's print dialog.
 
 ## Review interface
-The React review queue is an explicit human decision surface. Ingredient verification displays the 14 allergen assertions and their evidence source/scope before enabling verification. Ingredient and recipe rejection require a reason. Recipe submission is available from the recipe list after calculation; approval is available only from the review queue. Application and IndexedDB guards remain authoritative, including latest-revision checks. The preview uses a local operator attribution label and does not provide authenticated reviewer identity.
+The React review queue is an explicit human decision surface. Ingredient verification displays the 14 allergen assertions and their evidence source/scope before enabling verification. Ingredient and recipe rejection require a reason. Recipe submission is available from the recipe list after calculation; approval is available only from the review queue. Application and IndexedDB guards remain authoritative, including latest-revision checks. Every operational action receives the ID of the authenticated local operator. Reviewer actions and cross-contact activation/retirement require the ADMIN or REVIEWER role. Local accounts do not establish legal identity outside this browser profile.
 
 ## Backup and restore
 The data-management interface uses a versioned, validated JSON backup adapter. Export snapshots all managed stores in one readonly transaction. Restore performs complete structural and dependency validation before atomically replacing ingredient revisions, recipe revisions, audit events and metadata. The UI requires explicit destructive-action confirmation and refreshes its in-memory view after a successful restore. No cloud sync or merge behavior is introduced.
@@ -65,3 +65,14 @@ Cross-contact records use their own IndexedDB object store and immutable revisio
 - IndexedDB business writes request strict transaction durability where supported and fall back to standard read-write transaction semantics when the browser rejects the durability option. This is not a guarantee against hardware failure, eviction or user deletion.
 - The local audit log remains mutable by a sufficiently privileged local user. It is operational traceability, not a tamper-proof or externally anchored evidentiary ledger.
 - The current application writes the fixed local actor identifier `local-operator`; it is a placeholder for traceability, not authentication, authorization or proof of human identity.
+
+
+## Local vault, operator identity and audit integrity
+
+- The persistent IndexedDB database contains operator account records, a single AES-256-GCM encrypted workspace snapshot, and non-sensitive schema metadata. Business records and audit events are not stored in persistent IndexedDB as plaintext.
+- The first administrator provisions a random 256-bit workspace key. Each local operator has a PBKDF2-HMAC-SHA-256 password verifier and an AES-GCM-wrapped copy of that workspace key. Passwords are never stored.
+- Successful authentication unwraps the workspace key into memory and opens a fresh isolated `fake-indexeddb` factory. The in-memory database is not persisted to browser storage. A Web Locks exclusive lock prevents concurrent tabs from overwriting one another's snapshots.
+- Each committed write transaction triggers a serialized encrypted snapshot flush. If the flush fails, the write operation reports failure; the application must not treat the change as durably committed.
+- The audit chain uses HMAC-SHA-256 with the workspace key. The chain head is updated in the same IndexedDB transaction as each business change and audit event. Startup verification blocks the workspace when the chain and events disagree.
+- HMAC chaining detects unauthorized offline edits to stored events, but it does not provide external timestamping or legal non-repudiation. An attacker who obtains an unlocked vault key can recompute the chain.
+- Losing all operator passwords makes the encrypted workspace unrecoverable. The user must retain independent encrypted backups and their backup passphrases.
