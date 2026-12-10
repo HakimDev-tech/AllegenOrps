@@ -24,7 +24,8 @@ export interface AuditIntegrityReport {
 const ZERO_HASH = "0".repeat(64);
 
 function canonicalize(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (value === undefined) return "null";
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
   if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalize(record[key])}`).join(",")}}`;
@@ -136,6 +137,7 @@ export async function verifyAuditChain(db: IDBDatabase): Promise<AuditIntegrityR
   let previousHash = ZERO_HASH;
   for (let index = 0; index < ordered.length; index += 1) {
     const entry = ordered[index];
+    if (entry.sequence !== index + 1) errors.push(`Chain sequence ${entry.sequence ?? "missing"} is not contiguous.`);
     if (entry.previousHash !== previousHash) errors.push(`Chain link ${index + 1} has an unexpected previous hash.`);
     const authentic = await verifyAuditPayload(`${previousHash}\n${entry.canonicalEvent}`, entry.hash, getUnlockedVaultKey());
     if (!authentic) errors.push(`Chain entry ${index + 1} authentication does not match its content.`);
@@ -148,6 +150,7 @@ export async function verifyAuditChain(db: IDBDatabase): Promise<AuditIntegrityR
   if (ordered.length !== events.length) errors.push("Audit event count and integrity-chain count differ.");
   const storedHead = headRecord?.value?.hash ?? null;
   if ((ordered.length ? previousHash : null) !== storedHead) errors.push("Stored audit-chain head does not match the verified chain.");
+  if (ordered.length > 0 && headRecord?.value?.sequence !== ordered[ordered.length - 1].sequence) errors.push("Stored audit-chain sequence does not match the final chain entry.");
   return {
     valid: errors.length === 0,
     eventCount: events.length,
