@@ -5,7 +5,7 @@ import type { IngredientRevision } from "../../src/domain/ingredients/ingredient
 import { closeDatabase, configureWriteCommitHook, openAllergenOpsDatabase, openWriteAdmission, requestResult, STORE_NAMES, transactionResult } from "../../src/infrastructure/persistence/database";
 import { IngredientRepository } from "../../src/infrastructure/persistence/repositories";
 import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
-import { closeUnlockedWorkspaceDatabase, lockUnlockedWorkspaceDatabase, openUnlockedWorkspaceDatabase } from "../../src/infrastructure/persistence/vault-runtime";
+import { closeUnlockedWorkspaceDatabase, lockUnlockedWorkspaceDatabase, openUnlockedWorkspaceDatabase, persistEncryptedWorkspaceSnapshot } from "../../src/infrastructure/persistence/vault-runtime";
 import { decryptVaultRecord, type VaultEnvelope } from "../../src/infrastructure/persistence/vault-crypto";
 
 describe("encrypted workspace vault runtime", () => {
@@ -128,8 +128,13 @@ describe("encrypted workspace vault runtime", () => {
     physical = await openAllergenOpsDatabase(name);
     const workspace = await openUnlockedWorkspaceDatabase(physical, key);
 
-    configureWriteCommitHook(async () => {
-      throw new Error("simulated transient snapshot hook failure");
+    let failFirstCommit = true;
+    configureWriteCommitHook(async database => {
+      if (failFirstCommit) {
+        failFirstCommit = false;
+        throw new Error("simulated transient snapshot hook failure");
+      }
+      await persistEncryptedWorkspaceSnapshot(database);
     });
     const write = workspace.transaction(STORE_NAMES.ingredients, "readwrite");
     const writeDone = transactionResult(write);
