@@ -94,7 +94,7 @@ function NavIcon({ route }: { route: RouteId }) {
   }
 }
 
-export function App({ database }: { database: IDBDatabase }) {
+export function App({ database, securityDatabase }: { database: IDBDatabase; securityDatabase: IDBDatabase }) {
   const [route, setRoute] = useState<RouteId>(() => parseRoute(window.location.hash));
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -319,7 +319,7 @@ export function App({ database }: { database: IDBDatabase }) {
           )}
 
           {loadState === "ready" && route === "data" && (
-            <DataManagementPage database={database} onRestored={() => void loadAll()} />
+            <DataManagementPage database={database} securityDatabase={securityDatabase} onRestored={() => void loadAll()} />
           )}
         </main>
       </div>
