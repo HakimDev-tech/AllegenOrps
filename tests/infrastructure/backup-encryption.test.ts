@@ -39,6 +39,21 @@ describe("encrypted workspace backups", () => {
       .rejects.toThrow("Encrypted backup envelope is invalid or uses an unsupported format.");
   });
 
+  it("uses a fresh salt and IV for each export", async () => {
+    const first = await encryptWorkspaceBackup(fixture, "correct horse battery");
+    const second = await encryptWorkspaceBackup(fixture, "correct horse battery");
+    expect(first.salt).not.toBe(second.salt);
+    expect(first.iv).not.toBe(second.iv);
+  });
+
+  it("rejects ciphertext tampering", async () => {
+    const encrypted = await encryptWorkspaceBackup(fixture, "correct horse battery");
+    const replacement = encrypted.ciphertext[0] === "A" ? "B" : "A";
+    const tampered = { ...encrypted, ciphertext: replacement + encrypted.ciphertext.slice(1) };
+    await expect(decryptWorkspaceBackup(tampered, "correct horse battery"))
+      .rejects.toThrow("Unable to decrypt this backup. Check the passphrase or file integrity.");
+  });
+
   it("requires a minimum passphrase length", async () => {
     await expect(encryptWorkspaceBackup(fixture, "short"))
       .rejects.toThrow("Use a backup passphrase of at least 12 characters.");
