@@ -1,0 +1,67 @@
+import "fake-indexeddb/auto";
+import { afterEach, describe, expect, it } from "vitest";
+import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
+import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
+import { closeDatabase, openAllergenOpsDatabase, requestResult, STORE_NAMES, transactionResult } from "../../src/infrastructure/persistence/database";
+import { IngredientRepository } from "../../src/infrastructure/persistence/repositories";
+import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
+import { closeUnlockedWorkspaceDatabase, openUnlockedWorkspaceDatabase } from "../../src/infrastructure/persistence/vault-runtime";
+import { decryptVaultRecord, type VaultEnvelope } from "../../src/infrastructure/persistence/vault-crypto";
+
+describe("encrypted workspace vault runtime", () => {
+  let physical: IDBDatabase | undefined;
+  const name = `allergenops-vault-test-${crypto.randomUUID()}`;
+  const keyBytes = new Uint8Array(32).fill(37);
+  let key: CryptoKey;
+
+  async function readPhysical<T>(store: string, id: IDBValidKey): Promise<T | undefined> {
+    const tx = physical!.transaction(store, "readonly");
+    const completed = transactionResult(tx);
+    const value = await requestResult(tx.objectStore(store).get(id)) as T | undefined;
+    await completed;
+    return value;
+  }
+
+  afterEach(async () => {
+    closeUnlockedWorkspaceDatabase();
+    clearUnlockedVaultKey();
+    if (physical) closeDatabase(physical);
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase(name);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error("Vault test database deletion was blocked."));
+    });
+  });
+
+  it("stores only authenticated ciphertext in persistent IndexedDB and restores it after relock", async () => {
+    key = await crypto.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+    setUnlockedVaultKey(key);
+    physical = await openAllergenOpsDatabase(name);
+    const workspace = await openUnlockedWorkspaceDatabase(physical, key);
+    const revision: IngredientRevision = {
+      id: crypto.randomUUID(), ingredientId: crypto.randomUUID(), version: 1,
+      name: "Confidential flour", composition: "Wheat flour", status: "UNVERIFIED",
+      evidenceIds: [], createdAt: new Date().toISOString(),
+      assertions: ALLERGEN_IDS.map(allergenId => ({ allergenId, state: "UNKNOWN" }))
+    };
+    await new IngredientRepository(workspace).save(revision);
+
+    const plaintextCountTx = physical.transaction(STORE_NAMES.ingredients, "readonly");
+    const plaintextCountDone = transactionResult(plaintextCountTx);
+    const plaintextCount = await requestResult(plaintextCountTx.objectStore(STORE_NAMES.ingredients).count());
+    await plaintextCountDone;
+    expect(plaintextCount).toBe(0);
+
+    const envelope = await readPhysical<VaultEnvelope>(STORE_NAMES.workspaceVault, "workspace");
+    expect(envelope?.format).toBe("allergenops-vault-record");
+    const snapshot = await decryptVaultRecord<{ stores: { ingredients: IngredientRevision[] } }>(envelope!, key);
+    expect(snapshot.stores.ingredients).toHaveLength(1);
+    expect(snapshot.stores.ingredients[0].name).toBe("Confidential flour");
+
+    closeUnlockedWorkspaceDatabase();
+    setUnlockedVaultKey(key);
+    const reopened = await openUnlockedWorkspaceDatabase(physical, key);
+    expect(await new IngredientRepository(reopened).getByRevisionId(revision.id)).toEqual(revision);
+  });
+});
