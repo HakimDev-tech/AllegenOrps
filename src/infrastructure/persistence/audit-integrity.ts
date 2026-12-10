@@ -97,33 +97,61 @@ export async function initializeLegacyAuditChain(db: IDBDatabase): Promise<void>
   countCheck.onsuccess=commit; headCheck.onsuccess=commit;
   try{await completed;}catch(error){if(aborted)return;throw error;}
 }
-export async function verifyAuditChain(db: IDBDatabase): Promise<AuditIntegrityReport> {
-  const tx=db.transaction([STORE_NAMES.audit,STORE_NAMES.auditChain,STORE_NAMES.metadata],"readonly"), completed=transactionResult(tx);
-  const [events,entries,headRecord]=await Promise.all([
-    requestResult(tx.objectStore(STORE_NAMES.audit).getAll()) as Promise<{id:string}[]>,
-    requestResult(tx.objectStore(STORE_NAMES.auditChain).getAll()) as Promise<AuditChainEntry[]>,
-    requestResult(tx.objectStore(STORE_NAMES.metadata).get("auditChainHead")) as Promise<{value?:{hash?:string;sequence?:number}}|undefined>
-  ]);
-  await completed; const errors:string[]=[], ordered=entries.sort((a,b)=>(a.sequence??0)-(b.sequence??0));
-  const eventMap=new Map(events.map(event=>[event.id,event])), seenIds=new Set<string>(); let previousHash=ZERO_HASH;
-  for(let index=0;index<ordered.length;index+=1){
-    const entry=ordered[index], sequence=index+1;
-    if(entry.sequence!==sequence)errors.push(`Chain sequence ${entry.sequence??"missing"} is not contiguous.`);
-    if(entry.previousHash!==previousHash)errors.push(`Chain link ${sequence} has an unexpected previous hash.`);
-    if(seenIds.has(entry.eventId))errors.push(`Audit event ${entry.eventId} appears more than once in the chain.`);
+export async function verifyAuditChainSnapshot(
+  events: readonly { id: string }[],
+  entries: readonly AuditChainEntry[],
+  headRecord?: { value?: { hash?: string; sequence?: number } }
+): Promise<AuditIntegrityReport> {
+  const errors: string[] = [];
+  const ordered = [...entries].sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+  const eventMap = new Map(events.map(event => [event.id, event]));
+  const seenIds = new Set<string>();
+  let previousHash = ZERO_HASH;
+
+  for (let index = 0; index < ordered.length; index += 1) {
+    const entry = ordered[index];
+    const sequence = index + 1;
+    if (entry.sequence !== sequence) errors.push(`Chain sequence ${entry.sequence ?? "missing"} is not contiguous.`);
+    if (entry.previousHash !== previousHash) errors.push(`Chain link ${sequence} has an unexpected previous hash.`);
+    if (seenIds.has(entry.eventId)) errors.push(`Audit event ${entry.eventId} appears more than once in the chain.`);
     seenIds.add(entry.eventId);
-    const event=eventMap.get(entry.eventId);
-    if(!event||canonicalize(event)!==entry.canonicalEvent)errors.push(`Audit event ${entry.eventId} is missing or differs from its chain entry.`);
-    const version=entry.keyVersion??1;
-    const authentic=version===2?await verifyAuditPayload(signedPayload(entry),entry.hash,getUnlockedVaultKey()):version===1?await verifyLegacyAuditPayload(`${previousHash}\n${entry.canonicalEvent}`,entry.hash,getUnlockedVaultKey()):false;
-    if(!authentic)errors.push(`Chain entry ${sequence} authentication does not match its content or metadata.`);
-    eventMap.delete(entry.eventId); previousHash=entry.hash;
+    const event = eventMap.get(entry.eventId);
+    if (!event || canonicalize(event) !== entry.canonicalEvent) {
+      errors.push(`Audit event ${entry.eventId} is missing or differs from its chain entry.`);
+    }
+    const version = entry.keyVersion ?? 1;
+    const authentic = version === 2
+      ? await verifyAuditPayload(signedPayload(entry), entry.hash, getUnlockedVaultKey())
+      : version === 1
+        ? await verifyLegacyAuditPayload(`${previousHash}\\n${entry.canonicalEvent}`, entry.hash, getUnlockedVaultKey())
+        : false;
+    if (!authentic) errors.push(`Chain entry ${sequence} authentication does not match its content or metadata.`);
+    eventMap.delete(entry.eventId);
+    previousHash = entry.hash;
   }
-  if(eventMap.size)errors.push(`${eventMap.size} audit event(s) have no integrity-chain entry.`);
-  if(ordered.length!==events.length)errors.push("Audit event count and integrity-chain count differ.");
-  const storedHead=headRecord?.value?.hash??null;
-  if((ordered.length?previousHash:null)!==storedHead)errors.push("Stored audit-chain head does not match the verified chain.");
-  if(ordered.length&&headRecord?.value?.sequence!==ordered[ordered.length-1].sequence)errors.push("Stored audit-chain sequence does not match the final chain entry.");
-  if(!ordered.length&&headRecord?.value?.sequence!==undefined&&headRecord.value.sequence!==0)errors.push("Empty audit chain has a non-zero stored sequence.");
-  return {valid:errors.length===0,eventCount:events.length,chainCount:ordered.length,errors,headHash:storedHead};
+
+  if (eventMap.size) errors.push(`${eventMap.size} audit event(s) have no integrity-chain entry.`);
+  if (ordered.length !== events.length) errors.push("Audit event count and integrity-chain count differ.");
+  const storedHead = headRecord?.value?.hash ?? null;
+  if ((ordered.length ? previousHash : null) !== storedHead) errors.push("Stored audit-chain head does not match the verified chain.");
+  if (ordered.length && headRecord?.value?.sequence !== ordered[ordered.length - 1].sequence) {
+    errors.push("Stored audit-chain sequence does not match the final chain entry.");
+  }
+  if (!ordered.length && headRecord?.value?.sequence !== undefined && headRecord.value.sequence !== 0) {
+    errors.push("Empty audit chain has a non-zero stored sequence.");
+  }
+
+  return { valid: errors.length === 0, eventCount: events.length, chainCount: ordered.length, errors, headHash: storedHead };
+}
+
+export async function verifyAuditChain(db: IDBDatabase): Promise<AuditIntegrityReport> {
+  const tx = db.transaction([STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata], "readonly");
+  const completed = transactionResult(tx);
+  const [events, entries, headRecord] = await Promise.all([
+    requestResult(tx.objectStore(STORE_NAMES.audit).getAll()) as Promise<{ id: string }[]>,
+    requestResult(tx.objectStore(STORE_NAMES.auditChain).getAll()) as Promise<AuditChainEntry[]>,
+    requestResult(tx.objectStore(STORE_NAMES.metadata).get("auditChainHead")) as Promise<{ value?: { hash?: string; sequence?: number } } | undefined>
+  ]);
+  await completed;
+  return verifyAuditChainSnapshot(events, entries, headRecord);
 }
