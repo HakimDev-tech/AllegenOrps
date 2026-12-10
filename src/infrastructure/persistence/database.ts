@@ -100,13 +100,14 @@ function migrateDatabase(
   }
 }
 
-export function openAllergenOpsDatabase(name = DATABASE_NAME): Promise<IDBDatabase> {
-  if (typeof indexedDB === "undefined") {
+export function openAllergenOpsDatabase(name = DATABASE_NAME, factory?: IDBFactory): Promise<IDBDatabase> {
+  const databaseFactory = factory ?? globalThis.indexedDB;
+  if (!databaseFactory) {
     return Promise.reject(new Error("IndexedDB is not available in this environment."));
   }
 
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(name, DATABASE_VERSION);
+    const request = databaseFactory.open(name, DATABASE_VERSION);
     let settled = false;
 
     const fail = (error: Error): void => {
