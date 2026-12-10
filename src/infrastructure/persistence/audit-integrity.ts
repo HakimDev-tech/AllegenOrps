@@ -123,7 +123,7 @@ export async function verifyAuditChainSnapshot(
     const authentic = version === 2
       ? await verifyAuditPayload(signedPayload(entry), entry.hash, getUnlockedVaultKey())
       : version === 1
-        ? await verifyLegacyAuditPayload(`${previousHash}\\n${entry.canonicalEvent}`, entry.hash, getUnlockedVaultKey())
+        ? await verifyLegacyAuditPayload(`${previousHash}\n${entry.canonicalEvent}`, entry.hash, getUnlockedVaultKey())
         : false;
     if (!authentic) errors.push(`Chain entry ${sequence} authentication does not match its content or metadata.`);
     eventMap.delete(entry.eventId);
