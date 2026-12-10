@@ -4,7 +4,7 @@ import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-con
 import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
 import { createDurableWriteTransaction, requestResult, STORE_NAMES, transactionResult } from "./database";
-import { initializeLegacyAuditChain } from "./audit-integrity";
+import { buildAuditChainForRestore } from "./audit-integrity";
 
 const FORMAT = "allergenops-backup";
 const FORMAT_VERSION = 2;
@@ -285,8 +285,14 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
 
 export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): Promise<BackupSummary> {
   const backup = parseBackup(input);
+  // Finish cryptographic work before opening the destructive transaction.
+  // Replacement data and its freshly signed chain then commit as one unit.
+  const rebuiltChain = await buildAuditChainForRestore(
+    backup.data.auditEvents as { id: string; occurredAt?: string }[]
+  );
   const tx = createDurableWriteTransaction(db, [
-    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata, STORE_NAMES.auditChain
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit,
+    STORE_NAMES.metadata, STORE_NAMES.auditChain
   ]);
   const completed = transactionResult(tx);
   const records: [string, readonly unknown[]][] = [
@@ -295,15 +301,20 @@ export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): P
     [STORE_NAMES.crossContacts, backup.data.crossContactRevisions],
     [STORE_NAMES.audit, backup.data.auditEvents],
     [STORE_NAMES.metadata, backup.data.metadata],
-    [STORE_NAMES.auditChain, []]
+    [STORE_NAMES.auditChain, rebuiltChain.entries]
   ];
   for (const [name, values] of records) {
     const store = tx.objectStore(name);
     store.clear();
     for (const value of values) store.put(value);
   }
+  if (rebuiltChain.head) {
+    tx.objectStore(STORE_NAMES.metadata).put({
+      key: "auditChainHead",
+      value: rebuiltChain.head
+    });
+  }
   await completed;
-  await initializeLegacyAuditChain(db);
   return {
     ingredientRevisions: backup.data.ingredientRevisions.length,
     recipeRevisions: backup.data.recipeRevisions.length,
