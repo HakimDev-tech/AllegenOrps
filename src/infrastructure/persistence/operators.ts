@@ -1,4 +1,5 @@
 import { requestResult, STORE_NAMES, transactionResult } from "./database";
+import { getUnlockedVaultKey } from "./vault-keyring";
 
 export type OperatorRole = "ADMIN" | "REVIEWER" | "OPERATOR";
 export interface LocalOperator {
@@ -9,6 +10,9 @@ export interface LocalOperator {
   role: OperatorRole;
   passwordSalt: string;
   passwordHash: string;
+  vaultSalt: string;
+  vaultIv: string;
+  wrappedVaultKey: string;
   createdAt: string;
   lastLoginAt?: string;
   disabled: boolean;
@@ -48,6 +52,42 @@ async function hashPassword(password: string, salt: Uint8Array): Promise<string>
   );
   return encode(new Uint8Array(bits));
 }
+async function deriveWrappingKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+async function wrapVaultKey(password: string, vaultKey: CryptoKey): Promise<{ vaultSalt: string; vaultIv: string; wrappedVaultKey: string }> {
+  const vaultSalt = crypto.getRandomValues(new Uint8Array(16));
+  const vaultIv = crypto.getRandomValues(new Uint8Array(12));
+  const wrappingKey = await deriveWrappingKey(password, vaultSalt);
+  const rawVaultKey = await crypto.subtle.exportKey("raw", vaultKey);
+  const wrapped = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: vaultIv, additionalData: encoder.encode("allergenops-operator-vault-key:v1") },
+    wrappingKey,
+    rawVaultKey
+  );
+  return { vaultSalt: encode(vaultSalt), vaultIv: encode(vaultIv), wrappedVaultKey: encode(new Uint8Array(wrapped)) };
+}
+async function unwrapVaultKey(operator: LocalOperator, password: string): Promise<CryptoKey> {
+  try {
+    const wrappingKey = await deriveWrappingKey(password, decode(operator.vaultSalt));
+    const raw = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: decode(operator.vaultIv), additionalData: encoder.encode("allergenops-operator-vault-key:v1") },
+      wrappingKey,
+      decode(operator.wrappedVaultKey)
+    );
+    return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+  } catch {
+    throw new Error("Invalid username or password.");
+  }
+}
+
 function toIdentity(operator: LocalOperator): OperatorIdentity {
   return { id: operator.id, username: operator.username, displayName: operator.displayName, role: operator.role, disabled: operator.disabled };
 }
@@ -71,12 +111,16 @@ export async function hasOperators(db: IDBDatabase): Promise<boolean> {
 export async function createFirstAdministrator(
   db: IDBDatabase,
   input: { username: string; displayName: string; password: string }
-): Promise<OperatorIdentity> {
+): Promise<{ operator: OperatorIdentity; vaultKey: CryptoKey }> {
   validateCredentials(input.username, input.password);
   const displayName = input.displayName.trim();
   if (!displayName || displayName.length > 120) throw new Error("Display name must contain between 1 and 120 characters.");
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const passwordHash = await hashPassword(input.password, salt);
+  const vaultKey = await crypto.subtle.importKey("raw", crypto.getRandomValues(new Uint8Array(32)), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+  const wrappedKey = await wrapVaultKey(input.password, vaultKey);
+  const vaultKey = getUnlockedVaultKey();
+  const wrappedKey = await wrapVaultKey(input.password, vaultKey);
   const operator: LocalOperator = {
     id: crypto.randomUUID(),
     username: input.username.trim(),
@@ -85,6 +129,7 @@ export async function createFirstAdministrator(
     role: "ADMIN",
     passwordSalt: encode(salt),
     passwordHash,
+    ...wrappedKey,
     createdAt: new Date().toISOString(),
     disabled: false
   };
@@ -104,14 +149,14 @@ export async function createFirstAdministrator(
   } catch {
     throw new Error("An administrator already exists or the initial account could not be created. Reload and sign in.");
   }
-  return toIdentity(operator);
+  return { operator: toIdentity(operator), vaultKey };
 }
 
 export async function authenticateOperator(
   db: IDBDatabase,
   username: string,
   password: string
-): Promise<OperatorIdentity> {
+): Promise<{ operator: OperatorIdentity; vaultKey: CryptoKey }> {
   const normalized = normalizeUsername(username);
   const tx = db.transaction(STORE_NAMES.operators, "readonly");
   const completed = transactionResult(tx);
@@ -129,11 +174,12 @@ export async function authenticateOperator(
     difference |= (expected[index] ?? 0) ^ (actual[index] ?? 0);
   }
   if (difference !== 0) throw new Error("Invalid username or password.");
+  const vaultKey = await unwrapVaultKey(operator, password);
   const write = db.transaction(STORE_NAMES.operators, "readwrite");
   const writeCompleted = transactionResult(write);
   write.objectStore(STORE_NAMES.operators).put({ ...operator, lastLoginAt: new Date().toISOString() });
   await writeCompleted;
-  return toIdentity(operator);
+  return { operator: toIdentity(operator), vaultKey };
 }
 
 export async function listOperators(db: IDBDatabase): Promise<OperatorIdentity[]> {
@@ -163,6 +209,7 @@ export async function addOperator(
     role: input.role,
     passwordSalt: encode(salt),
     passwordHash: await hashPassword(input.password, salt),
+    ...wrappedKey,
     createdAt: new Date().toISOString(),
     disabled: false
   };
