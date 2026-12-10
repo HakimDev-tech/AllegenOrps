@@ -76,3 +76,9 @@ Each action is attributed to an authenticated local operator account. Passwords 
 - The first administrator password must be at least 14 characters. Every additional operator has an individual account and password; credentials are local to this browser profile and are not synchronized.
 - Lock the workspace when leaving a shared workstation. The vault key is cleared from application memory on lock/page exit, but the operating system, browser process and extensions remain part of the trusted computing base.
 - Encrypted local storage is not a substitute for device-level full-disk encryption, physical access controls or independent backups.
+
+## Release archive and handover
+
+The CI release artifact contains the production `dist/` output, the customer-facing product guide, core technical and safety documentation, licence and third-party notices, changelog, and `docs/OPERATIONS_RUNBOOK.md`. CI verifies the required archive paths and publishes a SHA-256 checksum file beside the archive. Verify that checksum before extracting or handing the archive to a customer.
+
+Use the Operations Runbook for clean-profile installation, first-administrator setup, storage pressure response, unexpected-close recovery, encrypted backup restore and the customer handover record. A successful CI archive check validates packaging contents and checksum generation; it does not perform a live customer-host installation or a physical-device acceptance test.
