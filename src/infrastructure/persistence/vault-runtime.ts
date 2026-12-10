@@ -137,9 +137,10 @@ export async function openUnlockedWorkspaceDatabase(
   vaultKey = key;
   flushQueue = Promise.resolve();
 
-  const memoryFactory = new IDBFactory();
-  const memory = await openAllergenOpsDatabase("allergenops-unlocked-session", memoryFactory);
+  let memory: IDBDatabase | null = null;
   try {
+    const memoryFactory = new IDBFactory();
+    memory = await openAllergenOpsDatabase("allergenops-unlocked-session", memoryFactory);
     const envelope = await readVaultEnvelope(physical);
     if (envelope) {
       const snapshot = await decryptVaultRecord<unknown>(envelope, key);
@@ -156,11 +157,13 @@ export async function openUnlockedWorkspaceDatabase(
     await persistEncryptedWorkspaceSnapshot(memory);
     return memory;
   } catch (error) {
-    closeDatabase(memory);
+    if (memory) closeDatabase(memory);
     unlockedDatabase = null;
     physicalDatabase = null;
     vaultKey = null;
     configureWriteCommitHook(null);
+    releaseWorkspaceLock?.();
+    releaseWorkspaceLock = null;
     throw error;
   }
 }
