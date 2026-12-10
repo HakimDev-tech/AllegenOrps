@@ -226,8 +226,8 @@ export function DataManagementPage({ database, onRestored }: DataManagementPageP
                   <td><span className="ledger-table__primary">{item.displayName}</span></td>
                   <td className="ledger-table__mono">{item.username}</td>
                   <td>{item.role}</td>
-                  <td>{item.id === currentOperator?.id ? "Current session" : "Local account"}</td>
-                  {currentOperator?.role === "ADMIN" && <td><button type="button" className="btn btn--quiet btn--sm" disabled={item.id === currentOperator.id || (item.role === "ADMIN" && operators.filter(value => value.role === "ADMIN").length <= 1)} onClick={() => void handleDisableOperator(item.id, false)}>{item.id === currentOperator.id ? "Active" : "Manage in account store"}</button></td>}
+                  <td>{item.id === currentOperator?.id ? "Current session" : item.disabled ? "Disabled" : "Enabled"}</td>
+                  {currentOperator?.role === "ADMIN" && <td><button type="button" className="btn btn--quiet btn--sm" disabled={item.id === currentOperator.id || (item.role === "ADMIN" && !item.disabled && operators.filter(value => value.role === "ADMIN" && !value.disabled).length <= 1)} onClick={() => void handleDisableOperator(item.id, !item.disabled)}>{item.id === currentOperator.id ? "Current" : item.disabled ? "Enable" : "Disable"}</button></td>}
                 </tr>
               ))}
             </tbody>
