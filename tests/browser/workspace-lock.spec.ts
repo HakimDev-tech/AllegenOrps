@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const username = "workspace.owner";
@@ -91,5 +92,85 @@ test("encrypts persistent workspace data and enforces a single writable browser 
   await expect(secondTab.getByRole("heading", { name: "Operator sign-in" })).toBeVisible();
   await signIn(firstTab);
   await expect(firstTab.locator(".masthead__title")).toHaveText("AllergenOps");
+  await context.close();
+});
+
+test("exports an encrypted browser backup and restores its validated snapshot", async ({ browser }) => {
+  const context = await browser.newContext({ acceptDownloads: true });
+  const page = await context.newPage();
+  const backupPassphrase = "portable backup phrase 2026";
+  page.on("dialog", async dialog => {
+    if (dialog.type === "prompt") await dialog.accept(backupPassphrase);
+    else if (dialog.type === "confirm") await dialog.accept();
+    else await dialog.dismiss();
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Create workspace administrator" })).toBeVisible();
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Display name").fill(displayName);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create administrator & encrypt workspace" }).click();
+  await expect(page.locator(".masthead__title")).toHaveText("AllergenOps");
+
+  async function createIngredient(name: string) {
+    await page.locator('a[href="#ingredients"]').click();
+    await page.getByRole("button", { name: /Add ingredient/ }).click();
+    await page.getByLabel("Ingredient name *").fill(name);
+    await page.getByRole("button", { name: "Create ingredient" }).click();
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+  }
+
+  await createIngredient("Oat flour");
+  await page.locator('a[href="#data"]').click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download backup" }).click()
+  ]);
+  const downloadPath = await download.path();
+  if (!downloadPath) throw new Error("The encrypted backup download did not produce a readable file.");
+  const backupJson = await readFile(downloadPath, "utf8");
+  const encryptedBackup = JSON.parse(backupJson) as { format?: string; ciphertext?: string };
+  expect(encryptedBackup.format).toBe("allergenops-encrypted-backup");
+  expect(encryptedBackup.ciphertext).toBeTruthy();
+  expect(backupJson).not.toContain("Oat flour");
+
+  await createIngredient("Rice flour");
+  await page.locator('a[href="#data"]').click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "allergenops-encrypted-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(backupJson)
+  });
+  await expect(page.getByText(/Restore complete: 1 ingredient revisions/)).toBeVisible();
+
+  await page.locator('a[href="#ingredients"]').click();
+  await expect(page.getByText("Oat flour", { exact: true })).toBeVisible();
+  await expect(page.getByText("Rice flour", { exact: true })).toHaveCount(0);
+
+  const persistedState = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("allergenops");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = database.transaction(["workspaceVault", "ingredientRevisions"], "readonly");
+    const [envelope, plaintextRecords] = await Promise.all([
+      new Promise<unknown>((resolve, reject) => {
+        const request = transaction.objectStore("workspaceVault").get("workspace");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      }),
+      new Promise<unknown[]>((resolve, reject) => {
+        const request = transaction.objectStore("ingredientRevisions").getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      })
+    ]);
+    database.close();
+    return { envelope, plaintextRecordCount: plaintextRecords.length };
+  });
+  expect(persistedState.envelope).toMatchObject({ format: "allergenops-vault-record", id: "workspace" });
+  expect(persistedState.plaintextRecordCount).toBe(0);
   await context.close();
 });
