@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { openAllergenOpsDatabase } from "./infrastructure/persistence";
+import "./presentation/radical-redesign.css";
+import "./presentation/signal-room.css";
 
 function PersistenceUnavailable() {
   return <main style={{ maxWidth: 680, margin: "12vh auto", padding: 24, fontFamily: "system-ui", color: "#26332a" }}>

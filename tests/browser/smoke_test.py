@@ -35,7 +35,7 @@ def main() -> None:
         assert response and response.status == 200, "Production preview did not return HTTP 200."
         wait_for_application(page)
         assert page.title() == "AllergenOps"
-        assert page.get_by_role("heading", name="Operational overview").is_visible()
+        assert page.get_by_role("heading", name="Workspace briefing").is_visible()
 
         stores = page.evaluate(
             """() => new Promise((resolve, reject) => {
