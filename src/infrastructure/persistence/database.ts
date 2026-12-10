@@ -172,9 +172,22 @@ export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
+export type WriteCommitHook = (database: IDBDatabase) => Promise<void>;
+let writeCommitHook: WriteCommitHook | null = null;
+
+export function configureWriteCommitHook(hook: WriteCommitHook | null): void {
+  writeCommitHook = hook;
+}
+
 export function transactionResult(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
+    transaction.oncomplete = () => {
+      if (transaction.mode === "readwrite" && writeCommitHook) {
+        void writeCommitHook(transaction.db).then(resolve, reject);
+      } else {
+        resolve();
+      }
+    };
     transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
     transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed."));
   });
