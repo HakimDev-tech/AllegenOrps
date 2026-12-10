@@ -1,0 +1,107 @@
+import { requestResult, STORE_NAMES, transactionResult } from "./database";
+
+export interface AuditChainEntry {
+  sequence?: number;
+  eventId: string;
+  previousHash: string;
+  hash: string;
+  canonicalEvent: string;
+  recordedAt: string;
+}
+export interface PreparedAuditEntry {
+  expectedHead: string | null;
+  entry: AuditChainEntry;
+}
+export interface AuditIntegrityReport {
+  valid: boolean;
+  eventCount: number;
+  chainCount: number;
+  errors: string[];
+  headHash: string | null;
+}
+const ZERO_HASH = "0".repeat(64);
+
+function canonicalize(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalize(record[key])}`).join(",")}}`;
+}
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function prepareAuditEntry(db: IDBDatabase, event: { id: string; [key: string]: unknown }): Promise<PreparedAuditEntry> {
+  const tx = db.transaction(STORE_NAMES.metadata, "readonly");
+  const completed = transactionResult(tx);
+  const headRecord = await requestResult(tx.objectStore(STORE_NAMES.metadata).get("auditChainHead")) as { key: string; value: { hash: string; sequence: number } } | undefined;
+  await completed;
+  const previousHash = headRecord?.value.hash ?? ZERO_HASH;
+  const canonicalEvent = canonicalize(event);
+  const hash = await sha256(`${previousHash}\n${canonicalEvent}`);
+  return {
+    expectedHead: headRecord?.value.hash ?? null,
+    entry: { eventId: event.id, previousHash, hash, canonicalEvent, recordedAt: new Date().toISOString() }
+  };
+}
+
+/**
+ * Must be called synchronously inside the same readwrite transaction that writes
+ * the corresponding business change and audit event. A concurrent writer that
+ * observed a stale head aborts rather than forking the chain.
+ */
+export function appendPreparedAuditEntry(tx: IDBTransaction, prepared: PreparedAuditEntry): void {
+  const metadata = tx.objectStore(STORE_NAMES.metadata);
+  const headRequest = metadata.get("auditChainHead");
+  headRequest.onsuccess = () => {
+    const current = (headRequest.result as { value?: { hash?: string } } | undefined)?.value?.hash ?? null;
+    if (current !== prepared.expectedHead) {
+      tx.abort();
+      return;
+    }
+    const add = tx.objectStore(STORE_NAMES.auditChain).add(prepared.entry);
+    add.onsuccess = () => {
+      metadata.put({
+        key: "auditChainHead",
+        value: { hash: prepared.entry.hash, sequence: add.result as number }
+      });
+    };
+  };
+}
+
+export async function verifyAuditChain(db: IDBDatabase): Promise<AuditIntegrityReport> {
+  const tx = db.transaction([STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata], "readonly");
+  const completed = transactionResult(tx);
+  const [events, entries, headRecord] = await Promise.all([
+    requestResult(tx.objectStore(STORE_NAMES.audit).getAll()) as Promise<{ id: string }[]>,
+    requestResult(tx.objectStore(STORE_NAMES.auditChain).getAll()) as Promise<AuditChainEntry[]>,
+    requestResult(tx.objectStore(STORE_NAMES.metadata).get("auditChainHead")) as Promise<{ value?: { hash?: string; sequence?: number } } | undefined>
+  ]);
+  await completed;
+  const errors: string[] = [];
+  const ordered = entries.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+  const eventMap = new Map(events.map(event => [event.id, event]));
+  let previousHash = ZERO_HASH;
+  for (let index = 0; index < ordered.length; index += 1) {
+    const entry = ordered[index];
+    if (entry.previousHash !== previousHash) errors.push(`Chain link ${index + 1} has an unexpected previous hash.`);
+    const computed = await sha256(`${previousHash}\n${entry.canonicalEvent}`);
+    if (computed !== entry.hash) errors.push(`Chain entry ${index + 1} hash does not match its content.`);
+    const event = eventMap.get(entry.eventId);
+    if (!event || canonicalize(event) !== entry.canonicalEvent) errors.push(`Audit event ${entry.eventId} is missing or differs from its chain entry.`);
+    eventMap.delete(entry.eventId);
+    previousHash = entry.hash;
+  }
+  if (eventMap.size > 0) errors.push(`${eventMap.size} audit event(s) have no integrity-chain entry.`);
+  if (ordered.length !== events.length) errors.push("Audit event count and integrity-chain count differ.");
+  const storedHead = headRecord?.value?.hash ?? null;
+  if ((ordered.length ? previousHash : null) !== storedHead) errors.push("Stored audit-chain head does not match the verified chain.");
+  return {
+    valid: errors.length === 0,
+    eventCount: events.length,
+    chainCount: ordered.length,
+    errors,
+    headHash: storedHead
+  };
+}
