@@ -35,6 +35,7 @@ let physicalDatabase: IDBDatabase | null = null;
 let unlockedDatabase: IDBDatabase | null = null;
 let vaultKey: CryptoKey | null = null;
 let flushQueue: Promise<void> = Promise.resolve();
+let releaseWorkspaceLock: (() => void) | null = null;
 
 function isSnapshot(value: unknown): value is WorkspaceSnapshot {
   if (!value || typeof value !== "object") return false;
@@ -119,6 +120,19 @@ export async function openUnlockedWorkspaceDatabase(
   key: CryptoKey
 ): Promise<IDBDatabase> {
   if (unlockedDatabase) closeDatabase(unlockedDatabase);
+  if (typeof window !== "undefined") {
+    if (!navigator.locks) throw new Error("This browser does not support exclusive workspace locking. Use a current browser with Web Locks support.");
+    let release: (() => void) | null = null;
+    let resolveAcquired!: (value: boolean) => void;
+    const acquired = new Promise<boolean>(resolve => { resolveAcquired = resolve; });
+    void navigator.locks.request("allergenops-workspace-vault", { mode: "exclusive", ifAvailable: true }, lock => {
+      if (!lock) { resolveAcquired(false); return; }
+      resolveAcquired(true);
+      return new Promise<void>(resolve => { release = resolve; });
+    }).catch(error => { resolveAcquired(false); console.error("Workspace lock request failed.", error); });
+    if (!await acquired) throw new Error("Another AllergenOps tab currently holds the workspace lock. Close it before opening this workspace here.");
+    releaseWorkspaceLock = () => release?.();
+  }
   physicalDatabase = physical;
   vaultKey = key;
   flushQueue = Promise.resolve();
@@ -164,6 +178,8 @@ export function closeUnlockedWorkspaceDatabase(): void {
   clearUnlockedVaultKey();
   flushQueue = Promise.resolve();
   configureWriteCommitHook(null);
+  releaseWorkspaceLock?.();
+  releaseWorkspaceLock = null;
 }
 
 if (typeof window !== "undefined") {
