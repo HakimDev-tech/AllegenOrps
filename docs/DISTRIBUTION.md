@@ -43,10 +43,13 @@ The output directory is `dist/`. Do not publish a build unless the matching CI r
 - Moving to a different domain or origin does not migrate records.
 - The host serves static assets; the application has no cloud workspace or application API.
 - Browser storage is not a durable backup. Clearing site data, storage eviction, profile deletion, device loss or browser restrictions can remove records.
-- Export a JSON workspace backup regularly and store it separately under the food business's own access controls.
-- JSON backups are plaintext and are not encrypted by AllergenOps.
+- New workspace exports are encrypted JSON backups (AES-256-GCM; PBKDF2-HMAC-SHA-256 passphrase derivation). Store them separately under the food business's access controls.
+- The passphrase is never stored or recoverable by AllergenOps. A lost passphrase makes the backup unrecoverable; store it separately from the backup.
+- Compatible historical plaintext backups remain importable and must be protected manually.
+- The live IndexedDB database is not encrypted at rest by AllergenOps. Use a dedicated OS account, full-disk encryption and controlled browser-profile access.
 - Restore replaces the current local workspace; it does not merge records.
 - Never use a shared or public device for sensitive operational records.
+- The configurable operator attribution label is self-declared and does not authenticate users or enforce access control.
 
 ## 4. Installation as a PWA
 
