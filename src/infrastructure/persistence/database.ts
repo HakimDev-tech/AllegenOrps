@@ -205,9 +205,12 @@ export function configureWriteCommitHook(hook: WriteCommitHook | null): void {
   writeCommitHook = hook;
 }
 
-export function transactionResult(transaction: IDBTransaction): Promise<void> {
+export function transactionResult(
+  transaction: IDBTransaction,
+  options: { allowDuringLock?: boolean } = {}
+): Promise<void> {
   const isWrite = transaction.mode === "readwrite";
-  if (isWrite && writeAdmissionClosed) {
+  if (isWrite && writeAdmissionClosed && !options.allowDuringLock) {
     try { transaction.abort(); } catch { /* The transaction may already be inactive. */ }
     return Promise.reject(new Error("The workspace is locking. New write transactions are temporarily blocked."));
   }
