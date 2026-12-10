@@ -100,7 +100,7 @@ async function writeEncryptedSnapshot(snapshot: WorkspaceSnapshot): Promise<void
   const tx = physicalDatabase.transaction([
     ...SNAPSHOT_STORES, STORE_NAMES.workspaceVault
   ], "readwrite");
-  const completed = transactionResult(tx);
+  const completed = transactionResult(tx, { allowDuringLock: true });
   for (const name of SNAPSHOT_STORES) tx.objectStore(name).clear();
   tx.objectStore(STORE_NAMES.metadata).put({ key: "schemaVersion", value: 5 });
   tx.objectStore(STORE_NAMES.metadata).put({ key: "vaultEnabled", value: true });
@@ -159,8 +159,8 @@ export async function openUnlockedWorkspaceDatabase(
     }
     unlockedDatabase = memory;
     configureWriteCommitHook(persistEncryptedWorkspaceSnapshot);
-    await persistEncryptedWorkspaceSnapshot(memory);
     openWriteAdmission();
+    await persistEncryptedWorkspaceSnapshot(memory);
     return memory;
   } catch (error) {
     if (memory) closeDatabase(memory);
