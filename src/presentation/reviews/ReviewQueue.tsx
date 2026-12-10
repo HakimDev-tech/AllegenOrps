@@ -1,4 +1,4 @@
-import { getCurrentOperatorId } from "../../infrastructure/persistence/operator-session";
+import { getCurrentOperatorId, requireOperatorRole } from "../../infrastructure/persistence/operator-session";
 import { useState } from "react";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../domain/recipes/recipe";
@@ -44,6 +44,7 @@ export function ReviewQueue({
     setNotice(null);
     const actor = { reviewerId: getCurrentOperatorId(), reviewedAt: new Date().toISOString() };
     try {
+      requireOperatorRole("ADMIN", "REVIEWER");
       if (kind === "ingredient") {
         if (action === "verify") {
           await verifyIngredient({ revisionId: id, actor, eventId: crypto.randomUUID() }, { ingredients: ingredientRepository });
