@@ -350,3 +350,104 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
  .folio-section__head h2{font-size:19px}
  .folio-section__meta{max-width:130px;font-size:7px}
 }
+
+
+/* Route-specific reconciliation: target the real component contracts, not guessed aliases. */
+.recipe-register__summary-lead .recipe-register__kicker,
+.recipe-register__summary-lead>small,
+.export-center__summary-lead>span,
+.export-center__summary-lead>small{color:var(--folio-graphite)}
+.recipe-register__summary-lead .recipe-register__kicker,
+.export-center__summary-lead>span{font-weight:600}
+.recipe-register__summary-lead>strong,
+.export-center__summary-lead>strong{color:var(--folio-ink)}
+.review-queue{
+ --ao-ink:var(--folio-ink);
+ --ao-forest:var(--folio-ink);
+ --ao-muted:var(--folio-muted);
+ --ao-rule:var(--folio-rule);
+ --ao-chalk:var(--folio-sheet);
+ color:var(--folio-ink);
+}
+.review-queue__heading h1{color:var(--folio-ink);font:600 clamp(27px,3vw,37px)/1.08 var(--font-serif);letter-spacing:-.55px}
+.review-queue__heading p{color:var(--folio-graphite)}
+.review-queue__open-count{background:var(--folio-ink)}
+.review-queue__worklist-head h2,.review-queue__group-heading h3{color:var(--folio-ink);font-family:var(--font-serif)}
+.review-queue__filter.is-active{border-color:var(--folio-rule-strong);background:var(--folio-well);color:var(--folio-ink)}
+.review-queue__filter.is-active span{color:var(--folio-ink)}
+.review-queue__search:focus-within{outline-color:var(--folio-accent)}
+.review-card--ingredient{border-left-color:var(--folio-accent)}
+.review-card--recipe{border-left-color:var(--folio-ink)}
+.review-card__actions .button--primary{background:var(--folio-ink);color:var(--folio-sheet)}
+.review-queue__empty>span{border-radius:0;border-color:var(--folio-rule-strong);color:var(--folio-verified)}
+.data-control{
+ --data-ink:var(--folio-ink);
+ --data-forest:var(--folio-ink);
+ --data-paper:var(--folio-paper);
+ --data-rule:var(--folio-rule);
+ --data-muted:var(--folio-graphite);
+ color:var(--folio-ink);
+}
+.data-control__heading h1,.workspace-settings__heading h1{color:var(--folio-ink);font:600 clamp(27px,3vw,37px)/1.08 var(--font-serif);letter-spacing:-.55px}
+.data-control__heading .eyebrow,.workspace-settings__heading .eyebrow{color:var(--folio-muted)}
+.data-control__operation--export{border-top-color:var(--folio-ink)}
+.data-control__operation--restore{border-top-color:var(--folio-accent)}
+.data-control__operation-mark{color:var(--folio-ink)}
+.data-control__operation--restore .data-control__operation-mark{color:var(--folio-accent)}
+.data-control__operation h2,.data-control__restore-review-copy h2,.data-control__principles-heading h2{color:var(--folio-ink);font-family:var(--font-serif);font-weight:600}
+.data-control__operation>p,.data-control__heading p{color:var(--folio-graphite)}
+.data-control__operation-foot{border-top-color:var(--folio-rule)}
+.data-control__operation-foot>span,.data-control__operation-code,.data-control__file-hint{color:var(--folio-muted)}
+.data-control__principles{border-color:var(--folio-rule-strong);background:var(--folio-well)}
+.data-control__principles-heading .eyebrow{color:var(--folio-muted)}
+.data-control__principles-grid{border-top-color:var(--folio-rule)}
+.data-control__principles-grid article{border-right-color:var(--folio-rule)}
+.data-control__principles-grid article>span{color:var(--folio-muted)}
+.data-control__principles-grid strong{color:var(--folio-ink)}
+.data-control__principles-grid p{color:var(--folio-graphite)}
+.data-control__scope{border-color:var(--folio-rule-strong);color:var(--folio-graphite)}
+.data-control__scope-mark{background:var(--folio-ink)}
+.workspace-settings{
+ --settings-ink:var(--folio-ink);
+ --settings-muted:var(--folio-muted);
+ --settings-rule:var(--folio-rule);
+ color:var(--folio-ink);
+}
+.workspace-settings__section{border-color:var(--folio-rule-strong);background:var(--folio-sheet)}
+.workspace-settings__section-heading{border-bottom-color:var(--folio-rule)}
+.workspace-settings__section-heading h2{color:var(--folio-ink);font:600 18px/1.2 var(--font-serif);letter-spacing:-.15px}
+.workspace-settings__section-heading>p,.workspace-settings__setting>div:first-child p{color:var(--folio-graphite)}
+.workspace-settings__index{border-color:var(--folio-rule-strong);color:var(--folio-ink)}
+.workspace-settings__section-heading .eyebrow,.workspace-settings__profile dt{color:var(--folio-muted)}
+.workspace-settings__setting label{color:var(--folio-ink)}
+.workspace-settings__setting,.workspace-settings__profile>div{border-bottom-color:var(--folio-rule)}
+.workspace-settings__control select{border:1px solid var(--folio-rule-strong);border-radius:0;background:var(--folio-white);color:var(--folio-ink)}
+.workspace-settings__control select:focus-visible{outline:2px solid var(--folio-accent);outline-offset:2px}
+.workspace-settings__control small,.workspace-settings__profile dd,.workspace-settings__limits li{color:var(--folio-graphite)}
+.workspace-settings__limits li::marker{color:var(--folio-accent)}
+.cross-contact-register{
+ --ao-ink:var(--folio-ink);
+ --ao-muted:var(--folio-muted);
+ --ao-rule:var(--folio-rule);
+ --ao-chalk:var(--folio-sheet);
+ color:var(--folio-ink);
+}
+.cross-contact-register__summary-lead{background:var(--folio-ink)}
+.cross-contact-register__summary-lead .cross-contact-register__kicker,
+.cross-contact-register__summary-lead>small{color:#E4DED2}
+.cross-contact-register__record-head h2{font-family:var(--font-serif);font-weight:600}
+.cross-contact-register__scenario{color:var(--folio-graphite)}
+.cross-contact-register__facts{border-color:var(--folio-rule);background:var(--folio-well)}
+.cross-contact-register__facts>div{border-color:var(--folio-rule)}
+.cross-contact-register__facts span{color:var(--folio-muted)}
+.cross-contact-register__facts strong{color:var(--folio-graphite)}
+.cross-contact-register__record-head{border-bottom-color:var(--folio-rule)}
+.cross-contact-register__version{border-top-color:var(--folio-rule);color:var(--folio-muted)}
+.cross-contact-register .registry-toolbar{background:var(--folio-sheet)}
+.cross-contact-register .cross-contact-form{background:var(--folio-sheet)}
+@media(max-width:760px){
+ .data-control__operations{grid-template-columns:1fr}
+ .workspace-settings__section-heading h2{font-size:17px}
+ .review-queue__heading{align-items:flex-start;flex-direction:column}
+ .review-queue__open-count{align-self:flex-start}
+}
