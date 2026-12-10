@@ -156,7 +156,6 @@ export async function authenticateOperator(
   const store = write.objectStore(STORE_NAMES.operators);
   const currentRequest = store.get(operator.id);
   let authenticationInvalidated = false;
-  let authenticatedRecord: LocalOperator | null = null;
   currentRequest.onsuccess = () => {
     const current = currentRequest.result as LocalOperator | undefined;
     if (!current || current.disabled ||
@@ -169,8 +168,7 @@ export async function authenticateOperator(
       write.abort();
       return;
     }
-    authenticatedRecord = { ...current, lastLoginAt: new Date().toISOString() };
-    store.put(authenticatedRecord);
+    store.put({ ...current, lastLoginAt: new Date().toISOString() });
   };
   try {
     await writeCompleted;
@@ -178,8 +176,7 @@ export async function authenticateOperator(
     if (authenticationInvalidated) throw new Error("Invalid username or password.");
     throw error;
   }
-  if (!authenticatedRecord) throw new Error("Invalid username or password.");
-  return { operator: toIdentity(authenticatedRecord), vaultKey };
+  return { operator: toIdentity(operator), vaultKey };
 }
 
 export async function listOperators(db: IDBDatabase): Promise<OperatorIdentity[]> {
