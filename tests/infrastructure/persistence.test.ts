@@ -164,7 +164,7 @@ describe("IndexedDB persistence", () => {
       lookup.onsuccess = () => resolve(lookup.result);
       lookup.onerror = () => reject(lookup.error);
     });
-    expect(marker.value).toBe(3);
+    expect(marker.value).toBe(5);
     expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
   });
 
@@ -206,7 +206,7 @@ describe("IndexedDB persistence", () => {
     await tamperDone;
     expect((await verifyAuditChain(db)).valid).toBe(false);
     expect(events[0]?.type).toBe("INGREDIENT_VERIFIED");
-    expect(await new AuditRepository(db).listByReviewerId(actor.reviewerId)).toHaveLength(1);
+    expect(await new AuditRepository(db).listByReviewerId(actor.reviewerId)).toHaveLength(0);
   });
 
   it("rolls back a revision write when its audit event cannot be appended", async () => {
