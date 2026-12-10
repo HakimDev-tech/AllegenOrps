@@ -1,4 +1,6 @@
 import { requestResult, STORE_NAMES, transactionResult } from "./database";
+import { getUnlockedVaultKey } from "./vault-keyring";
+import { hmacAuditPayload, verifyAuditPayload } from "./vault-crypto";
 
 export interface AuditChainEntry {
   sequence?: number;
@@ -27,11 +29,6 @@ function canonicalize(value: unknown): string {
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalize(record[key])}`).join(",")}}`;
 }
-async function sha256(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export async function prepareAuditEntry(db: IDBDatabase, event: { id: string; [key: string]: unknown }): Promise<PreparedAuditEntry> {
   const tx = db.transaction(STORE_NAMES.metadata, "readonly");
   const completed = transactionResult(tx);
@@ -39,7 +36,7 @@ export async function prepareAuditEntry(db: IDBDatabase, event: { id: string; [k
   await completed;
   const previousHash = headRecord?.value.hash ?? ZERO_HASH;
   const canonicalEvent = canonicalize(event);
-  const hash = await sha256(`${previousHash}\n${canonicalEvent}`);
+  const hash = await hmacAuditPayload(`${previousHash}\n${canonicalEvent}`, getUnlockedVaultKey());
   return {
     expectedHead: headRecord?.value.hash ?? null,
     entry: { eventId: event.id, previousHash, hash, canonicalEvent, recordedAt: new Date().toISOString() }
@@ -87,7 +84,7 @@ export async function initializeLegacyAuditChain(db: IDBDatabase): Promise<void>
   let previousHash = ZERO_HASH;
   for (const event of ordered) {
     const canonicalEvent = canonicalize(event);
-    const hash = await sha256(`${previousHash}\n${canonicalEvent}`);
+    const hash = await hmacAuditPayload(`${previousHash}\n${canonicalEvent}`, getUnlockedVaultKey());
     prepared.push({ eventId: event.id, previousHash, hash, canonicalEvent, recordedAt: new Date().toISOString() });
     previousHash = hash;
   }
@@ -140,8 +137,8 @@ export async function verifyAuditChain(db: IDBDatabase): Promise<AuditIntegrityR
   for (let index = 0; index < ordered.length; index += 1) {
     const entry = ordered[index];
     if (entry.previousHash !== previousHash) errors.push(`Chain link ${index + 1} has an unexpected previous hash.`);
-    const computed = await sha256(`${previousHash}\n${entry.canonicalEvent}`);
-    if (computed !== entry.hash) errors.push(`Chain entry ${index + 1} hash does not match its content.`);
+    const authentic = await verifyAuditPayload(`${previousHash}\n${entry.canonicalEvent}`, entry.hash, getUnlockedVaultKey());
+    if (!authentic) errors.push(`Chain entry ${index + 1} authentication does not match its content.`);
     const event = eventMap.get(entry.eventId);
     if (!event || canonicalize(event) !== entry.canonicalEvent) errors.push(`Audit event ${entry.eventId} is missing or differs from its chain entry.`);
     eventMap.delete(entry.eventId);
