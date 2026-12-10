@@ -8,6 +8,7 @@ import {
   transactionResult
 } from "./database";
 import { encryptVaultRecord, decryptVaultRecord, type VaultEnvelope } from "./vault-crypto";
+import { clearUnlockedVaultKey } from "./vault-keyring";
 
 interface WorkspaceSnapshot {
   format: "allergenops-workspace-snapshot";
@@ -160,6 +161,7 @@ export function closeUnlockedWorkspaceDatabase(): void {
   unlockedDatabase = null;
   physicalDatabase = null;
   vaultKey = null;
+  clearUnlockedVaultKey();
   flushQueue = Promise.resolve();
   configureWriteCommitHook(null);
 }
