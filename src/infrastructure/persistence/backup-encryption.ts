@@ -121,3 +121,18 @@ export async function decryptWorkspaceBackup(
     throw new Error("Unable to decrypt this backup. Check the passphrase or file integrity.");
   }
 }
+
+export function downloadEncryptedWorkspaceBackup(backup: EncryptedWorkspaceBackup, exportedAt: string): void {
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  if (blob.size > 25 * 1024 * 1024) {
+    throw new Error("This encrypted workspace backup exceeds the 25 MB restore limit. Reduce the stored history before exporting.");
+  }
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `allergenops-encrypted-backup-${exportedAt.slice(0, 10)}.json`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
