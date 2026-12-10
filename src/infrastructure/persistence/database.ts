@@ -1,5 +1,5 @@
 const DATABASE_NAME = "allergenops";
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 
 export const STORE_NAMES = {
   ingredients: "ingredientRevisions",
