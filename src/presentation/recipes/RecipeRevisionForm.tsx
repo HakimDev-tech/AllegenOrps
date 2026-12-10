@@ -14,7 +14,8 @@ function newLine(kind: LineDraft["kind"] = "INGREDIENT"): LineDraft {
     : { key: crypto.randomUUID(), kind, recipeRevisionId: "", quantity: "1", unit: "kg" };
 }
 
-export function RecipeRevisionForm({ source, ingredients, recipes, ingredientRepository, recipeRepository, onSaved, onCancel }: {
+export function RecipeRevisionForm({ actorId, source, ingredients, recipes, ingredientRepository, recipeRepository, onSaved, onCancel }: {
+  actorId: string;
   source: RecipeRevision;
   ingredients: IngredientRevision[];
   recipes: RecipeRevision[];
@@ -83,7 +84,7 @@ export function RecipeRevisionForm({ source, ingredients, recipes, ingredientRep
         newRevisionId: crypto.randomUUID(),
         name: name.trim(),
         lines: parsedLines,
-        actorId: "local-operator",
+        actorId: actorId,
         eventId: crypto.randomUUID(),
         createdAt: new Date().toISOString()
       }, { ingredients: ingredientRepository, recipes: recipeRepository });

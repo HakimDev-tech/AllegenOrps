@@ -27,7 +27,7 @@ describe("workspace preferences", () => {
   });
 
   it("persists and reads supported preferences", () => {
-    const preferences = { density: "compact" as const, startPage: "reviews" as const };
+    const preferences = { density: "compact" as const, startPage: "reviews" as const, operatorLabel: "Quality manager" };
     expect(saveWorkspacePreferences(preferences)).toBe(true);
     expect(readWorkspacePreferences()).toEqual(preferences);
   });
@@ -45,8 +45,18 @@ describe("workspace preferences", () => {
     expect(readWorkspacePreferences()).toEqual(DEFAULT_WORKSPACE_PREFERENCES);
   });
 
+  it("supplies a default operator label for preferences saved by older versions", () => {
+    values.set("allergenops.workspace-preferences.v1", JSON.stringify({ density: "compact", startPage: "reviews" }));
+    expect(readWorkspacePreferences()).toEqual({ density: "compact", startPage: "reviews", operatorLabel: "Local operator" });
+  });
+
+  it("trims the saved operator label when reading", () => {
+    values.set("allergenops.workspace-preferences.v1", JSON.stringify({ density: "comfortable", startPage: "overview", operatorLabel: "  Quality manager  " }));
+    expect(readWorkspacePreferences().operatorLabel).toBe("Quality manager");
+  });
+
   it("reports storage write failures without throwing", () => {
     storage.setItem.mockImplementation(() => { throw new Error("quota exceeded"); });
-    expect(saveWorkspacePreferences({ density: "compact", startPage: "data" })).toBe(false);
+    expect(saveWorkspacePreferences({ density: "compact", startPage: "data", operatorLabel: "Local operator" })).toBe(false);
   });
 });

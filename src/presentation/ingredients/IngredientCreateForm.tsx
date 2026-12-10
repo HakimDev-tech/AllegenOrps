@@ -6,7 +6,8 @@ import type { IngredientRepository } from "../../infrastructure/persistence";
 
 const STATES: readonly AllergenState[] = ["UNKNOWN", "CONTAINS", "MAY_CONTAIN", "ABSENT_VERIFIED"];
 
-export function IngredientCreateForm({ repository, onCreated, onCancel }: {
+export function IngredientCreateForm({ actorId, repository, onCreated, onCancel }: {
+  actorId: string;
   repository: IngredientRepository;
   onCreated: () => void;
   onCancel: () => void;
@@ -61,7 +62,7 @@ export function IngredientCreateForm({ repository, onCreated, onCancel }: {
           evidenceIds: [],
           createdAt: now
         },
-        actorId: "local-operator",
+        actorId: actorId,
         eventId: crypto.randomUUID()
       }, { ingredients: repository });
       onCreated();

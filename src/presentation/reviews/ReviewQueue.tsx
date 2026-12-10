@@ -12,7 +12,8 @@ import "./review-queue.css";
 type ReviewTarget = { kind: "ingredient" | "recipe"; id: string };
 type QueueFilter = "ALL" | "INGREDIENTS" | "RECIPES";
 
-export function ReviewQueue({ ingredients, recipes, allIngredients, ingredientRepository, recipeRepository, onChanged }: {
+export function ReviewQueue({ actorId, ingredients, recipes, allIngredients, ingredientRepository, recipeRepository, onChanged }: {
+  actorId: string;
   ingredients: IngredientRevision[];
   recipes: RecipeRevision[];
   allIngredients: IngredientRevision[];
@@ -56,7 +57,7 @@ export function ReviewQueue({ ingredients, recipes, allIngredients, ingredientRe
     setBusyTarget(key);
     setError(null);
     setNotice(null);
-    const actor = { reviewerId: "local-operator", reviewedAt: new Date().toISOString() };
+    const actor = { reviewerId: actorId, reviewedAt: new Date().toISOString() };
     try {
       if (kind === "ingredient") {
         if (action === "verify") await verifyIngredient({ revisionId: id, actor, eventId: crypto.randomUUID() }, { ingredients: ingredientRepository });

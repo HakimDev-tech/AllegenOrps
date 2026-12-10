@@ -8,7 +8,8 @@ import type { IngredientRepository, RecipeRepository } from "../../infrastructur
 
 const STATES: readonly AllergenState[] = ["UNKNOWN", "CONTAINS", "MAY_CONTAIN", "ABSENT_VERIFIED"];
 
-export function IngredientRevisionForm({ ingredient, recipeRevisions, ingredients, recipes, onSaved, onCancel }: {
+export function IngredientRevisionForm({ actorId, ingredient, recipeRevisions, ingredients, recipes, onSaved, onCancel }: {
+  actorId: string;
   ingredient: IngredientRevision;
   recipeRevisions: readonly RecipeRevision[];
   ingredients: IngredientRepository;
@@ -69,7 +70,7 @@ export function IngredientRevisionForm({ ingredient, recipeRevisions, ingredient
           assertions: nextAssertions,
           evidenceIds: []
         },
-        actorId: "local-operator",
+        actorId: actorId,
         eventId: crypto.randomUUID(),
         createdAt: now,
         newRecipeRevisionIds

@@ -32,7 +32,7 @@ The display priority is CONTAINS, then MAY CONTAIN, then UNKNOWN, then ABSENT VE
 5. Submit the ingredient for human review.
 6. In **Review queue**, the reviewer checks the source and scope for all 14 categories and deliberately verifies or rejects the revision.
 
-The application records the reviewer attribution and timestamp. It does not retrieve, authenticate or independently validate supplier documents. A VERIFIED ingredient may still contain UNKNOWN assertions; VERIFIED means the record was reviewed, not that every allergen is absent or known.
+The application records the configured local operator attribution label and timestamp. The label is self-declared, editable and not authenticated; it is not proof of who performed the review. The application does not retrieve, authenticate or independently validate supplier documents. A VERIFIED ingredient may still contain UNKNOWN assertions; VERIFIED means the record was reviewed, not that every allergen is absent or known.
 
 ### Evidence discipline
 
@@ -90,13 +90,15 @@ Exports are point-in-time records. They are not digitally signed, sealed, tamper
 
 ## 7. Back up and restore the workspace
 
-1. Open **Data & backup** and export a JSON workspace backup regularly.
-2. Store a copy separately from the device, under the establishment's own access controls.
-3. Treat the backup as plaintext business data. It is not encrypted.
-4. Before restoring, confirm that the selected file is the intended backup and that replacing the current workspace is acceptable.
-5. Restore replaces the local workspace; it does not merge records.
+1. Open **Data & backup** and create an encrypted workspace backup regularly.
+2. Choose a unique, high-entropy passphrase (at least 12 characters; preferably several random words) and confirm it.
+3. Store the backup separately from the device and store the passphrase separately from the backup, under the establishment's access controls.
+4. AllergenOps does not store or recover the passphrase. If it is lost, the encrypted backup cannot be decrypted.
+5. Compatible historical plaintext backups can still be imported; protect any such files manually.
+6. Before restoring, confirm that the selected file is the intended backup and that replacing the current workspace is acceptable. Enter the passphrase for encrypted files.
+7. Restore replaces the local workspace; it does not merge records.
 
-The workspace is stored in this browser's IndexedDB. Clearing site data, browser storage eviction, device loss or private-browsing restrictions can remove records. Offline app-shell availability does not make local data indestructible. Keep independent backups.
+The live workspace remains in this browser's IndexedDB and is not encrypted at rest by AllergenOps. Clearing site data, browser storage eviction, device loss or private-browsing restrictions can remove records. Use a dedicated operating-system account, full-disk encryption and controlled browser-profile access on any device holding business records. Offline app-shell availability does not make local data indestructible. Keep independent encrypted backups.
 
 ## 8. Daily operating checklist
 

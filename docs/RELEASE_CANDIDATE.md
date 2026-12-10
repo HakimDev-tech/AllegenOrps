@@ -74,3 +74,28 @@ Engineering completion means the V1 feature scope, code validation, release arch
 These are separate decisions. This document does not authorise paid distribution.
 
 **Current disposition:** V1 code candidate passes CI; final release-documentation/integrity changes require their own green CI. External legal, seller, regulatory, rights, operator and manual validation gates remain open. No merge or production deployment is authorised by this record.
+
+## 9. Technical-hardening addendum — 10 December 2026
+
+The consolidated hardening branch `hardening/commercial-readiness-v1` adds the following engineering changes without altering allergen calculations, domain schemas or workflow semantics:
+
+- Browser storage diagnostics expose origin usage/quota estimates and the browser's persistent-storage grant state. A user action can request persistence; this is not a backup or protection against deliberate deletion.
+- New workspace backup exports use AES-256-GCM with PBKDF2-HMAC-SHA-256 (310,000 iterations), a fresh random salt and IV. The passphrase is not stored; loss of the passphrase makes the backup unrecoverable. Compatible historical plaintext backups remain importable.
+- The plaintext backup download helper was removed from the persistence API so the supported UI export path is encrypted by default.
+- Operator attribution is configurable and propagated through creation, revision, review and cross-contact lifecycle events. It is a self-declared local label, not authenticated identity or access control.
+- Browser navigation hit-target overlap was corrected.
+- Automated coverage includes encrypted backup round-trip, wrong-passphrase rejection, malformed-envelope rejection, minimum passphrase length, fresh salt/IV uniqueness, ciphertext tamper detection, and encrypted restore/failure-safety integration.
+
+### Verified code candidate
+
+Code commit `34e156acac50caa49ee159497cc474be3ffc4f47` passed the PR CI workflow run [48605857495](https://github.com/HakimDev-tech/AllegenOrps/actions/runs/48605857495): dependency audit, TypeScript, unit tests, production build, Chromium browser smoke, UI screenshot capture and cleanup. The exact run did not execute release-archive assembly because it was a pull-request event. The push-triggered archive run for the same code commit remained pending at the time of this addendum.
+
+The subsequent branch head contains documentation-only updates to the user guide, distribution instructions and regulatory capability table. Its exact-commit push workflow must complete before treating its archive as verified.
+
+### Residual technical constraints
+
+- The live IndexedDB database remains unencrypted at rest. Use a dedicated OS account, full-disk encryption and controlled browser-profile access.
+- There is no authenticated identity, role-based access control, multi-user concurrency, cloud synchronization or hosted backup.
+- The local audit history is not tamper-evident against a user who can modify browser storage.
+- Persistent browser storage reduces automatic eviction risk but cannot prevent user deletion, device loss or corruption.
+- Browser smoke and screenshots exercise the automated empty-workspace routes; they do not replace populated-state, keyboard, screen-reader or physical-device acceptance tests.

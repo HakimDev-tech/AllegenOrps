@@ -37,8 +37,10 @@ body{font-family:var(--font-sans);font-size:14px;line-height:1.45;letter-spacing
 .folio-brand .brand__wordmark{color:#fff;font-family:var(--font-sans);font-size:18px;font-weight:900;letter-spacing:-.8px;text-transform:uppercase}
 .folio-brand .brand__wordmark small{display:block;margin-top:2px;color:var(--signal-lime);font:700 8px var(--font-mono);letter-spacing:1.1px}
 .folio-spine__rule{display:none}
-.folio-nav.primary-nav{display:flex;align-items:stretch;justify-content:center;gap:4px;margin:0;min-width:0}
-.nav-chapter{display:flex;align-items:stretch;gap:3px;min-width:0}
+.folio-nav.primary-nav{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:4px 8px;margin:0;min-width:0;min-height:44px;align-content:center}
+.nav-chapter{position:relative;display:flex;flex:0 0 auto;align-items:stretch;gap:3px;min-width:max-content}
+.folio-nav .nav-link{position:relative;flex:0 0 auto;z-index:1}
+.nav-chapter{display:flex;align-items:stretch;gap:3px;min-width:max-content}
 .nav-chapter__label{display:none}
 .folio-nav .nav-link{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 11px;border:0;border-bottom:2px solid transparent;background:transparent;color:#c4d0d5;font:700 10px var(--font-sans);letter-spacing:.35px;text-transform:uppercase;white-space:nowrap}
 .folio-nav .nav-link:hover{background:#24333d;color:#fff}
@@ -239,3 +241,13 @@ body{font-family:var(--font-sans);font-size:14px;line-height:1.45;letter-spacing
  .folio-brief,.record-table-wrap,.form-panel{border:1px solid CanvasText}
  .folio-register-grid,.folio-activity-table{border:1px solid CanvasText}
 }
+
+/* Storage diagnostics: an explicit capability report, never a false backup promise. */
+.storage-protection{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-top:22px;padding:18px 20px;border:1px solid var(--signal-line);border-left:5px solid var(--signal-blue);background:var(--signal-white)}
+.storage-protection h2{margin:5px 0;color:var(--signal-void);font:900 15px var(--font-sans);text-transform:uppercase}
+.storage-protection p{max-width:760px;margin:6px 0;color:var(--signal-muted);font-size:11px}
+.storage-protection dl{display:flex;flex-wrap:wrap;gap:18px;margin:12px 0 0}
+.storage-protection dl div{display:grid;gap:3px}
+.storage-protection dt{color:var(--signal-blue);font:700 8px var(--font-mono);text-transform:uppercase}
+.storage-protection dd{margin:0;color:var(--signal-ink);font:800 12px var(--font-mono)}
+@media(max-width:760px){.storage-protection{flex-direction:column}.storage-protection dl{gap:12px}}

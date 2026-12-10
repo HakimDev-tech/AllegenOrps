@@ -59,7 +59,11 @@ export function SettingsPage({ preferences, onChange }: SettingsPageProps) {
       <section className="workspace-settings__section" aria-labelledby="workspace-profile-title">
         <div className="workspace-settings__section-heading">
           <div><span className="workspace-settings__index">02</span><div><div className="eyebrow">OPERATING PROFILE</div><h2 id="workspace-profile-title">Workspace profile</h2></div></div>
-          <p>These values describe the current product configuration. They are fixed and cannot be changed here.</p>
+          <p>Product and jurisdiction are fixed. The operator attribution label above is editable and is not a security identity.</p>
+        </div>
+        <div className="workspace-settings__setting">
+          <div><label htmlFor="operator-label">Operator attribution label</label><p>Used in new review and lifecycle audit events. This is a self-declared local label, not an authenticated identity.</p></div>
+          <div className="workspace-settings__control"><input id="operator-label" type="text" required maxLength={80} value={preferences.operatorLabel} onChange={event => update({ ...preferences, operatorLabel: event.target.value.slice(0, 80) })} onBlur={() => { if (!preferences.operatorLabel.trim()) update({ ...preferences, operatorLabel: "Local operator" }); }} /><small>Changing it does not rewrite historical events.</small></div>
         </div>
         <dl className="workspace-settings__profile">
           <div><dt>Product</dt><dd>AllergenOps</dd></div>
@@ -78,6 +82,7 @@ export function SettingsPage({ preferences, onChange }: SettingsPageProps) {
         <ul>
           <li>Preferences are stored in this browser profile and are not included in workspace JSON backups.</li>
           <li>Clearing browser site data may remove these preferences and the local operational database.</li>
+          <li>The operator label is self-declared and editable. It does not authenticate a person, enforce roles or prevent another person using this browser from acting under the same label.</li>
           <li>There are no user accounts, roles, cloud sync, remote administration or multi-device preference synchronization.</li>
           <li>Changing interface density or the opening page does not alter evidence, allergen assertions, approvals or audit events.</li>
         </ul>

@@ -18,8 +18,9 @@ Do not treat a public source repository, an old technical preview or a developme
 2. Publish the contents of `dist/` to a static host controlled by the food business or its authorised IT provider.
 3. Serve the application over HTTPS. Preserve the root service-worker scope and the supplied `vercel.json` headers if Vercel is selected; translate the equivalent cache/security behavior when using another host.
 4. Do not rename or relocate `sw.js`, the web manifest or fingerprinted assets without testing the service-worker scope and cache rules.
-5. Open the deployed origin while online and allow the service worker to install successfully.
-6. Reopen the application once while online and verify that the workspace loads before relying on offline access.
+5. When using the supplied Vercel configuration, the static response includes a restrictive Content Security Policy and baseline browser security headers. For another host, configure equivalent headers and test the exact production build; do not assume `vercel.json` applies outside Vercel.
+6. Open the deployed origin while online and allow the service worker to install successfully.
+7. Reopen the application once while online and verify that the workspace loads before relying on offline access.
 
 The first visit requires a network connection. Offline app-shell support starts only after the service worker has successfully installed and cached the application shell.
 
@@ -42,11 +43,15 @@ The output directory is `dist/`. Do not publish a build unless the matching CI r
 - Different browsers, profiles, devices and deployment origins have separate workspaces.
 - Moving to a different domain or origin does not migrate records.
 - The host serves static assets; the application has no cloud workspace or application API.
+- Business-record writes request strict IndexedDB transaction durability where supported; browsers that do not support the option fall back to standard read-write semantics. This reduces avoidable write-loss risk but is not a hardware-level guarantee.
 - Browser storage is not a durable backup. Clearing site data, storage eviction, profile deletion, device loss or browser restrictions can remove records.
-- Export a JSON workspace backup regularly and store it separately under the food business's own access controls.
-- JSON backups are plaintext and are not encrypted by AllergenOps.
+- New workspace exports are encrypted JSON backups (AES-256-GCM; PBKDF2-HMAC-SHA-256 passphrase derivation). Store them separately under the food business's access controls.
+- The passphrase is never stored or recoverable by AllergenOps. A lost passphrase makes the backup unrecoverable; store it separately from the backup.
+- Compatible historical plaintext backups remain importable and must be protected manually.
+- The live IndexedDB database is not encrypted at rest by AllergenOps. Use a dedicated OS account, full-disk encryption and controlled browser-profile access.
 - Restore replaces the current local workspace; it does not merge records.
 - Never use a shared or public device for sensitive operational records.
+- The configurable operator attribution label is self-declared and does not authenticate users or enforce access control.
 
 ## 4. Installation as a PWA
 
