@@ -42,10 +42,10 @@ The first visit requires a network connection. Offline app-shell support starts 
 - Workspace records remain in the local browser IndexedDB database.
 - The host receives static asset requests only; the application has no application API or cloud workspace.
 - Browser storage is not a durable backup. Clearing site data, storage eviction, profile deletion, device loss or browser restrictions can remove records. The application requests strict write durability where supported but cannot guarantee physical persistence.
-- Export a JSON workspace backup regularly and store it separately under the food business's own access controls.
-- A backup is plaintext and is not encrypted by AllergenOps.
+- Export an AES-256-GCM encrypted workspace backup regularly and store it separately under the food business's own access controls.
+- Backup exports are encrypted with a user-supplied passphrase using PBKDF2-HMAC-SHA-256 (310,000 iterations). The passphrase is never stored.
 - Restoring a backup replaces the current local workspace; it does not merge records.
-- The live IndexedDB database is not encrypted at rest. Use a dedicated OS account, full-disk encryption and controlled browser-profile access.
+- Persistent workspace records are stored as an AES-256-GCM encrypted snapshot. Decrypted records exist only in a volatile in-memory IndexedDB instance while the vault is unlocked. Operator account verifiers and individually wrapped vault keys remain in local IndexedDB.
 - Never use a shared or public device for sensitive operational records.
 
 ## Updates
@@ -67,4 +67,12 @@ The application shell, offline reload and IndexedDB persistence were exercised i
 AllergenOps is an operational recordkeeping aid. It does not verify supplier evidence, inspect food, measure cross-contact, certify a kitchen, provide legal advice or guarantee that food is safe. The food business operator remains responsible for current and accurate allergen information and consumer communication.
 
 
-The local audit history is not tamper-proof and does not provide non-repudiation. The current application writes the fixed local actor identifier `local-operator`; it is a traceability placeholder, not an authenticated identity. Do not represent local events as independently verified evidence.
+Each action is attributed to an authenticated local operator account. Passwords are PBKDF2-HMAC-SHA-256 verified and each account wraps the workspace key. Review and cross-contact approval actions are role-gated. The HMAC-SHA-256 audit chain is checked on unlock and detects event modification without the vault key. These are local controls only: they do not prove legal identity, provide independent timestamping or establish non-repudiation. A person controlling the unlocked browser or application can bypass client-side controls. Losing every operator password means losing access to the encrypted workspace; retain independent backups and their passphrases.
+
+
+## Local security prerequisites
+
+- Use a current browser with Web Crypto and Web Locks support, served over HTTPS (or localhost during development). The application refuses concurrent workspace access from another tab.
+- The first administrator password must be at least 14 characters. Every additional operator has an individual account and password; credentials are local to this browser profile and are not synchronized.
+- Lock the workspace when leaving a shared workstation. The vault key is cleared from application memory on lock/page exit, but the operating system, browser process and extensions remain part of the trusted computing base.
+- Encrypted local storage is not a substitute for device-level full-disk encryption, physical access controls or independent backups.
