@@ -3,6 +3,7 @@ import {
   closeDatabase,
   closeWriteAdmission,
   configureWriteCommitHook,
+  createDurableWriteTransaction,
   openAllergenOpsDatabase,
   openWriteAdmission,
   requestResult,
@@ -97,9 +98,9 @@ async function readVaultEnvelope(db: IDBDatabase): Promise<VaultEnvelope | undef
 async function writeEncryptedSnapshot(snapshot: WorkspaceSnapshot): Promise<void> {
   if (!physicalDatabase || !vaultKey) throw new Error("Workspace vault is not initialized.");
   const encrypted = await encryptVaultRecord("workspace", snapshot, vaultKey);
-  const tx = physicalDatabase.transaction([
+  const tx = createDurableWriteTransaction(physicalDatabase, [
     ...SNAPSHOT_STORES, STORE_NAMES.workspaceVault
-  ], "readwrite");
+  ]);
   const completed = transactionResult(tx, { allowDuringLock: true });
   for (const name of SNAPSHOT_STORES) tx.objectStore(name).clear();
   tx.objectStore(STORE_NAMES.metadata).put({ key: "schemaVersion", value: 5 });
