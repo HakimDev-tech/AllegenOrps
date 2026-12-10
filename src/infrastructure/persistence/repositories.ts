@@ -88,7 +88,7 @@ async function readMany<T>(db: IDBDatabase, storeName: StoreName, indexName: str
 
 async function createWithAudit<T>(db: IDBDatabase, storeName: StoreName, revision: T, revisionId: string, event: AuditEvent): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
-  const tx = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
+  const tx = createDurableWriteTransaction(db, [storeName, STORE_NAMES.audit]);
   const completed = transactionResult(tx);
   tx.objectStore(storeName).add(revision);
   tx.objectStore(STORE_NAMES.audit).add(validEvent);
@@ -101,7 +101,7 @@ async function persistReview<T>(
   expectedAggregate?: { indexName: string; aggregateId: string; expectedVersion: number }
 ): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
-  const tx = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
+  const tx = createDurableWriteTransaction(db, [storeName, STORE_NAMES.audit]);
   const completed = transactionResult(tx);
   let missingRevision = false;
   let statusConflict = false;
@@ -163,7 +163,7 @@ export class IngredientRepository {
   }
   async save(revision: IngredientRevision): Promise<void> {
     const valid = validateRevision(ingredientRevisionSchema, revision, "Ingredient revision");
-    const tx = this.db.transaction(STORE_NAMES.ingredients, "readwrite");
+    const tx = createDurableWriteTransaction(this.db, STORE_NAMES.ingredients);
     const completed = transactionResult(tx);
     tx.objectStore(STORE_NAMES.ingredients).add(valid);
     await completed;
@@ -188,7 +188,7 @@ export class IngredientRepository {
         )) {
       throw new Error("Change-impact preconditions and proposed revisions are inconsistent.");
     }
-    const tx = this.db.transaction([STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit]);
     const completed = transactionResult(tx);
     let conflict = false;
     let pending = 2;
@@ -292,7 +292,7 @@ export class RecipeRepository {
   }
   async save(revision: RecipeRevision): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
-    const tx = this.db.transaction(STORE_NAMES.recipes, "readwrite");
+    const tx = createDurableWriteTransaction(this.db, STORE_NAMES.recipes);
     const completed = transactionResult(tx);
     tx.objectStore(STORE_NAMES.recipes).add(valid);
     await completed;
@@ -307,7 +307,7 @@ export class RecipeRepository {
     const validEvent = validateAuditEvent(event, valid.id);
     if (validEvent.type !== "RECIPE_RECALCULATED" && validEvent.type !== "RECIPE_REVISED") throw new Error("Recipe successor persistence requires a recipe successor audit type.");
     if (validEvent.type === "RECIPE_REVISED" && (valid.status !== "DRAFT" || valid.calculatedAssertions.length !== 0)) throw new Error("A manually revised recipe must start as an uncalculated DRAFT.");
-    const tx = this.db.transaction([STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.recipes, STORE_NAMES.audit]);
     const completed = transactionResult(tx);
     let conflict = false;
     const recipeStore = tx.objectStore(STORE_NAMES.recipes);
@@ -396,7 +396,7 @@ export class CrossContactRepository {
         (valid.reviewerId !== validEvent.reviewerId || valid.reviewedAt !== validEvent.occurredAt)) {
       throw new Error("Cross-contact activation attribution must match its audit event.");
     }
-    const tx = this.db.transaction([STORE_NAMES.crossContacts, STORE_NAMES.audit], "readwrite");
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.crossContacts, STORE_NAMES.audit]);
     const completed = transactionResult(tx);
     let conflict = false;
     const store = tx.objectStore(STORE_NAMES.crossContacts);
@@ -448,7 +448,7 @@ export class AuditRepository {
   }
   async append(event: AuditEvent): Promise<void> {
     const valid = validateAuditEvent(event, event.revisionId);
-    const tx = this.db.transaction(STORE_NAMES.audit, "readwrite");
+    const tx = createDurableWriteTransaction(this.db, STORE_NAMES.audit);
     const completed = transactionResult(tx);
     tx.objectStore(STORE_NAMES.audit).add(valid);
     await completed;
