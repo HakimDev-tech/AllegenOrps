@@ -12,6 +12,11 @@ import {
   restoreWorkspaceBackup,
   type BackupSummary
 } from "../../infrastructure/persistence/backup";
+import {
+  readBrowserStorageStatus,
+  requestPersistentBrowserStorage,
+  type BrowserStorageStatus
+} from "../../infrastructure/persistence/storage-capabilities";
 
 interface DataManagementPageProps {
   database: IDBDatabase;
@@ -34,6 +39,16 @@ export function DataManagementPage({ database, securityDatabase, onRestored }: D
   const [newPassword, setNewPassword] = useState("");
   const [newRole, setNewRole] = useState<OperatorRole>("OPERATOR");
   const currentOperator = getOperatorSession();
+
+  useEffect(() => {
+    let active = true;
+    void readBrowserStorageStatus().then(status => {
+      if (active) setStorageStatus(status);
+    }).catch(() => {
+      if (active) setStorageStatus({ persistent: null, usageBytes: null, quotaBytes: null });
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     void listOperators(securityDatabase).then(setOperators).catch(cause => setOperatorError(cause instanceof Error ? cause.message : "Could not load operator accounts."));
