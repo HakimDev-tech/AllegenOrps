@@ -4,7 +4,7 @@ import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-con
 import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
 import { createDurableWriteTransaction, requestResult, STORE_NAMES, transactionResult } from "./database";
-import { buildAuditChainForRestore } from "./audit-integrity";
+import { buildAuditChainForRestore, verifyAuditChainSnapshot } from "./audit-integrity";
 
 const FORMAT = "allergenops-backup";
 const FORMAT_VERSION = 2;
@@ -258,7 +258,8 @@ function parseBackup(input: unknown): WorkspaceBackup {
 
 export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Date().toISOString()): Promise<WorkspaceBackup> {
   const tx = db.transaction([
-    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit,
+    STORE_NAMES.metadata, STORE_NAMES.auditChain
   ], "readonly");
   const completed = transactionResult(tx);
   const stores = [
@@ -266,10 +267,19 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
     requestResult(tx.objectStore(STORE_NAMES.recipes).getAll()),
     requestResult(tx.objectStore(STORE_NAMES.crossContacts).getAll()),
     requestResult(tx.objectStore(STORE_NAMES.audit).getAll()),
-    requestResult(tx.objectStore(STORE_NAMES.metadata).getAll())
+    requestResult(tx.objectStore(STORE_NAMES.metadata).getAll()),
+    requestResult(tx.objectStore(STORE_NAMES.auditChain).getAll())
   ] as const;
-  const [ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata] = await Promise.all(stores);
+  const [ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata, auditChain] = await Promise.all(stores);
   await completed;
+  const integrity = await verifyAuditChainSnapshot(
+    auditEvents,
+    auditChain,
+    metadata.find(item => item.key === "auditChainHead") as { value?: { hash?: string; sequence?: number } } | undefined
+  );
+  if (!integrity.valid) {
+    throw new Error(`Cannot export a workspace with an invalid audit chain: ${integrity.errors.join(" ")}`);
+  }
   return parseBackup({
     format: FORMAT,
     formatVersion: FORMAT_VERSION,
