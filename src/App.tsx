@@ -29,6 +29,7 @@ import "./presentation/cross-contact/cross-contact-register.css";
 import "./presentation/exports/export-center.css";
 import "./presentation/data/data-management.css";
 import "./presentation/settings/settings.css";
+import "./presentation/signal-room.css";
 
 type Page = WorkspaceStartPage | "settings";
 type LoadState = "loading" | "ready" | "error";
