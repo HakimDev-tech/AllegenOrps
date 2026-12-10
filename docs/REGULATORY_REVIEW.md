@@ -57,7 +57,7 @@ The current catalogue contains these 14 categories:
 | Recipe approval | Complete current calculation and verified dependencies required; human approval | Approval is an internal workflow state, not a legal or safety approval |
 | Cross-contact | Separate versioned operator-maintained register | No risk scoring, cleaning validation, control-effectiveness testing or guarantee of prevention |
 | Exports | Local CSV registers and printable recipe matrix with provenance and warnings | Point-in-time operational records; not legal labels, PPDS labels, certificates or tamper-proof evidence |
-| Storage | Local IndexedDB and JSON backup/restore | No authentication, cloud backup, encryption of exported backups or tamper-proof audit trail |
+| Storage | Local IndexedDB; encrypted AES-256-GCM backup exports; validated restore; self-declared local operator attribution | Live IndexedDB is not encrypted at rest; no authenticated users, cloud backup, tamper-proof audit trail or access-control roles |
 | PPDS / prepacked | Excluded | No label generation or validation; separate process required |
 
 ## 5. Mandatory operator controls outside the application
