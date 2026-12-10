@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ALLERGENS } from "./domain/allergens/catalog";
-import type { CrossContactRecord } from "./domain/cross-contact/cross-contact";
+import type { CrossContactRevision } from "./domain/cross-contact/cross-contact";
 import type { IngredientRevision } from "./domain/ingredients/ingredient";
 import type { RecipeRevision } from "./domain/recipes/recipe";
 import { calculateRecipeRevision, submitRecipeForReview } from "./application/recipes/create-use-cases";
@@ -85,7 +85,7 @@ export function App({ database }: { database: IDBDatabase }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [allIngredients, setAllIngredients] = useState<IngredientRevision[]>([]);
   const [allRecipes, setAllRecipes] = useState<RecipeRevision[]>([]);
-  const [crossContacts, setCrossContacts] = useState<CrossContactRecord[]>([]);
+  const [crossContacts, setCrossContacts] = useState<CrossContactRevision[]>([]);
   const mainRef = useRef<HTMLElement>(null);
 
   const ingredientRepo = useMemo(() => new IndexedDbIngredientRepository(database), [database]);
@@ -283,7 +283,6 @@ export function App({ database }: { database: IDBDatabase }) {
               records={crossContacts}
               recipes={currentRecipes}
               repository={crossContactRepo}
-              recipeRepository={recipeRepo}
               onChanged={() => void loadAll()}
             />
           )}
@@ -312,7 +311,7 @@ function OverviewPage({
 }: {
   ingredients: IngredientRevision[];
   recipes: RecipeRevision[];
-  crossContacts: CrossContactRecord[];
+  crossContacts: CrossContactRevision[];
 }) {
   const unverifiedIngredients = ingredients.filter(item => item.status === "UNVERIFIED").length;
   const reviewRequiredRecipes = recipes.filter(item => item.status === "REVIEW_REQUIRED").length;
