@@ -3,7 +3,7 @@ import { ENGLAND_PROFILE } from "../../domain/allergens/catalog";
 import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
 import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
-import { requestResult, STORE_NAMES, transactionResult } from "./database";
+import { createDurableWriteTransaction, requestResult, STORE_NAMES, transactionResult } from "./database";
 
 const FORMAT = "allergenops-backup";
 const FORMAT_VERSION = 2;
@@ -279,9 +279,9 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
 
 export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): Promise<BackupSummary> {
   const backup = parseBackup(input);
-  const tx = db.transaction([
+  const tx = createDurableWriteTransaction(db, [
     STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata
-  ], "readwrite");
+  ]);
   const completed = transactionResult(tx);
   const records: [string, readonly unknown[]][] = [
     [STORE_NAMES.ingredients, backup.data.ingredientRevisions],
