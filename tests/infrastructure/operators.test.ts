@@ -57,6 +57,33 @@ describe("local operator authentication", () => {
       { ...admin.operator, id: "stale-admin-session" },
       admin.operator.id,
       true
-    )).rejects.toThrow("last administrator account cannot be disabled");
+    )).rejects.toThrow("Administrator access changed");
+  });
+  it("revalidates the administrator record inside operator-management write transactions", async () => {
+    db = await openAllergenOpsDatabase(name);
+    const firstAdmin = await createFirstAdministrator(db, {
+      username: "primary",
+      displayName: "Primary Admin",
+      password: "primary administrator password 2026"
+    });
+    setUnlockedVaultKey(firstAdmin.vaultKey);
+    const secondAdmin = await addOperator(db, firstAdmin.operator, {
+      username: "secondary",
+      displayName: "Secondary Admin",
+      password: "secondary administrator password 2026",
+      role: "ADMIN"
+    });
+
+    await setOperatorDisabled(db, secondAdmin, firstAdmin.operator.id, true);
+
+    await expect(addOperator(db, firstAdmin.operator, {
+      username: "stale-created",
+      displayName: "Stale Created",
+      password: "stale created operator password 2026",
+      role: "OPERATOR"
+    })).rejects.toThrow("Administrator access changed");
+
+    await expect(setOperatorDisabled(db, firstAdmin.operator, secondAdmin.id, true))
+      .rejects.toThrow("Administrator access changed");
   });
 });
