@@ -18,8 +18,9 @@ Do not treat a public source repository, an old technical preview or a developme
 2. Publish the contents of `dist/` to a static host controlled by the food business or its authorised IT provider.
 3. Serve the application over HTTPS. Preserve the root service-worker scope and the supplied `vercel.json` headers if Vercel is selected; translate the equivalent cache/security behavior when using another host.
 4. Do not rename or relocate `sw.js`, the web manifest or fingerprinted assets without testing the service-worker scope and cache rules.
-5. Open the deployed origin while online and allow the service worker to install successfully.
-6. Reopen the application once while online and verify that the workspace loads before relying on offline access.
+5. When using the supplied Vercel configuration, the static response includes a restrictive Content Security Policy and baseline browser security headers. For another host, configure equivalent headers and test the exact production build; do not assume `vercel.json` applies outside Vercel.
+6. Open the deployed origin while online and allow the service worker to install successfully.
+7. Reopen the application once while online and verify that the workspace loads before relying on offline access.
 
 The first visit requires a network connection. Offline app-shell support starts only after the service worker has successfully installed and cached the application shell.
 
