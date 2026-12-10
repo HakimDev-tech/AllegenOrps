@@ -1,4 +1,4 @@
-import { getCurrentOperatorId } from "../../infrastructure/persistence/operator-session";
+import { getCurrentOperatorId, requireOperatorRole } from "../../infrastructure/persistence/operator-session";
 import { useMemo, useState, type FormEvent } from "react";
 import { ALLERGENS, type AllergenId } from "../../domain/allergens/catalog";
 import type {
@@ -103,6 +103,7 @@ export function CrossContactPage({
     setError(null);
     setNotice(null);
     try {
+      requireOperatorRole("ADMIN", "REVIEWER");
       await activateCrossContactRecord(
         {
           sourceRevisionId: record.id,
@@ -128,6 +129,7 @@ export function CrossContactPage({
     setError(null);
     setNotice(null);
     try {
+      requireOperatorRole("ADMIN", "REVIEWER");
       await retireCrossContactRecord(
         {
           sourceRevisionId: record.id,
