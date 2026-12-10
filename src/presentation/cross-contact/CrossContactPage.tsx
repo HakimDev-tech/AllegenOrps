@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from "react";
 import { ALLERGENS, type AllergenId } from "../../domain/allergens/catalog";
 import type {
   CrossContactAllergenScope,
-  CrossContactDraft,
   CrossContactRevision,
   CrossContactScope,
   CrossContactSource,
@@ -395,7 +394,7 @@ function CrossContactForm({
     setSaving(true);
     setError(null);
     const now = new Date().toISOString();
-    const draft: CrossContactDraft = {
+    const draft: Parameters<typeof reviseCrossContactRecord>[0]["draft"] = {
       title: title.trim(),
       scope,
       ...(scope === "RECIPE" ? { recipeId } : {}),
