@@ -90,10 +90,12 @@ function printRecipeMatrix(
     <table><thead><tr><th>Record</th><th>Process Context</th><th>Affected Allergens</th><th>Declared Controls</th></tr></thead><tbody>${crossContactRows}</tbody></table>
   </body></html>`;
 
-  const win = window.open("", "_blank", "noopener,noreferrer");
+  const win = window.open("", "_blank");
   if (!win) {
     throw new Error("Pop-up blocked. Allow pop-ups for this site to open the printable matrix.");
   }
+  // Detach the new document from its opener before writing any user-derived content.
+  win.opener = null;
   win.document.write(html);
   win.document.close();
   win.focus();
