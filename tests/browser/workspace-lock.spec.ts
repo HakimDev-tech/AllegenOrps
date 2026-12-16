@@ -232,7 +232,7 @@ test("opens the printable recipe matrix in a detached popup with escaped record 
   await page.locator('aside.ledger-rail a[href="#recipes"]').click();
   await page.getByRole("button", { name: /Add recipe|Create recipe/ }).click();
   await page.getByLabel("Recipe name *").fill(recipeName);
-  await page.getByLabel("Ingredient revision *").selectOption({ label: new RegExp(ingredientName) });
+  await page.getByLabel("Ingredient revision *").selectOption({ label: `${ingredientName} · v1 · UNVERIFIED` });
   await page.getByRole("button", { name: "Create draft recipe" }).click();
   await expect(page.getByText(recipeName, { exact: true })).toBeVisible();
 
