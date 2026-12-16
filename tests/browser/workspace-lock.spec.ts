@@ -209,3 +209,47 @@ test("renders untrusted record text as text and exposes storage health without H
   await expect(page.getByRole("button", { name: "Request persistent storage" })).toBeVisible();
   await context.close();
 });
+
+test("opens the printable recipe matrix in a detached popup with escaped record content", async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const recipeName = "Popup isolation recipe <script>window.__popupXss=true</script>";
+  const ingredientName = "Popup test ingredient";
+
+  await page.goto("/");
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Display name").fill(displayName);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create administrator & encrypt workspace" }).click();
+  await expect(page.locator(".masthead__title")).toHaveText("AllergenOps");
+
+  await page.locator('aside.ledger-rail a[href="#ingredients"]').click();
+  await page.getByRole("button", { name: /Add ingredient/ }).click();
+  await page.getByLabel("Ingredient name *").fill(ingredientName);
+  await page.getByRole("button", { name: "Create ingredient" }).click();
+  await expect(page.getByText(ingredientName, { exact: true })).toBeVisible();
+
+  await page.locator('aside.ledger-rail a[href="#recipes"]').click();
+  await page.getByRole("button", { name: /Add recipe|Create recipe/ }).click();
+  await page.getByLabel("Recipe name *").fill(recipeName);
+  await page.getByLabel("Ingredient revision *").selectOption({ label: new RegExp(ingredientName) });
+  await page.getByRole("button", { name: "Create draft recipe" }).click();
+  await expect(page.getByText(recipeName, { exact: true })).toBeVisible();
+
+  await page.locator('aside.ledger-rail a[href="#exports"]').click();
+  await expect(page.getByRole("heading", { name: "Exports & print" })).toBeVisible();
+
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("button", { name: "Open printable matrix" }).click()
+  ]);
+  await popup.waitForLoadState("domcontentloaded");
+
+  expect(await popup.evaluate(() => window.opener)).toBeNull();
+  await expect(popup).toHaveTitle(new RegExp("Popup isolation recipe"));
+  await expect(popup.getByRole("heading", { name: /Popup isolation recipe/ })).toBeVisible();
+  await expect(popup.getByText(ingredientName, { exact: false })).toBeVisible();
+  expect(await popup.evaluate(() => (window as Window & { __popupXss?: boolean }).__popupXss)).toBeUndefined();
+
+  await context.close();
+});
