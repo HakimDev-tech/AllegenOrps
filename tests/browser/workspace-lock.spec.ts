@@ -248,7 +248,8 @@ test("opens the printable recipe matrix in a detached popup with escaped record 
   expect(await popup.evaluate(() => window.opener)).toBeNull();
   await expect(popup).toHaveTitle(new RegExp("Popup isolation recipe"));
   await expect(popup.getByRole("heading", { name: /Popup isolation recipe/ })).toBeVisible();
-  await expect(popup.getByText(ingredientName, { exact: false })).toBeVisible();
+  await expect(popup.getByText("No source revision recorded", { exact: true }).first()).toBeVisible();
+  await expect(popup.getByText("INCOMPLETE", { exact: true })).toBeVisible();
   expect(await popup.evaluate(() => (window as Window & { __popupXss?: boolean }).__popupXss)).toBeUndefined();
 
   await context.close();
