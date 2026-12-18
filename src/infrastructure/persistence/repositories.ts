@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { appendPreparedAuditEntry, prepareAuditEntry } from "./audit-integrity";
 import type { IngredientRevision } from "../../domain/ingredients/ingredient";
 import type { CrossContactRevision } from "../../domain/cross-contact/cross-contact";
 import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
@@ -9,6 +10,7 @@ import type { ReviewEvent, ReviewResult } from "../../domain/workflow/review-wor
 import type { AuditEvent } from "../../application/audit-events";
 import type { IngredientChangeSet, RecipeSuccessorPrecondition } from "../../application/ports";
 import {
+  createDurableWriteTransaction,
   requestResult,
   STORE_NAMES,
   transactionResult,
@@ -88,10 +90,12 @@ async function readMany<T>(db: IDBDatabase, storeName: StoreName, indexName: str
 
 async function createWithAudit<T>(db: IDBDatabase, storeName: StoreName, revision: T, revisionId: string, event: AuditEvent): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
-  const tx = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
+  const preparedAudit = await prepareAuditEntry(db, validEvent);
+  const tx = createDurableWriteTransaction(db, [storeName, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
   const completed = transactionResult(tx);
   tx.objectStore(storeName).add(revision);
   tx.objectStore(STORE_NAMES.audit).add(validEvent);
+  appendPreparedAuditEntry(tx, preparedAudit);
   await completed;
 }
 
@@ -101,7 +105,8 @@ async function persistReview<T>(
   expectedAggregate?: { indexName: string; aggregateId: string; expectedVersion: number }
 ): Promise<void> {
   const validEvent = validateAuditEvent(event, revisionId);
-  const tx = db.transaction([storeName, STORE_NAMES.audit], "readwrite");
+  const preparedAudit = await prepareAuditEntry(db, validEvent);
+  const tx = createDurableWriteTransaction(db, [storeName, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
   const completed = transactionResult(tx);
   let missingRevision = false;
   let statusConflict = false;
@@ -110,6 +115,7 @@ async function persistReview<T>(
   const write = (): void => {
     revisionStore.put(revision);
     tx.objectStore(STORE_NAMES.audit).add(validEvent);
+    appendPreparedAuditEntry(tx, preparedAudit);
   };
   const lookup = revisionStore.get(revisionId);
   lookup.onsuccess = () => {
@@ -163,7 +169,7 @@ export class IngredientRepository {
   }
   async save(revision: IngredientRevision): Promise<void> {
     const valid = validateRevision(ingredientRevisionSchema, revision, "Ingredient revision");
-    const tx = this.db.transaction(STORE_NAMES.ingredients, "readwrite");
+    const tx = createDurableWriteTransaction(this.db, STORE_NAMES.ingredients);
     const completed = transactionResult(tx);
     tx.objectStore(STORE_NAMES.ingredients).add(valid);
     await completed;
@@ -177,6 +183,7 @@ export class IngredientRepository {
     const ingredient = validateRevision(ingredientRevisionSchema, change.nextIngredient, "Ingredient revision");
     const recipes = change.recipeRevisions.map(item => validateRevision(recipeRevisionSchema, item, "Recipe revision"));
     const event = validateAuditEvent(change.event, ingredient.id);
+    const preparedAudit = await prepareAuditEntry(this.db, event);
     if (event.type !== "INGREDIENT_CHANGE_IMPACT_APPLIED") {
       throw new Error("Ingredient change-impact persistence requires its dedicated audit event type.");
     }
@@ -188,7 +195,7 @@ export class IngredientRepository {
         )) {
       throw new Error("Change-impact preconditions and proposed revisions are inconsistent.");
     }
-    const tx = this.db.transaction([STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
     const completed = transactionResult(tx);
     let conflict = false;
     let pending = 2;
@@ -243,6 +250,7 @@ export class IngredientRepository {
       const recipeStore = tx.objectStore(STORE_NAMES.recipes);
       for (const recipe of recipes) recipeStore.add(recipe);
       tx.objectStore(STORE_NAMES.audit).add(event);
+      appendPreparedAuditEntry(tx, preparedAudit);
     };
     const ingredientLookup = tx.objectStore(STORE_NAMES.ingredients).get(change.previousRevisionId);
     ingredientLookup.onsuccess = () => {
@@ -292,7 +300,7 @@ export class RecipeRepository {
   }
   async save(revision: RecipeRevision): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
-    const tx = this.db.transaction(STORE_NAMES.recipes, "readwrite");
+    const tx = createDurableWriteTransaction(this.db, STORE_NAMES.recipes);
     const completed = transactionResult(tx);
     tx.objectStore(STORE_NAMES.recipes).add(valid);
     await completed;
@@ -305,9 +313,10 @@ export class RecipeRepository {
   async createSuccessorWithAudit(revision: RecipeRevision, event: AuditEvent, expectedSource: RecipeSuccessorPrecondition): Promise<void> {
     const valid = validateRevision(recipeRevisionSchema, revision, "Recipe revision");
     const validEvent = validateAuditEvent(event, valid.id);
+    const preparedAudit = await prepareAuditEntry(this.db, validEvent);
     if (validEvent.type !== "RECIPE_RECALCULATED" && validEvent.type !== "RECIPE_REVISED") throw new Error("Recipe successor persistence requires a recipe successor audit type.");
     if (validEvent.type === "RECIPE_REVISED" && (valid.status !== "DRAFT" || valid.calculatedAssertions.length !== 0)) throw new Error("A manually revised recipe must start as an uncalculated DRAFT.");
-    const tx = this.db.transaction([STORE_NAMES.recipes, STORE_NAMES.audit], "readwrite");
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.recipes, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
     const completed = transactionResult(tx);
     let conflict = false;
     const recipeStore = tx.objectStore(STORE_NAMES.recipes);
@@ -332,6 +341,7 @@ export class RecipeRepository {
         }
         recipeStore.add(valid);
         tx.objectStore(STORE_NAMES.audit).add(validEvent);
+        appendPreparedAuditEntry(tx, preparedAudit);
       };
     };
     try {
@@ -381,6 +391,7 @@ export class CrossContactRepository {
   ): Promise<void> {
     const valid = validateRevision(crossContactRevisionSchema, revision, "Cross-contact revision");
     const validEvent = validateAuditEvent(event, valid.id);
+    const preparedAudit = await prepareAuditEntry(this.db, validEvent);
     const expectedEventType = valid.status === "ACTIVE"
       ? "CROSS_CONTACT_ACTIVATED"
       : valid.status === "RETIRED"
@@ -396,7 +407,7 @@ export class CrossContactRepository {
         (valid.reviewerId !== validEvent.reviewerId || valid.reviewedAt !== validEvent.occurredAt)) {
       throw new Error("Cross-contact activation attribution must match its audit event.");
     }
-    const tx = this.db.transaction([STORE_NAMES.crossContacts, STORE_NAMES.audit], "readwrite");
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
     const completed = transactionResult(tx);
     let conflict = false;
     const store = tx.objectStore(STORE_NAMES.crossContacts);
@@ -421,6 +432,7 @@ export class CrossContactRepository {
         }
         store.add(valid);
         tx.objectStore(STORE_NAMES.audit).add(validEvent);
+        appendPreparedAuditEntry(tx, preparedAudit);
       };
     };
     try {
@@ -448,9 +460,11 @@ export class AuditRepository {
   }
   async append(event: AuditEvent): Promise<void> {
     const valid = validateAuditEvent(event, event.revisionId);
-    const tx = this.db.transaction(STORE_NAMES.audit, "readwrite");
+    const preparedAudit = await prepareAuditEntry(this.db, valid);
+    const tx = createDurableWriteTransaction(this.db, [STORE_NAMES.audit, STORE_NAMES.auditChain, STORE_NAMES.metadata]);
     const completed = transactionResult(tx);
     tx.objectStore(STORE_NAMES.audit).add(valid);
+    appendPreparedAuditEntry(tx, preparedAudit);
     await completed;
   }
 }

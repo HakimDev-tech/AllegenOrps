@@ -1,12 +1,15 @@
 const DATABASE_NAME = "allergenops";
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 5;
 
 export const STORE_NAMES = {
   ingredients: "ingredientRevisions",
   recipes: "recipeRevisions",
   audit: "auditEvents",
   crossContacts: "crossContactRevisions",
-  metadata: "metadata"
+  metadata: "metadata",
+  operators: "operators",
+  auditChain: "auditChain",
+  workspaceVault: "workspaceVault"
 } as const;
 
 export type StoreName = typeof STORE_NAMES[keyof typeof STORE_NAMES];
@@ -75,20 +78,36 @@ function migrateDatabase(
     if (!db.objectStoreNames.contains(STORE_NAMES.crossContacts)) {
       createCrossContactStore(db);
     }
-    transaction.objectStore(STORE_NAMES.metadata).put({
-      key: "schemaVersion",
-      value: 3
-    });
+    transaction.objectStore(STORE_NAMES.metadata).put({ key: "schemaVersion", value: 3 });
+  }
+
+  if (oldVersion < 4) {
+    if (!db.objectStoreNames.contains(STORE_NAMES.operators)) {
+      const operators = db.createObjectStore(STORE_NAMES.operators, { keyPath: "id" });
+      operators.createIndex("by-username", "usernameNormalized", { unique: true });
+    }
+    if (!db.objectStoreNames.contains(STORE_NAMES.auditChain)) {
+      db.createObjectStore(STORE_NAMES.auditChain, { keyPath: "sequence", autoIncrement: true });
+    }
+    transaction.objectStore(STORE_NAMES.metadata).put({ key: "schemaVersion", value: 4 });
+  }
+
+  if (oldVersion < 5) {
+    if (!db.objectStoreNames.contains(STORE_NAMES.workspaceVault)) {
+      db.createObjectStore(STORE_NAMES.workspaceVault, { keyPath: "id" });
+    }
+    transaction.objectStore(STORE_NAMES.metadata).put({ key: "schemaVersion", value: 5 });
   }
 }
 
-export function openAllergenOpsDatabase(name = DATABASE_NAME): Promise<IDBDatabase> {
-  if (typeof indexedDB === "undefined") {
+export function openAllergenOpsDatabase(name = DATABASE_NAME, factory?: IDBFactory): Promise<IDBDatabase> {
+  const databaseFactory = factory ?? globalThis.indexedDB;
+  if (!databaseFactory) {
     return Promise.reject(new Error("IndexedDB is not available in this environment."));
   }
 
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(name, DATABASE_VERSION);
+    const request = databaseFactory.open(name, DATABASE_VERSION);
     let settled = false;
 
     const fail = (error: Error): void => {
@@ -129,6 +148,24 @@ export function openAllergenOpsDatabase(name = DATABASE_NAME): Promise<IDBDataba
   });
 }
 
+/**
+ * Requests strict transaction durability for business-record writes. Browsers
+ * that do not implement the durability option fall back to the standard
+ * IndexedDB read-write transaction; callers still rely on transaction completion
+ * and must maintain independent backups.
+ */
+export function createDurableWriteTransaction(
+  db: IDBDatabase,
+  storeNames: string | string[]
+): IDBTransaction {
+  try {
+    return db.transaction(storeNames, "readwrite", { durability: "strict" });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return db.transaction(storeNames, "readwrite");
+  }
+}
+
 export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -136,11 +173,92 @@ export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-export function transactionResult(transaction: IDBTransaction): Promise<void> {
+export function normalizePersistenceError(error: unknown, fallback: string): Error {
+  const name = typeof error === "object" && error !== null && "name" in error
+    ? String((error as { name?: unknown }).name)
+    : "";
+  if (name === "QuotaExceededError") {
+    return new Error(
+      "Browser storage is full. The workspace could not be saved. Keep this session open, export an encrypted backup if possible, then free browser storage before retrying."
+    );
+  }
+  if (name === "SecurityError" || name === "NotAllowedError") {
+    return new Error("Browser storage access is blocked. Check this site's storage permissions and reopen AllergenOps.");
+  }
+  return error instanceof Error ? error : new Error(fallback);
+}
+
+export type WriteCommitHook = (database: IDBDatabase) => Promise<void>;
+let writeCommitHook: WriteCommitHook | null = null;
+let writeAdmissionClosed = false;
+let activeWriteTransactions = 0;
+let writeIdleResolvers: (() => void)[] = [];
+
+export function closeWriteAdmission(): void {
+  writeAdmissionClosed = true;
+}
+
+export function openWriteAdmission(): void {
+  writeAdmissionClosed = false;
+}
+
+export async function waitForPendingWriteTransactions(): Promise<void> {
+  if (activeWriteTransactions === 0) return;
+  await new Promise<void>(resolve => writeIdleResolvers.push(resolve));
+}
+
+function finishWriteTransaction(): void {
+  activeWriteTransactions = Math.max(0, activeWriteTransactions - 1);
+  if (activeWriteTransactions === 0) {
+    const resolvers = writeIdleResolvers;
+    writeIdleResolvers = [];
+    for (const resolve of resolvers) resolve();
+  }
+}
+
+export function configureWriteCommitHook(hook: WriteCommitHook | null): void {
+  writeCommitHook = hook;
+}
+
+export function transactionResult(
+  transaction: IDBTransaction,
+  options: { allowDuringLock?: boolean } = {}
+): Promise<void> {
+  const isWrite = transaction.mode === "readwrite";
+  if (isWrite && writeAdmissionClosed && !options.allowDuringLock) {
+    try { transaction.abort(); } catch { /* The transaction may already be inactive. */ }
+    return Promise.reject(new Error("The workspace is locking. New write transactions are temporarily blocked."));
+  }
+  if (isWrite) activeWriteTransactions += 1;
+
   return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed."));
+    let finished = false;
+    const finish = (): void => {
+      if (finished) return;
+      finished = true;
+      if (isWrite) finishWriteTransaction();
+    };
+
+    transaction.oncomplete = () => {
+      const hook = isWrite ? writeCommitHook : null;
+      if (hook) {
+        void hook(transaction.db).then(() => {
+          finish();
+          resolve();
+        }, error => {
+          finish();
+          reject(error);
+        });
+      } else {
+        finish();
+        resolve();
+      }
+    };
+    transaction.onabort = () => {
+      finish();
+      reject(normalizePersistenceError(transaction.error, "IndexedDB transaction aborted."));
+    };
+    transaction.onerror = () => reject(normalizePersistenceError(transaction.error, "IndexedDB transaction failed."));
   });
 }
 

@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
@@ -8,6 +8,7 @@ import { createCrossContactRecord } from "../../src/application/cross-contact/us
 import { closeDatabase, openAllergenOpsDatabase, transactionResult, STORE_NAMES } from "../../src/infrastructure/persistence/database";
 import { createWorkspaceBackup, restoreWorkspaceBackup } from "../../src/infrastructure/persistence/backup";
 import { CrossContactRepository, IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
+import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
 
 function ingredient(id: string): IngredientRevision {
   return {
@@ -48,7 +49,12 @@ describe("workspace backup and restore", () => {
     return db;
   }
 
+  beforeEach(async () => {
+    setUnlockedVaultKey(await crypto.subtle.importKey("raw", new Uint8Array(32).fill(9), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]));
+  });
+
   afterEach(async () => {
+    clearUnlockedVaultKey();
     for (const db of opened.splice(0)) closeDatabase(db);
     for (const name of names.splice(0)) await deleteDatabase(name);
   });
@@ -228,7 +234,7 @@ describe("workspace backup and restore", () => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    expect(marker.value).toBe(3);
+    expect(marker.value).toBe(5);
   });
 
   it("rejects audit events whose type points to a different revision category", async () => {

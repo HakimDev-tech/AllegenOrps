@@ -4,18 +4,21 @@ import type { CrossContactRevision } from "../../src/domain/cross-contact/cross-
 import { activateCrossContactRecord, createCrossContactRecord, retireCrossContactRecord, reviseCrossContactRecord } from "../../src/application/cross-contact/use-cases";
 import { closeDatabase, openAllergenOpsDatabase } from "../../src/infrastructure/persistence/database";
 import { AuditRepository, CrossContactRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
+import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
 
 describe("cross-contact application workflows", () => {
   let db: IDBDatabase | undefined;
   let dbName = "";
 
   async function setup() {
+    setUnlockedVaultKey(await crypto.subtle.importKey("raw", new Uint8Array(32).fill(9), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]));
     dbName = `allergenops-cross-contact-${crypto.randomUUID()}`;
     db = await openAllergenOpsDatabase(dbName);
     return new CrossContactRepository(db);
   }
 
   afterEach(async () => {
+    clearUnlockedVaultKey();
     if (db) closeDatabase(db);
     if (dbName) {
       await new Promise<void>((resolve, reject) => {

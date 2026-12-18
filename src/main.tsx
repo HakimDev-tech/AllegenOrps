@@ -1,7 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { AppErrorBoundary } from "./presentation/system/AppErrorBoundary";
 import { openAllergenOpsDatabase } from "./infrastructure/persistence";
+import { OperatorAccess } from "./presentation/security/OperatorAccess";
+
 
 function PersistenceUnavailable() {
   return <main style={{ maxWidth: 680, margin: "12vh auto", padding: 24, fontFamily: "system-ui", color: "#26332a" }}>
@@ -28,7 +31,17 @@ async function bootstrap(): Promise<void> {
   registerOfflineAppShell();
   try {
     const database = await openAllergenOpsDatabase();
-    root.render(<React.StrictMode><App database={database} /></React.StrictMode>);
+    root.render(
+      <React.StrictMode>
+        <AppErrorBoundary>
+          <OperatorAccess database={database}>
+            {(workspaceDatabase, operatorDatabase) => (
+              <App database={workspaceDatabase} securityDatabase={operatorDatabase} />
+            )}
+          </OperatorAccess>
+        </AppErrorBoundary>
+      </React.StrictMode>
+    );
   } catch (error) {
     console.error("AllergenOps local database initialization failed.", error);
     root.render(<React.StrictMode><PersistenceUnavailable /></React.StrictMode>);

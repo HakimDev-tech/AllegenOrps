@@ -48,13 +48,33 @@ jobs:
       - name: Production build
         run: pnpm run build
 
+      - name: Install browser test runner
+        run: pnpm add --save-dev --lockfile=false @playwright/test@1.58.2
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser integration tests
+        run: npx playwright test
+
+      - name: Upload browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-integration-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Assemble release candidate archive
         run: |
           tar -czf allergenops-v1-candidate.tar.gz \
             dist README.md LICENSE LICENSE-MIT-LEGACY.md THIRD_PARTY_NOTICES.md \
             docs/ARCHITECTURE.md docs/DATA_MODEL.md docs/ALLERGEN_REFERENCE.md \
             docs/SAFETY_AND_VALIDATION.md docs/DISTRIBUTION.md docs/PRODUCT_SCOPE.md \
-            docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md CHANGELOG.md
+            docs/USER_GUIDE.md docs/REGULATORY_REVIEW.md docs/RELEASE_CANDIDATE.md \
+            docs/OPERATIONS_RUNBOOK.md docs/QUICK_START.md \
+            docs/CUSTOMER_HANDOVER_CHECKLIST.md CHANGELOG.md
 
       - name: Verify release archive contents
         run: |
@@ -67,17 +87,26 @@ jobs:
             dist/product/guide.html \
             README.md LICENSE LICENSE-MIT-LEGACY.md \
             THIRD_PARTY_NOTICES.md CHANGELOG.md \
-            docs/USER_GUIDE.md docs/RELEASE_CANDIDATE.md; do
+            docs/USER_GUIDE.md docs/RELEASE_CANDIDATE.md \
+            docs/OPERATIONS_RUNBOOK.md docs/QUICK_START.md \
+            docs/CUSTOMER_HANDOVER_CHECKLIST.md; do
             grep -Fx "$required" archive-files.txt >/dev/null || {
               echo "Missing release file: $required"
               exit 1
             }
           done
 
+      - name: Generate and verify release checksum
+        run: |
+          sha256sum allergenops-v1-candidate.tar.gz > allergenops-v1-candidate.tar.gz.sha256
+          sha256sum --check allergenops-v1-candidate.tar.gz.sha256
+
       - name: Upload release candidate
         uses: actions/upload-artifact@v4
         with:
           name: allergenops-v1-candidate
-          path: allergenops-v1-candidate.tar.gz
+          path: |
+            allergenops-v1-candidate.tar.gz
+            allergenops-v1-candidate.tar.gz.sha256
           if-no-files-found: error
           retention-days: 30

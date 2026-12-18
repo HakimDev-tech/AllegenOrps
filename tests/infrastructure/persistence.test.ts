@@ -4,8 +4,10 @@ import { ALLERGEN_IDS } from "../../src/domain/allergens/catalog";
 import type { IngredientRevision } from "../../src/domain/ingredients/ingredient";
 import type { RecipeRevision } from "../../src/domain/recipes/recipe";
 import { verifyIngredientRevision, rejectIngredientRevision } from "../../src/domain/workflow/review-workflow";
-import { openAllergenOpsDatabase, closeDatabase } from "../../src/infrastructure/persistence/database";
+import { createDurableWriteTransaction, openAllergenOpsDatabase, closeDatabase } from "../../src/infrastructure/persistence/database";
 import { AuditRepository, IngredientRepository, RecipeRepository } from "../../src/infrastructure/persistence/repositories";
+import { verifyAuditChain } from "../../src/infrastructure/persistence/audit-integrity";
+import { clearUnlockedVaultKey, setUnlockedVaultKey } from "../../src/infrastructure/persistence/vault-keyring";
 
 const actor = { reviewerId: "reviewer-test", reviewedAt: "2026-12-08T12:00:00.000Z" };
 
@@ -43,18 +45,27 @@ describe("IndexedDB persistence", () => {
   let dbName: string;
 
   beforeEach(async () => {
+    setUnlockedVaultKey(await crypto.subtle.importKey("raw", new Uint8Array(32).fill(9), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]));
     dbName = `allergenops-test-${crypto.randomUUID()}`;
     db = await openAllergenOpsDatabase(dbName);
   });
 
   afterEach(async () => {
+    clearUnlockedVaultKey();
     if (db) closeDatabase(db);
     if (dbName) await deleteDatabase(dbName);
   });
 
-  it("creates the version-three schema and migration metadata", async () => {
-    expect(db.version).toBe(3);
-    expect([...db.objectStoreNames]).toEqual(["auditEvents", "crossContactRevisions", "ingredientRevisions", "metadata", "recipeRevisions"]);
+  it("requests strict durability for operational writes", () => {
+    const tx = createDurableWriteTransaction(db, ["ingredientRevisions", "auditEvents"]);
+    expect(tx.mode).toBe("readwrite");
+    expect(tx.durability).toBe("strict");
+    tx.abort();
+  });
+
+  it("creates the version-five schema and migration metadata", async () => {
+    expect(db.version).toBe(5);
+    expect([...db.objectStoreNames]).toEqual(["auditChain", "auditEvents", "crossContactRevisions", "ingredientRevisions", "metadata", "operators", "recipeRevisions", "workspaceVault"]);
     const tx = db.transaction(["ingredientRevisions", "auditEvents", "metadata"], "readonly");
     expect(tx.objectStore("ingredientRevisions").indexNames.contains("by-ingredient")).toBe(true);
     expect(tx.objectStore("ingredientRevisions").indexNames.contains("by-version")).toBe(true);
@@ -64,7 +75,7 @@ describe("IndexedDB persistence", () => {
       metadataRequest.onsuccess = () => resolve(metadataRequest.result);
       metadataRequest.onerror = () => reject(metadataRequest.error);
     });
-    expect(metadata.value).toBe(3);
+    expect(metadata.value).toBe(5);
   });
 
   it("upgrades a version-one database without deleting existing records", async () => {
@@ -101,14 +112,14 @@ describe("IndexedDB persistence", () => {
     });
     legacyDb.close();
     db = await openAllergenOpsDatabase(dbName);
-    expect(db.version).toBe(3);
+    expect(db.version).toBe(5);
     expect(db.transaction("auditEvents", "readonly").objectStore("auditEvents").indexNames.contains("by-reviewer")).toBe(true);
     expect(db.transaction("crossContactRevisions", "readonly").objectStore("crossContactRevisions").indexNames.contains("by-record")).toBe(true);
     expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
   });
 
 
-  it("upgrades an existing version-two workspace to v3 without losing records", async () => {
+  it("upgrades an existing version-two workspace to v5 without losing records", async () => {
     const legacyRecord = ingredientRevision(crypto.randomUUID(), crypto.randomUUID());
     closeDatabase(db);
     await deleteDatabase(dbName);
@@ -145,7 +156,7 @@ describe("IndexedDB persistence", () => {
     legacyDb.close();
 
     db = await openAllergenOpsDatabase(dbName);
-    expect(db.version).toBe(3);
+    expect(db.version).toBe(5);
     expect(db.objectStoreNames.contains("crossContactRevisions")).toBe(true);
     const metadataTx = db.transaction("metadata", "readonly");
     const marker = await new Promise<{ key: string; value: number }>((resolve, reject) => {
@@ -153,7 +164,7 @@ describe("IndexedDB persistence", () => {
       lookup.onsuccess = () => resolve(lookup.result);
       lookup.onerror = () => reject(lookup.error);
     });
-    expect(marker.value).toBe(3);
+    expect(marker.value).toBe(5);
     expect(await new IngredientRepository(db).getByRevisionId(legacyRecord.id)).toEqual(legacyRecord);
   });
 
@@ -187,8 +198,15 @@ describe("IndexedDB persistence", () => {
     expect((await repository.getByRevisionId(initial.id))?.status).toBe("VERIFIED");
     const events = await new AuditRepository(db).listByRevisionId(initial.id);
     expect(events).toHaveLength(1);
+    expect((await verifyAuditChain(db)).valid).toBe(true);
+    const tamper = db.transaction("auditEvents", "readwrite");
+    const tamperDone = new Promise<void>((resolve, reject) => { tamper.oncomplete = () => resolve(); tamper.onabort = () => reject(tamper.error); });
+    const eventRequest = tamper.objectStore("auditEvents").get(events[0].id);
+    eventRequest.onsuccess = () => tamper.objectStore("auditEvents").put({ ...eventRequest.result, reviewerId: "tampered-operator" });
+    await tamperDone;
+    expect((await verifyAuditChain(db)).valid).toBe(false);
     expect(events[0]?.type).toBe("INGREDIENT_VERIFIED");
-    expect(await new AuditRepository(db).listByReviewerId(actor.reviewerId)).toHaveLength(1);
+    expect(await new AuditRepository(db).listByReviewerId(actor.reviewerId)).toHaveLength(0);
   });
 
   it("rolls back a revision write when its audit event cannot be appended", async () => {

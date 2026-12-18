@@ -3,7 +3,8 @@ import { ENGLAND_PROFILE } from "../../domain/allergens/catalog";
 import { crossContactRevisionSchema } from "../../domain/cross-contact/cross-contact.schema";
 import { ingredientRevisionSchema } from "../../domain/ingredients/ingredient.schema";
 import { recipeRevisionSchema } from "../../domain/recipes/recipe.schema";
-import { requestResult, STORE_NAMES, transactionResult } from "./database";
+import { createDurableWriteTransaction, requestResult, STORE_NAMES, transactionResult } from "./database";
+import { buildAuditChainForRestore, verifyAuditChainSnapshot } from "./audit-integrity";
 
 const FORMAT = "allergenops-backup";
 const FORMAT_VERSION = 2;
@@ -104,7 +105,7 @@ function normalizeLegacyBackup(input: unknown): unknown {
   const legacySchemaVersion = legacy.data.data.metadata.find(item => item.key === "schemaVersion");
   if (legacySchemaVersion?.value !== 2) return input;
   const metadata = legacy.data.data.metadata.map(item =>
-    item.key === "schemaVersion" ? { ...item, value: 3 } : item
+    item.key === "schemaVersion" ? { ...item, value: 5 } : item
   );
   return {
     ...legacy.data,
@@ -118,7 +119,12 @@ function normalizeLegacyBackup(input: unknown): unknown {
 }
 
 function parseBackup(input: unknown): WorkspaceBackup {
-  const envelope = backupSchemaV2.safeParse(normalizeLegacyBackup(input));
+  let normalized = normalizeLegacyBackup(input);
+  const current = backupSchemaV2.safeParse(normalized);
+  if (current.success && [3, 4].includes(current.data.data.metadata.find(item => item.key === "schemaVersion")?.value as number)) {
+    normalized = { ...current.data, data: { ...current.data.data, metadata: current.data.data.metadata.map(item => item.key === "schemaVersion" ? { ...item, value: 5 } : item) } };
+  }
+  const envelope = backupSchemaV2.safeParse(normalized);
   if (!envelope.success) {
     throw new Error("Backup file is invalid or uses an unsupported format.");
   }
@@ -145,7 +151,7 @@ function parseBackup(input: unknown): WorkspaceBackup {
   });
 
   const unique = (values: readonly string[]): boolean => new Set(values).size === values.length;
-  const metadata = envelope.data.data.metadata;
+  const metadata = envelope.data.data.metadata.filter(item => item.key !== "auditChainHead");
   const revisionIds = [
     ...ingredients.map(item => item.id),
     ...recipes.map(item => item.id),
@@ -162,7 +168,7 @@ function parseBackup(input: unknown): WorkspaceBackup {
     throw new Error("Backup contains duplicate aggregate versions.");
   }
   const schemaMetadata = metadata.find(item => item.key === "schemaVersion");
-  if (schemaMetadata?.value !== 3) {
+  if (schemaMetadata?.value !== 5) {
     throw new Error("Backup is missing the supported IndexedDB schema version marker.");
   }
 
@@ -252,7 +258,8 @@ function parseBackup(input: unknown): WorkspaceBackup {
 
 export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Date().toISOString()): Promise<WorkspaceBackup> {
   const tx = db.transaction([
-    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit,
+    STORE_NAMES.metadata, STORE_NAMES.auditChain
   ], "readonly");
   const completed = transactionResult(tx);
   const stores = [
@@ -260,10 +267,19 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
     requestResult(tx.objectStore(STORE_NAMES.recipes).getAll()),
     requestResult(tx.objectStore(STORE_NAMES.crossContacts).getAll()),
     requestResult(tx.objectStore(STORE_NAMES.audit).getAll()),
-    requestResult(tx.objectStore(STORE_NAMES.metadata).getAll())
+    requestResult(tx.objectStore(STORE_NAMES.metadata).getAll()),
+    requestResult(tx.objectStore(STORE_NAMES.auditChain).getAll())
   ] as const;
-  const [ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata] = await Promise.all(stores);
+  const [ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata, auditChain] = await Promise.all(stores);
   await completed;
+  const integrity = await verifyAuditChainSnapshot(
+    auditEvents,
+    auditChain,
+    metadata.find(item => item.key === "auditChainHead") as { value?: { hash?: string; sequence?: number } } | undefined
+  );
+  if (!integrity.valid) {
+    throw new Error(`Cannot export a workspace with an invalid audit chain: ${integrity.errors.join(" ")}`);
+  }
   return parseBackup({
     format: FORMAT,
     formatVersion: FORMAT_VERSION,
@@ -273,27 +289,40 @@ export async function createWorkspaceBackup(db: IDBDatabase, exportedAt = new Da
       jurisdiction: ENGLAND_PROFILE.jurisdiction,
       version: ENGLAND_PROFILE.version
     },
-    data: { ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata }
+    data: { ingredientRevisions, recipeRevisions, crossContactRevisions, auditEvents, metadata: metadata.filter(item => item.key !== "auditChainHead") }
   });
 }
 
 export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): Promise<BackupSummary> {
   const backup = parseBackup(input);
-  const tx = db.transaction([
-    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit, STORE_NAMES.metadata
-  ], "readwrite");
+  // Finish cryptographic work before opening the destructive transaction.
+  // Replacement data and its freshly signed chain then commit as one unit.
+  const rebuiltChain = await buildAuditChainForRestore(
+    backup.data.auditEvents as { id: string; occurredAt?: string }[]
+  );
+  const tx = createDurableWriteTransaction(db, [
+    STORE_NAMES.ingredients, STORE_NAMES.recipes, STORE_NAMES.crossContacts, STORE_NAMES.audit,
+    STORE_NAMES.metadata, STORE_NAMES.auditChain
+  ]);
   const completed = transactionResult(tx);
   const records: [string, readonly unknown[]][] = [
     [STORE_NAMES.ingredients, backup.data.ingredientRevisions],
     [STORE_NAMES.recipes, backup.data.recipeRevisions],
     [STORE_NAMES.crossContacts, backup.data.crossContactRevisions],
     [STORE_NAMES.audit, backup.data.auditEvents],
-    [STORE_NAMES.metadata, backup.data.metadata]
+    [STORE_NAMES.metadata, backup.data.metadata],
+    [STORE_NAMES.auditChain, rebuiltChain.entries]
   ];
   for (const [name, values] of records) {
     const store = tx.objectStore(name);
     store.clear();
     for (const value of values) store.put(value);
+  }
+  if (rebuiltChain.head) {
+    tx.objectStore(STORE_NAMES.metadata).put({
+      key: "auditChainHead",
+      value: rebuiltChain.head
+    });
   }
   await completed;
   return {
@@ -306,18 +335,3 @@ export async function restoreWorkspaceBackup(db: IDBDatabase, input: unknown): P
   };
 }
 
-export function downloadWorkspaceBackup(backup: WorkspaceBackup): void {
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-  if (blob.size > 25 * 1024 * 1024) {
-    throw new Error("This workspace backup exceeds the 25 MB restore limit. Reduce the stored history before exporting.");
-  }
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  const date = backup.exportedAt.slice(0, 10);
-  anchor.href = url;
-  anchor.download = `allergenops-backup-${date}.json`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}

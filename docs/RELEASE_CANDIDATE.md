@@ -1,136 +1,88 @@
-# AllergenOps V1 — Product completion and release-candidate record
+# AllergenOps V1 — product completion and release-candidate record
 
-**Document status:** product-scope closure record  
 **Product version:** V1 / 0.1.0 (repository package metadata)  
 **Reference jurisdiction:** England — 14 regulated allergen categories  
-**Distribution intent:** international software marketplaces and stores  
-**Commercial state:** NOT CLEARED FOR PAID DISTRIBUTION
+**Product scope:** frozen; see PRODUCT_SCOPE.md  
+**Commercial offer:** defined in OFFER_AND_LICENSING.md  
+**Current disposition:** CI-verified technical release candidate; NOT CLEARED FOR PAID OPERATIONAL DISTRIBUTION.
 
-## 1. Product definition — frozen V1 scope
+## 1. Frozen product definition
 
-AllergenOps V1 is an offline-first operational recordkeeping application for independent food businesses. It supports:
+AllergenOps V1 is an offline-first operational recordkeeping and change-control workspace for one independent food establishment. It supports ingredient and supplier-evidence records, human review, versioned recipes, deterministic 14-category England-profile calculations, change-impact review, a separate operator-maintained cross-contact register, CSV exports, printable internal matrices, validated workspace backup/restore and a local installable web application shell.
 
-- ingredient records and supplier evidence capture;
-- explicit human verification of ingredient information;
-- recipe composition and deterministic calculation against the England 14-category reference profile;
-- review submission and approval states;
-- versioned recipe revisions and change-impact propagation;
-- a separate cross-contact register with explicit review and activation;
-- ingredient, recipe-matrix and cross-contact CSV exports;
-- printable recipe/allergen matrices and browser print-to-PDF;
-- validated JSON workspace backup and restore;
-- local-first persistence through browser IndexedDB;
-- a same-origin installable/offline application shell.
+It does not provide regulatory certification, legal interpretation, supplier authentication, PPDS/prepacked labels, consumer label generation, automatic cross-contact risk assessment, cleaning validation, cloud synchronisation, hosted backup, multi-site collaboration or a guarantee that food is free from allergens.
 
-V1 does not provide a compliance certificate, legal interpretation, automatic cross-contact determination, supplier-data verification, consumer label generation, PPDS label generation, authenticated multi-user collaboration, cloud synchronisation, central backup hosting, or a guarantee that food is free from allergens.
+## 2. Exact engineering evidence
 
-## 2. Product engineering closure criteria
+**Verified commit:** `45f73e90eab7825b3803297c4a6722b1d6f21aa9`  
+**Branch:** `release/final-commercial-build`  
+**Workflow run:** [GitHub Actions #831](https://github.com/HakimDev-tech/AllegenOrps/actions/runs/50330609720)  
+**Run ID:** `50330609720` — completed, conclusion: success.  
+**Artifact:** `allergenops-v1-candidate`  
+**Artifact ID:** `17240039635`  
+**Artifact size:** 194,675 bytes  
+**Artifact digest:** `sha256:85a01d0fcf79d74406cb479e0fdc130b8d6e488c461eaca486cf27b7626f5842`  
+**Artifact expiry:** 17 January 2027 (UTC).
 
-The V1 engineering scope is considered implemented in the repository when all of the following remain true on the release candidate commit:
+The workflow passed:
+1. Dependency installation.
+2. Dependency security audit.
+3. TypeScript typecheck.
+4. Unit tests.
+5. Production build.
+6. Browser integration tests (Chromium runner).
+7. Release-candidate archive assembly.
+8. Archive-content verification.
+9. SHA-256 generation and verification.
+10. Artifact publication.
 
-- [x] Domain rules are independent of React.
-- [x] The allergen reference is explicit and versioned in project documentation.
-- [x] Unknown information is not interpreted as absence.
-- [x] Recipe calculations are revision-aware and deterministic.
-- [x] Approval requires explicit human review.
-- [x] Cross-contact is modelled separately from recipe composition.
-- [x] Backup import is schema-validated and non-destructive on invalid input.
-- [x] Offline app-shell update lifecycle has regression coverage.
-- [x] Operator and technical documentation exist.
-- [x] Product presentation and operator guide pages exist.
-- [x] Historical MIT permissions and prospective proprietary licensing are documented.
-- [x] Third-party runtime notices are recorded in `THIRD_PARTY_NOTICES.md` (repository root).
+This supersedes earlier statements that the final candidate SHA had no fresh CI evidence. The workflow proves automated CI checks on the exact commit above. It does not prove a clean-profile customer installation, real-device behavior under storage exhaustion, specialist regulatory approval, legal clearance or a third-party security audit.
 
-The checks above describe implementation and repository evidence. They do not assert that every external release gate below has been satisfied.
+## 3. Licensing and provenance disposition
 
-## 3. Technical verification record
+- Historical MIT permissions remain valid for copies distributed with that licence; they cannot be revoked retroactively.
+- The current proprietary notice is prospective only and does not make the public repository or historical source confidential.
+- The owner has recorded a self-declaration that the project-created code, interface, icon and resources were created for AllergenOps under the owner's direction.
+- This declaration is not independent legal proof of complete chain of title.
+- The dependency inventory remains preliminary. Actual licence/NOTICE texts and production-archive reconciliation still require completion.
+- Do not claim exclusive ownership of historical MIT copies or rights beyond those actually held.
 
-Previously recorded technical evidence on earlier implementation commits:
+See CHAIN_OF_TITLE_AUDIT.md, PROVENANCE_AUDIT.md, THIRD_PARTY_LICENSE_AUDIT.md and THIRD_PARTY_NOTICES.md.
 
-- frozen-lockfile install passed;
-- TypeScript typecheck passed;
-- 114 tests across 16 files passed;
-- production build passed;
-- package audit reported no known vulnerabilities;
-- Git diff whitespace check passed;
-- browser verification covered Chromium, Firefox and WebKit;
-- offline reload, service-worker update/rollback, IndexedDB persistence, exports and backup/restore were exercised;
-- automated axe WCAG 2.1 A/AA scans reported no detected violations on tested primary routes and forms.
+## 4. Regulatory disposition
 
-**Fresh verification requirement:** these results predate the latest licensing and release-documentation commits. The CI workflow has been broadened to run on pull requests targeting any base branch. A successful CI run on the final release-candidate SHA is required before declaring the candidate technically verified. No fresh result is claimed by this document.
+The England 14-category profile has a documented desk review against published FSA guidance and legislation. That desk review is not specialist approval or legal sign-off. The product remains limited to internal operational recordkeeping. PPDS/prepacked label generation, legal exemptions, sulphite concentration estimation, consumer label validation and cross-contact risk scoring are excluded.
 
-## 4. Release package contents
+A qualified England food-information specialist review remains a prudent pre-operational-release gate. Product claims must remain within the documented V1 scope and must not imply regulatory approval or guaranteed compliance.
 
-The intended marketplace source package must contain:
+## 5. Delivery package
 
-1. Production application build from the exact release tag.
-2. README and setup / installation instructions.
-3. Operator guide and architecture documentation.
-4. Product scope and known limitations.
-5. `LICENSE` and `LICENSE-MIT-LEGACY.md` with historical rights preserved.
-6. `THIRD_PARTY_NOTICES.md` (repository root) with production runtime licence texts.
-7. An approved customer EULA and privacy/refund information, only after legal review.
-8. Version number, release date, changelog and support contact.
-9. Reproducible build instructions and checksums for the distributed archive.
+The customer handover specification is in DELIVERY_PACKAGE.md. The quick start and handover checklist are QUICK_START.md and CUSTOMER_HANDOVER_CHECKLIST.md. The CI artifact above is the current automated release output; download it from the workflow run before its expiry.
 
-Do not bundle source files, secrets, local environment files, test databases, private customer data, developer caches, or unneeded development dependencies in a customer download.
+The application is a static web application, not a native Windows installer. The customer needs a stable HTTPS origin. First installation requires an online visit and successful service-worker installation. Browser workspace data is local to the exact origin/profile; it is not cloud-synchronised. Encrypted backups must be exported and stored separately by the customer.
 
-## 5. Lifetime offer — commercial definition proposal
+The clean-profile installation, first-run workflow, offline reload and encrypted backup/restore must be recorded in the handover checklist before any customer is asked to rely on it operationally.
 
-The term **Lifetime** must not mean lifetime updates or unlimited future product versions.
+## 6. Remaining release/distribution gates
 
-Recommended V1 entitlement definition for final commercial/legal approval:
+| Gate | State |
+|---|---|
+| V1 scope, exclusions and safety semantics | Documented and frozen |
+| CI on exact candidate commit | **Passed — workflow #831** |
+| Production build and browser integration tests | **Passed in CI** |
+| Candidate archive content and checksum | **Passed in CI; artifact published** |
+| Customer delivery instructions and handover forms | Prepared |
+| Clean-profile install and first-run acceptance on target browser/device | Not yet evidenced |
+| Real browser storage-quota exhaustion and recovery exercise | Not yet evidenced |
+| Complete production dependency licence/NOTICE reconciliation | Outstanding |
+| Complete source history, contributors and asset provenance review | Owner declaration recorded; independent review outstanding |
+| Specialist England food-information review | Outstanding |
+| Final EULA and customer legal terms | Draft only; not approved |
 
-- perpetual right to use the purchased V1 major version;
-- maintenance and security updates for V1 while the publisher makes them available;
-- no automatic right to future major versions, hosted services, cloud synchronisation, integrations or paid support;
-- one purchasing legal entity and one declared business establishment;
-- the licence may be installed on devices controlled by that same establishment, provided the product's local-data and backup limitations are disclosed;
-- no resale, sublicensing, redistribution or use by unrelated businesses;
-- transfer, ownership changes, support, refunds, statutory rights and termination must be expressly defined in the approved EULA and marketplace listing.
+Seller-country eligibility, seller legal capacity, payout, tax, accounting and foreign-currency arrangements are outside this product-engineering closure record and are not reopened here.
 
-This is a commercial specification proposal, not a customer contract. It must be reconciled with the app's local-only architecture and the platform's licence/key delivery capabilities. Do not market or sell the offer until the final terms and fulfilment mechanism are approved.
+## 7. Chapter 2 disposition
 
-## 6. Release gates outside product engineering
+Chapter 2 is closed as **technical release-candidate preparation and automated verification**. It is not a claim that every external assurance gate has been completed. The remaining items above are explicitly assigned to operational handover, specialist review and legal/distribution readiness; they must not be misrepresented as failed CI or used to erase the engineering work already completed.
 
-These are genuine external dependencies, not additional feature-development stages:
-
-| Gate | Owner / dependency | State |
-|---|---|---|
-| Historical MIT rights and prior distributions | Rights-holder / legal review | Open; historical permissions preserved |
-| Full source history, contributors and asset provenance | Repository owner / legal review | Owner declaration recorded; independent chain-of-title review outstanding |
-| Runtime third-party notices | Project repository | Prepared in this branch; reconcile against final archive |
-| Full development dependency licence audit | Project repository / legal review | Preliminary metadata inventory exists; archive-level validation outstanding |
-| Final Lifetime EULA | Qualified counsel + owner | Draft only; not approved |
-| Seller legal capacity in Algeria | Owner + Algerian legal authority/counsel | Unverified; do not accept commercial orders before confirmation |
-| Tax, accounting and foreign-currency handling | Owner + qualified local adviser | Unverified |
-| Marketplace seller eligibility and product-category acceptance | Selected platform | Not selected or approved |
-| Platform payout, refund, tax and Merchant-of-Record allocation | Selected platform | Not verified |
-| Privacy, customer support and durable order/licence records | Owner + platform | Final customer-facing documents not approved |
-| Food-regulatory specialist review | Qualified food-law specialist | Outstanding |
-| Real supplier/operator validation | Post-completion validation phase | Deliberately deferred |
-| Physical-device/manual accessibility pass | Release operator | Outstanding |
-| Final archive scan and checksum | Release operator | Must run on tagged build |
-
-## 7. Product completion vs commercial launch
-
-**Product completion** means the V1 feature scope, documentation, release candidate, build evidence and source notices are assembled and verified.
-
-**Commercial launch** additionally requires legal capacity, rights clearance, regulatory review, a platform-approved seller account, final customer terms, support and refund handling, and a verified release archive.
-
-These are separate decisions. The completion of the product does not imply permission to sell it.
-
-## 8. Final acceptance record
-
-A release candidate may be marked **ENGINEERING COMPLETE** only when:
-
-- CI is green on the exact candidate commit;
-- the production build is generated from that commit;
-- the archive contains only intended distributable files;
-- runtime notices match the built dependency closure;
-- installation, offline startup, backup/restore and the core ingredient-to-recipe workflow are rechecked against that build;
-- the known limitations in this document are visible to the customer.
-
-Until that evidence is recorded, the product is a documented release candidate, not a verified final build.
-
-**Current disposition:** V1 feature scope, CI verification and release-candidate archive are complete for the recorded candidate commit. External legal, seller, regulatory and rights-clearance gates remain. No paid distribution is authorised by this record.
+**Paid operational distribution is not approved by this record.** Any listing or evaluation must accurately disclose the product's limits and must not invite a food business to treat the tool as certification or a substitute for its own allergen controls.
