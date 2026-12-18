@@ -1,78 +1,52 @@
-# Offer and licensing decision — V1
+# AllergenOps V1 — commercial offer specification
 
-**Owner decision (9 December 2026):** Option 2 selected — AllergenOps is intended to become proprietary commercial software with a future Lifetime offer.
+**Decision status:** offer structure defined for V1. This is a product/commercial specification, not an approved legal contract or proof of seller eligibility.
+**Distribution model:** third-party marketplace/store checkout and file delivery. No checkout or payment processing inside AllergenOps.
 
-## Current offer status
+## 1. Free evaluation
+- Free technical preview, with no time limit.
+- Synthetic/demo data only.
+- No operational suitability promise, support SLA, regulatory approval or commercial warranty.
+- The preview is not the paid product and must not be used for live business records.
 
-**Free technical preview:** available for evaluation with synthetic data only. No operational suitability, support SLA, regulatory approval or commercial warranty is promised.
+## 2. Paid V1 offer
+**Working list price:** USD 49, one-time payment. This is the recommended V1 list price for marketplace configuration; marketplace currency conversion, taxes and platform pricing controls may change the displayed buyer total. Do not publish a checkout until the selected platform accepts the listing and release gates are cleared.
 
-**Paid Lifetime offer:** intended for distribution through selected international marketplaces and software stores. It is not yet published or purchasable. No price, site count, device allowance, update entitlement, support period or refund policy has been approved. No checkout will be built into the project website or application for V1.
+**Licence unit:** one purchasing business/legal entity, for one named food-business establishment in England.
 
-## Licensing transition
+**Permitted use:** internal operational use by that establishment, on devices and browser profiles controlled by that same establishment. There is no per-seat charge in V1. The licence cannot be shared with a second establishment, franchise, unrelated business or consultant's client.
 
-The repository's former MIT notice granted broad rights to copies distributed with that licence, including use, modification, redistribution, sublicensing and sale. Those permissions cannot be revoked retroactively.
+**Term:** perpetual, non-exclusive right to use the purchased V1 major version, subject to the final EULA and applicable law.
 
-The current branch now contains:
-- `LICENSE`: a prospective proprietary notice for versions first distributed under that notice;
-- `LICENSE-MIT-LEGACY.md`: an archival copy of the exact previous MIT notice and an explanation of its historical scope.
+**Updates:** maintenance and bug-fix updates within V1 (1.x) when made available by the publisher. No entitlement to V2 or later major versions, hosted services, cloud sync, integrations or future paid add-ons.
 
-The change does not cancel MIT rights attached to previously distributed copies or immutable historical commits. A public repository also means historical source remains accessible. This transition does not make already-published MIT code exclusive.
+**Support:** no managed support service or response-time SLA is included. The included support entitlement is limited to access to written installation, operator and recovery documentation. Any future paid support must be a separately described offer.
 
-The owner declares the project-created code, interface, icon and resources as AllergenOps assets, created under the owner's architecture and direction. Complete the technical history and third-party audit, preserve all third-party licence obligations, and confirm the marketplace's required evidence of ownership and distribution rights. The copyright line alone is not proof of complete chain of title.
+**Delivery:** downloadable static web application distribution archive, checksum, installation guide, operator guide, safety/scope statement, third-party notices and licence information. Delivery does not include hosting, domain registration, cloud backup, data migration or configuration of customer devices.
 
-## Proprietary distribution requirements
+**Subscription:** none. No recurring billing is part of V1.
 
-- Keep application source code closed for future proprietary releases; do not publish future proprietary source archives.
-- Distribute only the compiled application and required third-party notices, unless a deliberate source-licence grant is made.
-- Provide an end-user licence agreement (EULA) before purchase and installation.
-- Clearly separate AllergenOps-owned code from third-party open-source components.
-- Do not claim that the proprietary notice overrides third-party licences.
-- Preserve the rights of recipients of historical MIT-licensed versions.
+## 3. Refunds and mandatory rights
+The marketplace's checkout and refund process will be used. The final listing and EULA must preserve mandatory statutory rights in the buyer's jurisdiction. No blanket “no refunds” promise is authorised. Any digital-content immediate-supply consent or cancellation-right waiver must be handled by the selected platform's compliant checkout flow where applicable; it must not be improvised in product copy.
 
-The repository itself is currently publicly accessible. A proprietary licence notice does not hide source code. Repository visibility must be reviewed before proprietary source is pushed to a public default branch. This work is on a feature branch and is not merged.
+## 4. Technical licensing model
+V1 does not currently include an online activation server, user account service, telemetry, device fingerprinting or cloud dependency. Do not add any of these.
 
-## Proposed offer structure — decision draft, not approved terms
+For initial V1 delivery, the marketplace order record plus a durable licence certificate/receipt may document the entitlement. Do not describe this as tamper-proof technical activation. A signed offline licence file may be considered only if a later implementation is explicitly scoped and tested; client-side verification is not strong DRM.
 
-- **Evaluation:** free, time-unlimited technical preview using synthetic data only.
-- **Lifetime:** recommended meaning is a perpetual, non-exclusive licence to use the purchased major version for the lifetime of the licensed legal entity / establishment, not lifetime access to every future product version.
-- **Updates:** recommended baseline is maintenance updates within the purchased major version; future major versions require a separate upgrade entitlement unless explicitly included.
-- **Support:** not included by default; any support period and channel must be separately stated.
-- **Devices / seats / establishments:** not yet decided. These must be defined in the EULA before checkout.
-- **Transfer, refund, lost-device and business-closure rules:** not yet decided.
-- **No subscription in V1:** no recurring billing or cloud account is part of the current product scope.
+## 5. Intellectual-property transition
+The historical MIT licence remains applicable to copies distributed under it and cannot be retroactively revoked. The prospective proprietary notice applies only to future distributions validly covered by it. Third-party components retain their own licence terms. Do not claim exclusive ownership of code or copies already made available under MIT.
 
-The Lifetime wording must be visible before payment and reflected consistently in checkout, receipt, licence artefact and EULA. Do not use vague wording such as “lifetime updates” unless that is genuinely the intended obligation.
+The repository's public history and prior MIT exposure must be treated accurately in any marketplace ownership declaration. The offer does not grant rights beyond those the publisher can lawfully grant.
 
-## Marketplace-first distribution architecture
+## 6. Customer-facing wording
+Use:
 
-V1 sales are intended to occur through established international marketplaces or software stores, not through a checkout on the AllergenOps website. The chosen platform must explicitly support the product category, the seller's country and legal status, the intended downloadable/offline software format, the payout route and the planned licence model. Do not assume that a platform's buyer checkout or tax handling automatically resolves the seller's Algerian legal, tax, accounting or foreign-exchange obligations.
+“Single-establishment licence for AllergenOps V1. One-time purchase. Use within one food-business establishment on devices controlled by that establishment. Includes V1 maintenance updates when released. Does not include future major versions, hosting, cloud synchronisation or managed support.”
 
-For each candidate platform, document: seller eligibility and KYC; supported countries and payout methods; fees and payout thresholds; who is the contractual seller/Merchant of Record; VAT/sales-tax collection and remittance; refund/chargeback handling; customer data access; licence-key or file delivery support; prohibited product categories; listing review and update rules; and whether lifetime/perpetual licences are permitted. Use platform-native checkout and order delivery where available. No website checkout, payment SDK or payment backend is planned for V1.
+Also disclose prominently: England reference profile only; internal recordkeeping aid, not certification, legal advice, consumer-label generator or guarantee of allergen absence; supplier evidence and operational decisions remain the customer's responsibility; local browser storage requires customer-managed encrypted backups; PPDS/prepacked labels are not generated.
 
-## Activation and verification architecture
+## 7. Items for final legal documents
+The final EULA must define the licensor's legal identity, licensed entity and establishment, permitted users/devices, transfer and ownership-change rules, termination, warranties/disclaimers to the extent lawful, liability limits, third-party licences, privacy, governing law, dispute handling, updates and statutory consumer rights. The draft EULA remains a legal-review draft and must not be presented as approved terms.
 
-No online activation server, account system, telemetry, device fingerprinting or cloud dependency should be added to V1.
-
-If an offline licence is approved, the technically compatible option is a signed licence file:
-- seller issues a licence payload after payment and manual order verification;
-- the application verifies the digital signature locally with an embedded public key;
-- the payload identifies the entitlement, licence holder and permitted version range;
-- no private signing key is ever shipped in the application;
-- no personal or device identifiers are required unless a separately reviewed business requirement justifies them.
-
-This is deterrence against casual misuse, not strong DRM: a user who can modify client-side code can bypass client-side checks. Do not market it as tamper-proof. Do not implement it until the EULA, entitlement model and key-management process are approved.
-
-## Decisions still required before paid launch
-
-1. Exact licensed party: individual, legal entity or establishment.
-2. Establishment/site count and device/user allowance.
-3. Lifetime definition and supported major-version range.
-4. Updates and upgrade entitlement.
-5. Transfer, refund, lost-device and business-closure rules.
-6. Support channel, period and response target.
-7. Governing law, seller identity and jurisdiction-specific consumer terms.
-8. Repository visibility and source-distribution policy.
-9. Chain-of-title and third-party licence audit.
-10. Marketplace/store selection, seller approval, payout eligibility and platform-specific customer receipt/confirmation process.
-
-Until these are resolved, the preview remains free, no activation UI or payment flow is enabled, and this branch must not be treated as a production release. Market validation and operator pilots are planned as a separate phase after the product and release package are complete.
+The offer specification is complete as the V1 commercial product definition. It does not itself clear historical MIT rights, chain of title, regulatory review, seller legal capacity, tax treatment, marketplace acceptance or payout arrangements.
