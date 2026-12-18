@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /product/
+Disallow: /
+
+Sitemap: https://allergenops-abdelhakimkoumad-5510s-projects.vercel.app/sitemap.xml
