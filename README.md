@@ -2,22 +2,39 @@
 
 Offline-first allergen operations for independent food businesses. V1 reference profile: England, 14 regulated allergen categories.
 
-> This is an operational recordkeeping aid, not a food-safety certificate, legal advice, cross-contact assessment or guarantee of allergen absence. Regulatory content requires specialist review before release.
+> AllergenOps is an operational recordkeeping and change-control aid. It is not a food-safety certificate, legal advice, supplier-verification service, consumer-label generator or guarantee of allergen absence.
 
 ## Status
-Public technical preview: https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/ . The domain engine, local persistence, ingredient/recipe workflows, human review queue, versioned cross-contact register, validated JSON workspace backup/restore, 14-category recipe matrices, ingredient/cross-contact CSV registers, browser print-to-PDF workflow and production offline app shell are implemented. Real-browser lifecycle, offline reload and IndexedDB persistence have been verified in Chromium, Firefox and WebKit. Responsive checks and automated axe WCAG 2.1 A/AA scans pass on all primary routes and record-creation forms. Regulatory specialist review and commercial validation remain outstanding. This is not production-ready; do not enter real business data.
 
-## Licensing status
+**Technical preview / release candidate — not cleared for paid distribution.** The V1 feature scope is frozen and documented. The application includes ingredient/evidence records, human review, versioned recipes, deterministic allergen matrices, a separate cross-contact register, operational exports, encrypted local workspace persistence, encrypted backup/restore and an installable offline app shell.
 
-The intended licensing model for future commercial releases is proprietary, following the owner's decision on 9 December 2026. The current feature branch carries a prospective proprietary notice in `LICENSE` and preserves the former MIT notice in `LICENSE-MIT-LEGACY.md`.
+The current branch has not yet received fresh CI verification on its final candidate SHA or clean-profile customer acceptance. Specialist regulatory review, full rights/dependency reconciliation and final legal terms remain outstanding. Do not use the public preview for live business records.
 
-**Important:** previously distributed copies carrying the MIT licence retain the rights granted under that licence. This change is not retroactive. The repository and its source remain publicly accessible; the proprietary notice does not make the source confidential. No paid EULA has been approved; the draft in `docs/PROPRIETARY_EULA_DRAFT.md` is for legal review only. Do not accept payments, distribute a paid build or represent the product as commercially licensed until the chain-of-title, third-party licence audit, seller eligibility and final EULA are approved.
+## Product boundaries
+
+- England 14-category reference profile only.
+- Internal operational records only; no PPDS/prepacked or consumer labels.
+- No certification, legal interpretation, supplier authentication or guarantee of safety.
+- No automatic cross-contact risk assessment or cleaning validation.
+- No cloud synchronisation or hosted backup.
+- Supplier evidence, recipe accuracy, controls and consumer communication remain the food business's responsibility.
+
+See [frozen V1 scope](docs/PRODUCT_SCOPE.md) and [safety boundaries](docs/SAFETY_AND_VALIDATION.md).
+
+## Licensing and offer
+
+The intended future distribution model is proprietary and marketplace-first. The V1 offer specification is recorded in [OFFER_AND_LICENSING.md](docs/OFFER_AND_LICENSING.md); it is not an approved EULA or permission to sell.
+
+Historical copies distributed under MIT retain the rights granted under that licence. The prospective proprietary notice does not revoke those rights or make public source confidential. See [provenance audit](docs/PROVENANCE_AUDIT.md), [chain-of-title review](docs/CHAIN_OF_TITLE_AUDIT.md) and [EULA review draft](docs/PROPRIETARY_EULA_DRAFT.md).
 
 ## Stack
-React 19, TypeScript strict, Vite, Zod, Vitest. Domain code is independent of React and browser persistence.
 
-## Setup
+React 19, TypeScript strict, Vite, Zod and Vitest. Domain code is independent of React and browser persistence.
+
+## Development setup
+
 Node 20.19+ or 22.12+, pnpm 10.34.9:
+
 ```bash
 corepack pnpm@10.34.9 install --frozen-lockfile
 corepack pnpm@10.34.9 dev
@@ -26,44 +43,45 @@ corepack pnpm@10.34.9 test
 corepack pnpm@10.34.9 run build
 ```
 
-## Preview pages
+## Evaluation preview
+
 - [Product presentation](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/product/)
 - [Operator guide](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/product/guide.html)
 - [Open application](https://allergenops-git-feat-14-954663-abdelhakimkoumad-5510s-projects.vercel.app/)
 
-## Offline behavior
-The production build generates a same-origin service worker and precaches the application shell and generated static assets. After the first successful online load and service-worker installation, subsequent navigations can load the app shell without a network connection. Workspace records remain in browser IndexedDB. The first visit still requires a network connection; browser storage eviction, private browsing restrictions and clearing site data can remove local data. CSV/JSON downloads and print-to-PDF remain browser-managed operations.
+The preview is for technical evaluation with synthetic data only. It may change and is not a commercial production service.
 
-## Release history
-- [Changelog](CHANGELOG.md)
+## Offline and data behavior
+
+The first visit requires a network connection and successful service-worker installation. After that, the static app shell can load offline from the same origin. Workspace records are stored locally in the browser profile and deployment origin; they are not synchronised between devices or origins. Browser storage is not a backup. Export encrypted backups regularly and store the file separately from its passphrase.
+
+## Customer delivery preparation
+
+- [Delivery package specification](docs/DELIVERY_PACKAGE.md)
+- [Customer quick start](docs/QUICK_START.md)
+- [Customer handover checklist](docs/CUSTOMER_HANDOVER_CHECKLIST.md)
+- [Operations and recovery runbook](docs/OPERATIONS_RUNBOOK.md)
 
 ## Documentation
+
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)
-- [Allergen reference](docs/ALLERGEN_REFERENCE.md)
-- [Safety and validation](docs/SAFETY_AND_VALIDATION.md)
-- [Cross-contact register](docs/CROSS_CONTACT.md)
-- [Operational exports](docs/EXPORTS.md)
-- [Development](docs/DEVELOPMENT.md)
-- [Distribution and installation](docs/DISTRIBUTION.md)
-- [Stage 14.1 technical release audit](docs/RELEASE_AUDIT_14_1.md)
-- [Stage 14 completion status](docs/STAGE_14_COMPLETION_STATUS.md)
-- [Commercial presentation assets](docs/COMMERCIAL_PRESENTATION.md)
-- [Offer and licensing](docs/OFFER_AND_LICENSING.md)
-- [Proprietary EULA draft — legal review only](docs/PROPRIETARY_EULA_DRAFT.md)
-- [Preliminary full dependency licence inventory](docs/THIRD_PARTY_LICENSE_AUDIT.md)
-- [Production runtime third-party notices](THIRD_PARTY_NOTICES.md)
-- [V1 product completion and release-candidate record](docs/RELEASE_CANDIDATE.md)
-- [Intellectual-property chain-of-title review](docs/CHAIN_OF_TITLE_AUDIT.md)
-- [Repository provenance and third-party rights audit](docs/PROVENANCE_AUDIT.md)
-- [Payment and legal review](docs/PAYMENT_AND_LEGAL.md)
-- [Support operations](docs/SUPPORT_OPERATIONS.md)
-- [Pilot validation plan](docs/PILOT_VALIDATION.md)
-- [Initial pilot prospects](docs/PILOT_PROSPECTS.md)
+- [England allergen reference](docs/ALLERGEN_REFERENCE.md)
 - [Product scope](docs/PRODUCT_SCOPE.md)
+- [Safety and validation](docs/SAFETY_AND_VALIDATION.md)
+- [Regulatory desk review](docs/REGULATORY_REVIEW.md)
 - [Operator guide](docs/USER_GUIDE.md)
-- [England regulatory review](docs/REGULATORY_REVIEW.md)
+- [Distribution and installation](docs/DISTRIBUTION.md)
+- [Offer and licensing](docs/OFFER_AND_LICENSING.md)
+- [EULA draft — legal review only](docs/PROPRIETARY_EULA_DRAFT.md)
+- [Release-candidate record](docs/RELEASE_CANDIDATE.md)
+- [Delivery package](docs/DELIVERY_PACKAGE.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Full dependency inventory — preliminary](docs/THIRD_PARTY_LICENSE_AUDIT.md)
+- [Provenance audit](docs/PROVENANCE_AUDIT.md)
+- [Chain-of-title review](docs/CHAIN_OF_TITLE_AUDIT.md)
+- [Changelog](CHANGELOG.md)
 
-## Invariants
+## Core invariants
 
-Unknown is never absence; MAY_CONTAIN remains distinct from CONTAINS; recipe calculations use exact revisions; approved snapshots are never silently rewritten; cross-contact remains separate; exports disclose uncertainty.
+UNKNOWN is never absence; MAY_CONTAIN remains distinct from CONTAINS; recipe calculations use exact revisions; approved snapshots are never silently rewritten; cross-contact remains separate; exports disclose uncertainty.
