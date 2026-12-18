@@ -18,19 +18,20 @@ Do not publish or accept payment while placeholders remain.
 
 ## 2. Licence grant — proposed
 
-Subject to payment and compliance with the final agreement, the Licensor grants the Licensee a limited, non-exclusive, non-transferable (except where mandatory law requires otherwise) licence to install and use the purchased version of AllergenOps for the licensed business purpose and the agreed number of establishments, users and devices.
+Subject to payment and compliance with the final agreement, the Licensor grants the Licensee a limited, non-exclusive licence to install and use AllergenOps V1 for internal operational use by one named food-business establishment in England. The licence covers devices and browser profiles controlled by that same establishment; no per-seat fee applies in V1. It does not cover a second establishment, franchise, unrelated business or a consultant's clients. Transferability remains subject to the final agreement and mandatory law.
 
-The exact legal entity / establishment, number of seats, device allowance and permitted internal use must be selected in the order record. No entitlement may be inferred from an incomplete order.
+The order record must identify the purchasing legal entity and the licensed establishment. No entitlement may be inferred from an incomplete order.
 
 ## 3. Lifetime — proposed definition requiring approval
 
 For the proposed V1 offer, “Lifetime” should mean the lifetime of the licensed major version of AllergenOps, not the lifetime of the Licensee, Licensor, business, browser, device or all future versions of the product.
 
-Proposed baseline:
-- perpetual use of the purchased major version, subject to this agreement and mandatory law;
-- maintenance and security updates within that major version while the Licensor makes them available;
-- no automatic entitlement to future major versions, new products, cloud services or paid services;
-- no promise that support, hosting or updates will continue indefinitely.
+Proposed V1 baseline, to be confirmed by counsel:
+- perpetual use of the purchased V1 major version, subject to the final agreement and mandatory law;
+- V1 maintenance and bug-fix updates when released by the Licensor;
+- no automatic entitlement to V2 or later major versions, new products, cloud services, hosting, integrations or paid add-ons;
+- no managed support service or response-time SLA; written installation, operator and recovery documentation is included;
+- no promise of indefinite hosting or future product development.
 
 This definition must be made prominent before checkout and repeated on the receipt and licence certificate. It must not be marketed as “lifetime updates”.
 
@@ -74,11 +75,11 @@ No clause should be used to exclude liability that cannot lawfully be excluded.
 ## 8. Warranty, support and liability — counsel required
 
 The final agreement must define:
-- any express conformity, functionality or support commitments;
+- any express conformity and functionality commitments;
 - statutory consumer rights that cannot be excluded;
 - liability caps and exclusions permitted by applicable law;
 - treatment of data loss, backup failures and business interruption;
-- support availability and response targets, if any.
+- the documentation-only support boundary for V1 and any separately offered support.
 
 Do not publish a blanket “as is” disclaimer or liability exclusion without jurisdiction-specific legal review.
 
@@ -117,7 +118,7 @@ The customer must receive a durable confirmation identifying:
 - [ ] Target jurisdictions and B2B/B2C sales model defined.
 - [ ] Proprietary code chain of title and contributor rights audited.
 - [ ] Dependency, font, icon, image and asset licences inventoried.
-- [ ] Lifetime, version, seat, device and establishment entitlements approved.
+- [ ] V1 single-establishment, device, update and documentation-only support entitlements approved.
 - [ ] Support, transfer, refund and termination rules approved.
 - [ ] UK digital-content checkout and consumer terms reviewed.
 - [ ] Algerian and target-market counsel reviewed the agreement.
