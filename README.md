@@ -6,9 +6,11 @@ Offline-first allergen operations for independent food businesses. V1 reference 
 
 ## Status
 
-**Technical preview / release candidate — not cleared for paid distribution.** The V1 feature scope is frozen and documented. The application includes ingredient/evidence records, human review, versioned recipes, deterministic allergen matrices, a separate cross-contact register, operational exports, encrypted local workspace persistence, encrypted backup/restore and an installable offline app shell.
+**Technical release candidate — CI verified on 18 December 2026; not yet cleared for paid operational distribution.** The V1 feature scope is frozen. The application includes ingredient/evidence records, human review, versioned recipes, deterministic allergen matrices, a separate cross-contact register, operational exports, encrypted local workspace persistence, encrypted backup/restore and an installable offline app shell.
 
-The current branch has not yet received fresh CI verification on its final candidate SHA or clean-profile customer acceptance. Specialist regulatory review, full rights/dependency reconciliation and final legal terms remain outstanding. Do not use the public preview for live business records.
+The exact candidate commit `45f73e90eab7825b3803297c4a6722b1d6f21aa9` passed the complete GitHub Actions pipeline: frozen dependency installation, dependency security audit, TypeScript, unit tests, production build, browser integration tests, release archive assembly/content verification, SHA-256 generation/verification and artifact publication. See [release-candidate evidence](docs/RELEASE_CANDIDATE.md).
+
+The remaining items are clearly separated from CI: clean-profile operational acceptance on a real target browser/device, final third-party licence and provenance reconciliation, specialist England food-information review, and legal approval of customer terms. These are release/distribution gates, not failed CI checks. Do not use the public preview for live business records until the operational and regulatory limitations have been reviewed.
 
 ## Product boundaries
 
@@ -75,6 +77,7 @@ The first visit requires a network connection and successful service-worker inst
 - [Offer and licensing](docs/OFFER_AND_LICENSING.md)
 - [EULA draft — legal review only](docs/PROPRIETARY_EULA_DRAFT.md)
 - [Release-candidate record](docs/RELEASE_CANDIDATE.md)
+- [Chapter 2 closure record](docs/CHAPTER_2_CLOSURE.md)
 - [Delivery package](docs/DELIVERY_PACKAGE.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Full dependency inventory — preliminary](docs/THIRD_PARTY_LICENSE_AUDIT.md)
