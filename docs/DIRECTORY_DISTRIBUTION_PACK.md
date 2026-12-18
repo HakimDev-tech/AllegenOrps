@@ -3,7 +3,7 @@
 **Product:** AllergenOps V1  
 **Repository branch:** `release/final-commercial-build`  
 **Status:** submission preparation only. No directory submission or approval is claimed by this document.  
-**Public page:** https://allergenops-git-release-3317df-abdelhakimkoumad-5510s-projects.vercel.app/product/
+**Current preview URL (QA only; not a confirmed stable production URL):** https://allergenops-git-release-3317df-abdelhakimkoumad-5510s-projects.vercel.app/product/
 
 ## 1. Positioning to reuse
 
