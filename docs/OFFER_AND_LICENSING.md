@@ -10,7 +10,7 @@
 - The preview is not the paid product and must not be used for live business records.
 
 ## 2. Paid V1 offer
-**Working list price:** USD 49, one-time payment. This is the recommended V1 list price for marketplace configuration; marketplace currency conversion, taxes and platform pricing controls may change the displayed buyer total. Do not publish a checkout until the selected platform accepts the listing and release gates are cleared.
+**V1 launch price:** USD 49, one-time payment. This is the fixed base list price for the initial V1 offer. The marketplace may display a converted local-currency amount and applicable taxes separately. Do not publish a checkout until the selected platform accepts the listing and release gates are cleared.
 
 **Licence unit:** one purchasing business/legal entity, for one named food-business establishment in England.
 
