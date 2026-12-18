@@ -3,74 +3,97 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="AllergenOps is an offline-first workspace for ingredient evidence, recipe allergen matrices and human review in independent food businesses in England.">
+  <meta name="robots" content="index,follow">
+  <meta name="description" content="AllergenOps is a local-first workspace for recording supplier evidence, maintaining versioned recipe allergen matrices and reviewing changes. England 14-category reference profile.">
   <meta name="theme-color" content="#f3f2ec">
+  <link rel="canonical" href="https://allergenops-abdelhakimkoumad-5510s-projects.vercel.app/product/">
   <link rel="stylesheet" href="/product/site.css">
-  <title>AllergenOps — Traceable allergen operations</title>
+  <title>AllergenOps — Keep allergen records traceable</title>
 </head>
 <body>
   <header class="topbar">
-    <a class="wordmark" href="/product/" aria-label="AllergenOps product page"><span class="mark" aria-hidden="true">A</span><span>allergen<span class="wordmark-light">ops</span></span></a>
+    <a class="wordmark" href="/product/" aria-label="AllergenOps home"><span class="mark" aria-hidden="true">A</span><span>allergen<span class="wordmark-light">ops</span></span></a>
     <nav aria-label="Main navigation">
-      <a href="#workflow">Workflow</a>
+      <a href="#workflow">How it works</a>
+      <a href="#capabilities">Capabilities</a>
       <a href="#boundaries">Scope</a>
-      <a href="/product/guide.html">Operator guide</a>
     </nav>
-    <a class="top-link" href="/">Open preview <span aria-hidden="true">↗</span></a>
+    <a class="top-link" href="/product/guide.html">Operator guide <span aria-hidden="true">↗</span></a>
   </header>
 
   <main>
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span> ENGLAND · INDEPENDENT FOOD BUSINESSES</p>
-        <h1>Allergen information,<br><em>kept traceable.</em></h1>
-        <p class="hero-lede">A local-first workspace for recording supplier evidence, maintaining recipe allergen matrices and reviewing changes before they reach the kitchen.</p>
+        <h1>Keep allergen records<br><em>traceable.</em></h1>
+        <p class="hero-lede">A focused workspace for recording ingredient evidence, maintaining versioned recipe allergen matrices and reviewing changes before they reach the kitchen.</p>
         <div class="hero-actions">
-          <a class="button button-dark" href="/">Open technical preview <span aria-hidden="true">↗</span></a>
-          <a class="text-link" href="/product/guide.html">Read the operator guide</a>
+          <a class="button button-dark" href="/" aria-label="Open the AllergenOps technical preview">Explore the technical preview <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="#workflow">See how it works</a>
         </div>
-        <p class="hero-note">Public technical preview · Not for live food-business records</p>
+        <p class="hero-note">Free technical preview · Synthetic data only · Not cleared for live operational use</p>
       </div>
-      <div class="hero-plate" role="img" aria-label="Illustrative summary: an ingredient record with supplier evidence, reviewed allergen assertions and a 14-category recipe matrix.">
-        <div class="plate-top"><span>WORKSPACE / 001</span><span>LOCAL RECORDS</span></div>
-        <div class="plate-title">Ingredient record</div>
-        <div class="plate-meta">SUPPLIER EVIDENCE · REVISION 03</div>
-        <div class="evidence-row"><span class="evidence-dot"></span><span>Specification attached</span><strong>RECORDED</strong></div>
-        <div class="evidence-row"><span class="evidence-dot"></span><span>Allergen assertions</span><strong>REVIEWED</strong></div>
-        <div class="matrix">
-          <div class="matrix-head"><span>RECIPE MATRIX</span><span>14 CATEGORIES</span></div>
+      <div class="hero-visual" aria-label="Illustrative AllergenOps ingredient and recipe record interface">
+        <div class="visual-top"><span>ALLERGENOPS / WORKSPACE</span><span>LOCAL-FIRST</span></div>
+        <div class="visual-heading"><span class="visual-kicker">INGREDIENT RECORD / 024</span><strong>Oat drink</strong><small>SUPPLIER EVIDENCE · REVISION 03</small></div>
+        <div class="visual-record"><span class="record-icon">01</span><span>Supplier specification</span><b>ATTACHED</b></div>
+        <div class="visual-record"><span class="record-icon">02</span><span>Allergen assertions</span><b>HUMAN REVIEW</b></div>
+        <div class="visual-matrix">
+          <div class="matrix-title"><span>RECIPE MATRIX</span><span>14 CATEGORIES</span></div>
           <div class="matrix-grid"><span>GLUTEN</span><span>CRUSTACEANS</span><span>EGGS</span><span>FISH</span><span>PEANUTS</span><span>SOYA</span><span>MILK</span><span>MUSTARD</span></div>
+          <div class="matrix-foot">UNKNOWN REMAINS UNKNOWN</div>
         </div>
-        <div class="plate-foot"><span>HUMAN REVIEW REQUIRED</span><span class="status-mark" aria-hidden="true">●</span></div>
+        <div class="visual-bottom"><span>REVISION HISTORY PRESERVED</span><span>●</span></div>
       </div>
     </section>
 
     <section class="facts" aria-label="Product principles">
-      <div><span class="fact-index" aria-hidden="true">01</span><strong>Local by design</strong><p>Workspace records stay in the browser on the device in use.</p></div>
-      <div><span class="fact-index" aria-hidden="true">02</span><strong>Revision-aware</strong><p>Recipe and ingredient changes retain their history and review impact.</p></div>
-      <div><span class="fact-index" aria-hidden="true">03</span><strong>Human-controlled</strong><p>Unknown information is not treated as absence or approved automatically.</p></div>
+      <div><span class="fact-index">01</span><strong>Local-first records</strong><p>Workspace data is stored locally in the browser, not uploaded to an AllergenOps cloud.</p></div>
+      <div><span class="fact-index">02</span><strong>Version-aware recipes</strong><p>Ingredient and recipe revisions retain their history and expose changes for review.</p></div>
+      <div><span class="fact-index">03</span><strong>Human-controlled</strong><p>Missing evidence stays unknown. Calculations do not approve recipes automatically.</p></div>
     </section>
 
     <section class="workflow" id="workflow">
-      <div class="section-intro"><p class="eyebrow">THE WORKFLOW</p><h2>From supplier document<br>to reviewed recipe.</h2></div>
+      <div class="section-intro"><p class="eyebrow">A CONTROLLED WORKFLOW</p><h2>From ingredient evidence<br>to reviewed recipe.</h2><p class="section-lede">Keep the records behind your allergen information organised and easier to revisit when ingredients or recipes change.</p></div>
       <div class="steps">
-        <article><span>01 / RECORD</span><h3>Capture the evidence</h3><p>Maintain ingredient records and the supplier information used to support allergen assertions.</p></article>
-        <article><span>02 / COMPOSE</span><h3>Build the recipe</h3><p>Combine versioned ingredients and sub-recipes into a deterministic 14-category allergen matrix.</p></article>
-        <article><span>03 / REVIEW</span><h3>Assess the change</h3><p>Surface affected recipes and require a human review instead of silently rewriting approved snapshots.</p></article>
+        <article><span>01 / RECORD</span><h3>Capture ingredient evidence</h3><p>Maintain ingredient records, supplier references and the evidence used to support each allergen assertion.</p></article>
+        <article><span>02 / COMPOSE</span><h3>Build versioned recipes</h3><p>Combine exact ingredient and sub-recipe revisions into a deterministic England 14-category reference matrix.</p></article>
+        <article><span>03 / REVIEW</span><h3>Review before approval</h3><p>See affected recipes when source records change. A person must review the current revision; calculations never approve it.</p></article>
+      </div>
+    </section>
+
+    <section class="capabilities" id="capabilities">
+      <div class="capabilities-head"><p class="eyebrow">V1 CAPABILITIES</p><h2>Built for recordkeeping.<br>Not false certainty.</h2></div>
+      <div class="capability-list">
+        <div><span>01</span><p><strong>Ingredient register</strong><br>Supplier references, evidence records and human-reviewed allergen assertions.</p></div>
+        <div><span>02</span><p><strong>Recipe revisions</strong><br>Versioned recipes and sub-recipes linked to exact ingredient revisions.</p></div>
+        <div><span>03</span><p><strong>14-category matrix</strong><br>Deterministic calculations that preserve UNKNOWN when evidence is missing or insufficient.</p></div>
+        <div><span>04</span><p><strong>Separate cross-contact register</strong><br>Operator-maintained scenarios and controls, not an automated risk score.</p></div>
+        <div><span>05</span><p><strong>Local data and recovery</strong><br>Encrypted local workspace storage and customer-managed backup and restore.</p></div>
+        <div><span>06</span><p><strong>Offline app shell</strong><br>After the first successful online visit and service-worker installation, the static app shell can load offline on the same origin.</p></div>
       </div>
     </section>
 
     <section class="boundaries" id="boundaries">
-      <div><p class="eyebrow">V1 SCOPE</p><h2>Useful records.<br>No false guarantees.</h2></div>
+      <div><p class="eyebrow">READ THE SCOPE</p><h2>A recordkeeping aid.<br>Not a compliance guarantee.</h2></div>
       <div class="boundary-copy">
-        <p>AllergenOps is an operational recordkeeping aid for a single food-business workspace in England. After the first successful online visit, the application shell can load offline. Backups are manual and unencrypted.</p>
-        <p>It does not certify a kitchen, analyse food, measure or predict cross-contact, generate PPDS labels, replace supplier checks, provide legal advice or guarantee allergen absence. The food business operator remains responsible for accurate information and consumer communication.</p>
-        <a class="text-link" href="/product/guide.html">Read limitations and operating guidance →</a>
+        <p>AllergenOps V1 is designed for one independent food-business establishment using the England 14-category reference profile. It is an internal operational recordkeeping and change-control aid.</p>
+        <p>It does not provide legal advice, certification or compliance guarantees; authenticate supplier documents; analyse food; assess or validate cross-contact controls; generate PPDS, prepacked or consumer labels; or guarantee that food is free from allergens. The food business remains responsible for supplier checks, recipe accuracy, operational controls and consumer communication.</p>
+        <p>There is no cloud synchronisation, hosted backup or multi-site collaboration. Offline access requires a successful first online installation. Never treat UNKNOWN as absence.</p>
+        <a class="text-link" href="/product/guide.html">Read the operator guide and limitations ↗</a>
       </div>
+    </section>
+
+    <section class="preview-cta">
+      <div><p class="eyebrow">EVALUATION ACCESS</p><h2>Explore the workflow<br>with synthetic data.</h2><p>The public preview is free to evaluate. It is not the paid product and must not be used for real customer, supplier, employee or commercially sensitive records.</p></div>
+      <div class="cta-actions"><a class="button button-light" href="/">Open technical preview <span aria-hidden="true">↗</span></a><span>Planned V1 offer: USD 49 one-time, subject to completion of release and legal reviews. No checkout is currently available.</span></div>
     </section>
   </main>
 
-  <footer class="footer"><a class="wordmark" href="/product/"><span class="mark" aria-hidden="true">A</span><span>allergen<span class="wordmark-light">ops</span></span></a><span>V1 · ENGLAND PROFILE · TECHNICAL PREVIEW</span><a href="/">Open application ↗</a></footer>
+  <footer class="footer">
+    <a class="wordmark" href="/product/"><span class="mark" aria-hidden="true">A</span><span>allergen<span class="wordmark-light">ops</span></span></a>
+    <span>V1 · ENGLAND REFERENCE PROFILE · TECHNICAL PREVIEW</span>
+    <a href="/product/guide.html">Operator guide ↗</a>
+  </footer>
 </body>
 </html>
